@@ -15,16 +15,18 @@ from ..models.user import User
 from ..services import automatic, numbers_history
 from ..services.series import sync as series_sync
 from ..services.snapshot_export import export_snapshot, import_snapshot_file
+from ..services.snapshot_import import claim_imported_state
 from ..services.snapshot_service import (
-    _delete_snapshot_from_disk,
     _get_or_create_settings,
     claim_auto_backup,
-    claim_imported_state,
     create_snapshot,
     diff_snapshots,
     get_backup_status,
     release_auto_backup,
     restore_snapshot,
+)
+from ..services.snapshot_service import (
+    delete_snapshot as delete_version,
 )
 
 router = APIRouter()
@@ -326,9 +328,8 @@ def delete_snapshot(
 ):
     _verify_story_access(story_id, db, current_user)
     snap = _verify_snapshot_access(snapshot_id, story_id, db)
-    db.delete(snap)
+    delete_version(snap, db)
     db.commit()
-    _delete_snapshot_from_disk(story_id, snapshot_id)
 
 
 @router.post("/stories/{story_id}/snapshots/{snapshot_id}/restore")
