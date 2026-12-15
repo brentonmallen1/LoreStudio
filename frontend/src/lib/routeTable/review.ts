@@ -1,9 +1,8 @@
-import { BarChart3, Clock, FileInput, History, MessageSquareMore, ScanEye, Send, Undo2 } from "lucide-react";
+import { BarChart3, Clock, FileInput, History, MessageSquareMore, ScanEye, Undo2 } from "lucide-react";
 import type { UIMode } from "../mode";
 import type { StoryRoute } from "../routes";
 
 const BOTH: UIMode[] = ["writer", "studio"];
-const STUDIO: UIMode[] = ["studio"];
 
 /** The Review group: what needs a second look, the figures, the history and the finished book. Part of `STORY_ROUTES` (lib/routes.ts). */
 export const REVIEW_ROUTES: StoryRoute[] = [
@@ -108,16 +107,5 @@ export const REVIEW_ROUTES: StoryRoute[] = [
         detailParam: "recordId",
       },
     ],
-  },
-  {
-    id: "publish",
-    path: "/publish",
-    label: "Publish",
-    purpose: "The story laid out as a book, ready to share",
-    guide: "import-and-export",
-    icon: Send,
-    domain: "system",
-    modes: STUDIO,
-    keywords: ["export", "query letter", "synopsis", "share"],
   },
 ];

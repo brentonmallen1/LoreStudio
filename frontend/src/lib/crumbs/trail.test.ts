@@ -216,15 +216,16 @@ describe("the trail", () => {
     ).toEqual(["Knock at the Door", "Coming"]);
   });
 
-  it("keeps Studio pages out of Writer mode's menu", () => {
+  it("lists the same story pages in Writer and Studio, the Manuscript among them", () => {
     const writer = buildTrail(input(""))
       .at(0)!
       .children.map((c) => c.label);
     const studio = buildTrail(input("", { mode: "studio", aiAvailable: true }))
       .at(0)!
       .children.map((c) => c.label);
-    expect(writer).not.toContain("Publish");
-    expect(studio).toContain("Publish");
+    expect(writer).toContain("Manuscript");
+    expect(studio).toContain("Manuscript");
+    expect(studio).not.toContain("Publish");
   });
 
   it("drops an entry it cannot name, and a page it does not know", () => {
