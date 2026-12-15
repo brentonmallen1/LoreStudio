@@ -16,6 +16,7 @@ import { Modal } from "../common";
 import NewStoryMore from "./NewStoryMore";
 import { HowYouWork, WhatYouWrite } from "./NewStoryStyle";
 import styles from "./CreateStoryDialog.module.css";
+import SampleOffer from "./SampleOffer";
 
 interface Props {
   onClose: () => void;
@@ -210,13 +211,16 @@ export default function CreateStoryDialog({ onClose, sequelTo }: Props) {
               </div>
 
               {!previous && (
-                <WhatYouWrite
-                  format={format}
-                  onChange={(f: StoryFormat) => {
-                    setFormat(f);
-                    setTemplateId(null);
-                  }}
-                />
+                <>
+                  <WhatYouWrite
+                    format={format}
+                    onChange={(f: StoryFormat) => {
+                      setFormat(f);
+                      setTemplateId(null);
+                    }}
+                  />
+                  <SampleOffer format={format} onLoaded={onClose} />
+                </>
               )}
 
               <HowYouWork
