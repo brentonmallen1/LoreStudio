@@ -66,6 +66,14 @@ export default function DatabaseBackupCard({ isAdmin }: Props) {
             <span>{status.backups.path}</span>
           </div>
           <div className={styles.fieldRow}>
+            <span className={styles.label}>Second copy</span>
+            <span>
+              {status.backups.copy_path
+                ? `${status.backups.copy_path} · ${status.backups.copy_count ?? 0} on disk`
+                : "None. Set BACKUPS_COPY_PATH to keep each backup on a second disk as well."}
+            </span>
+          </div>
+          <div className={styles.fieldRow}>
             <span className={styles.label}>Schema</span>
             <span>
               {status.version === "dev" ? "Development build" : `LoreStudio ${status.version}`} · migration{" "}

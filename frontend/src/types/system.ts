@@ -17,6 +17,9 @@ export interface SystemStatus {
     every_hours?: number;
     count: number;
     latest: DbBackupInfo | null;
+    /** A second place each backup is copied to (BACKUPS_COPY_PATH), or null. */
+    copy_path?: string | null;
+    copy_count?: number;
   };
   insecure_defaults: string[];
 }
