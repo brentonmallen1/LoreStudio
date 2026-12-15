@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from ..models.story import Story
 from ..models.structure import StructureNode
+from .export_pandoc import about_words
 from .prose_html import Edit, apply_edits, paragraphs
 from .prose_syntax import reader_cuts
 
@@ -157,6 +158,7 @@ def build_manuscript_html(
     include_scene_titles: bool = False,
     title_page: bool = True,
     scene_break: str = "* * *",
+    manuscript: bool = False,
 ) -> str:
     """
     Build a complete HTML document from manuscript sections.
@@ -173,7 +175,16 @@ def build_manuscript_html(
         f'<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="utf-8"><title>{title_text}</title></head>\n<body>\n'
     )
 
-    if title_page:
+    # A manuscript (DOCX) draws its own title page in the reference document's styles: the
+    # word count at the top right, the title halfway down, the byline. Anywhere else pandoc's
+    # title block or the PDF's own title stands in; see services/export_pandoc.py.
+    if title_page and manuscript:
+        words = sum(s.word_count for s in sections if s.is_leaf)
+        parts.append(f'<div custom-style="Word Count"><p>{about_words(words)}</p></div>\n')
+        parts.append(f'<div custom-style="Title"><p>{title_text}</p></div>\n')
+        if story.author_name:
+            parts.append(f'<div custom-style="Author"><p>by {escape(story.author_name)}</p></div>\n')
+    elif title_page:
         parts.append(f'<h1 class="title">{title_text}</h1>\n')
         if story.author_name:
             parts.append(f'<p class="author" style="text-align:center">by {escape(story.author_name)}</p>\n')
@@ -185,7 +196,10 @@ def build_manuscript_html(
             # Scene break between consecutive scenes
             if prev_was_leaf:
                 break_text = escape(scene_break)
-                parts.append(f'<p style="text-align:center" class="scene-break">{break_text}</p>\n')
+                if manuscript:
+                    parts.append(f'<div custom-style="Scene Break"><p>{break_text}</p></div>\n')
+                else:
+                    parts.append(f'<p style="text-align:center" class="scene-break">{break_text}</p>\n')
 
             if include_scene_titles:
                 h = min(section.level + 1, 6)

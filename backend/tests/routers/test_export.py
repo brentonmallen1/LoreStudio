@@ -139,3 +139,71 @@ def test_pandoc_formats_round_trip(client, fmt):
     if fmt in ("markdown", "html"):
         text = r.content.decode()
         assert "The Lamp" in text and "The Storm" in text and "R. Keeper" in text
+
+
+def _zip_text(content: bytes, name: str) -> str:
+    import io
+    import zipfile
+
+    return zipfile.ZipFile(io.BytesIO(content)).read(name).decode()
+
+
+def _words_in(xml: str) -> str:
+    import re
+
+    return " ".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", xml))
+
+
+@pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")
+def test_a_docx_has_its_title_once_and_its_author_in_the_properties(client):
+    sid = _story_with_scenes(client)
+
+    r = client.post(f"/api/stories/{sid}/export", json={"format": "docx"})
+
+    assert r.status_code == 200, r.text
+    text = _words_in(_zip_text(r.content, "word/document.xml"))
+    assert text.count("Lamp Light") == 1
+    assert "<dc:creator>R. Keeper</dc:creator>" in _zip_text(r.content, "docProps/core.xml")
+
+
+@pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")
+def test_a_manuscript_docx_is_in_standard_manuscript_format(client):
+    sid = _story_with_scenes(client)
+
+    r = client.post(f"/api/stories/{sid}/export", json={"format": "docx_manuscript", "scene_break": "#"})
+
+    assert r.status_code == 200, r.text
+    header = _zip_text(r.content, "word/header1.xml")
+    assert "Keeper / LAMP LIGHT / " in header and " PAGE " in header and "{{" not in header
+    document = _zip_text(r.content, "word/document.xml")
+    text = _words_in(document)
+    assert text.startswith("about 10 words") and text.count("Lamp Light") == 1 and "by R. Keeper" in text
+    assert 'w:val="SceneBreak"' in document and 'w:val="WordCount"' in document and "<w:titlePg" in document
+    assert 'w:line="480"' in _zip_text(r.content, "word/styles.xml")
+
+
+@pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")
+def test_an_epub_carries_its_author_and_a_contents_page(client):
+    import io
+    import zipfile
+
+    sid = _story_with_scenes(client)
+
+    r = client.post(f"/api/stories/{sid}/export", json={"format": "epub", "include_scene_titles": True})
+
+    assert r.status_code == 200, r.text
+    names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
+    opf = _zip_text(r.content, next(n for n in names if n.endswith(".opf")))
+    assert "R. Keeper" in opf and "Lamp Light" in opf
+    nav = _zip_text(r.content, next(n for n in names if n.endswith("nav.xhtml")))
+    assert "Chapter One" in nav
+    assert any(n.endswith("nav.xhtml") for n in names)
+
+
+@pytest.mark.parametrize(
+    ("words", "said"), [(7, "about 10 words"), (3528, "about 3,500 words"), (87_421, "about 87,000 words")]
+)
+def test_a_manuscript_rounds_its_word_count_as_editors_expect(words, said):
+    from app.services.export_pandoc import about_words
+
+    assert about_words(words) == said
