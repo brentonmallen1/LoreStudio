@@ -162,8 +162,10 @@ export const api = {
   updateNode: (
     nodeId: string,
     data: Partial<import("../types").StructureNode> & { expected_updated_at?: string },
+    init: Pick<RequestInit, "keepalive"> = {},
   ) =>
     request<import("../types").StructureNode>(`/structure/${nodeId}`, {
+      ...init,
       method: "PATCH",
       body: JSON.stringify(data),
     }),
