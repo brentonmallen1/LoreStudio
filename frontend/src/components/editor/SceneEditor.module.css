@@ -829,8 +829,14 @@ button.typeBtn[aria-expanded="true"] {
   outline: none;
   font-family: var(--font-editor);
   font-size: var(--font-size-editor);
-  line-height: 1.95;
+  line-height: var(--editor-line-height);
   color: var(--color-text);
+}
+
+/* Typewriter scrolling (stores/writingComfortStore.ts): room below the last line, so it too can
+   be brought up to the writing line. */
+:global(html[data-typewriter="on"]) .editorWrap :global(.ProseMirror) {
+  padding-bottom: 50vh;
 }
 
 .editorWrap :global(.ProseMirror p) {

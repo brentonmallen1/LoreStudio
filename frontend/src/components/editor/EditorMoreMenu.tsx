@@ -25,7 +25,10 @@ import {
   Zap,
   type LucideIcon,
   History,
+  Maximize,
+  Minimize,
 } from "lucide-react";
+import { canFullscreen, isFullscreen, toggleFullscreen } from "../../lib/fullscreen";
 import { useAIAvailable, useMode } from "../../lib/mode";
 import { visibleFeatures } from "../../lib/ai/featureRegistry";
 import { navigateTo } from "../../lib/navigation";
@@ -302,6 +305,14 @@ export default function EditorMoreMenu(p: Props) {
           )}
           <div className={styles.label}>Settings</div>
           <Item label="Type and width…" icon={Type} onSelect={() => setPane("type")} />
+          {canFullscreen() && (
+            <Item
+              label={isFullscreen() ? "Leave full screen" : "Full screen"}
+              icon={isFullscreen() ? Minimize : Maximize}
+              title="The whole screen for the page; Escape leaves it"
+              onSelect={then(() => void toggleFullscreen())}
+            />
+          )}
         </div>
       )}
       {open && pane !== "menu" && (

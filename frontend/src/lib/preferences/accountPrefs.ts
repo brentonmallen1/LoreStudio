@@ -19,6 +19,8 @@ export const ACCOUNT_PREFS = [
   "ls_editor_font",
   "ls_editor_font_size",
   "ls_editor_line_width",
+  "ls_line_spacing",
+  "ls_typewriter",
   "ls_ui_scale",
   "ls_highlight_dialogue",
   "ls_speaker_colors",

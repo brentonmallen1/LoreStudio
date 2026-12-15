@@ -6,6 +6,7 @@ import {
   type EditorFontFamily,
   type EditorFontSize,
 } from "../../stores/uiStore";
+import { LINE_SPACINGS, useWritingComfortStore } from "../../stores/writingComfortStore";
 import styles from "./FontSettings.module.css";
 
 const sizeOptions: { value: EditorFontSize; label: string }[] = [
@@ -30,6 +31,7 @@ export default function FontSettings() {
     setElementGuides,
   } = useUIStore();
   const currentFont = FONT_OPTIONS.find((f) => f.value === editorFontFamily);
+  const { lineSpacing, setLineSpacing, typewriter, setTypewriter } = useWritingComfortStore();
 
   return (
     <div className={styles.picker}>
@@ -89,6 +91,32 @@ export default function FontSettings() {
 
       <div className={styles.divider} />
 
+      <div className={styles.section}>
+        <span className={styles.sectionLabel}>Line spacing</span>
+        <div className={styles.sizeRow}>
+          {LINE_SPACINGS.map(({ value, label }) => (
+            <button
+              key={value}
+              className={`${styles.sizeBtn} ${lineSpacing === value ? styles.active : ""}`}
+              onClick={() => setLineSpacing(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className={styles.divider} />
+
+      <label className={styles.toggleRow}>
+        <input type="checkbox" checked={typewriter} onChange={(e) => setTypewriter(e.target.checked)} />
+        <span>
+          Typewriter scrolling
+          <span className={styles.toggleHint}>
+            Keep the line you are writing at the same height on screen
+          </span>
+        </span>
+      </label>
       <label className={styles.toggleRow}>
         <input
           type="checkbox"
