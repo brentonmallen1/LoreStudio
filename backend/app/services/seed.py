@@ -31,6 +31,7 @@ from ..models.world_system import WorldSystem
 from . import sample_titles, seed_series
 from .first_run import new_account_settings
 from .seed_chronicle import seed_lighthouse_answer, seed_lighthouse_chronicle
+from .seed_history import seed_light_history
 from .seed_jobs import seed_lighthouse_jobs
 from .seed_numbers import seed_lighthouse_numbers
 from .seed_takes import seed_knock_takes
@@ -2565,6 +2566,8 @@ def seed_demo_story(user_id: str | None = None):  # noqa: PLR0915
 
         # Takes (doc 29 D7): "Knock at the Door" tried a second way, the Visitor speaking first.
         seed_knock_takes(db, scene2)
+        # Scene history: "The Light" over three sittings, for History of this scene.
+        seed_light_history(db, scene1, owner.id)
 
         # Counted from the prose, as the editor counts, not written in by hand.
         recount_story(story.id, db)

@@ -12,6 +12,7 @@ import type { HelperContext } from "../../lib/typing/helpers";
 import SprintTimer from "../story/SprintTimer";
 import type { AutosaveState } from "./useSceneAutosave";
 import { goalFor, ledFor, statusFigures } from "./statusFigures";
+import ConflictCompareDialog from "./ConflictCompareDialog";
 import { useTodayWords } from "./useTodayWords";
 import { eighths, elementLabel, formatEighths, type ScriptElement } from "../../lib/script/syntax";
 import { useStoryFormat } from "../../lib/storyFormat";
@@ -38,6 +39,7 @@ interface Props {
 export default function StatusCorner({ node, autosave, wordCount, script, contexts = ["anywhere"] }: Props) {
   const { saveState, conflict } = autosave;
   const [open, setOpen] = useState(false);
+  const [comparing, setComparing] = useState(false);
   // A conflict opens the popover; closing it hides that conflict, not the next one.
   const [dismissed, setDismissed] = useState<AutosaveState["conflict"]>(null);
   const shown = open || (saveState === "conflict" && !!conflict && dismissed !== conflict);
@@ -116,7 +118,11 @@ export default function StatusCorner({ node, autosave, wordCount, script, contex
           today={today}
           keys={script ? <KeysCard element={script.element} format={format} /> : null}
           typing={<TypeHere format={format} contexts={contexts} />}
+          onCompare={() => setComparing(true)}
         />
+      )}
+      {comparing && autosave.conflict && (
+        <ConflictCompareDialog autosave={autosave} onClose={() => setComparing(false)} />
       )}
       <span className={styles.srOnly} role="status">
         {saveState === "offline" || saveState === "conflict" ? label : ""}
@@ -137,6 +143,7 @@ function Figures({
   today,
   keys,
   typing,
+  onCompare,
 }: {
   node: StructureNode;
   autosave: AutosaveState;
@@ -151,6 +158,8 @@ function Figures({
   keys: ReactNode;
   /** What you can type where the cursor is (doc 26, P3). */
   typing: ReactNode;
+  /** A conflict: see the two copies side by side before choosing. */
+  onCompare: () => void;
 }) {
   const f = statusFigures(structure, node.id, wordCount);
   const parentKind = f.parent ? (levelName?.[f.parent.node.level]?.name ?? f.parent.node.level_type) : "";
@@ -179,6 +188,14 @@ function Figures({
             title="Load the other version and drop these edits"
           >
             Take theirs
+          </button>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={onCompare}
+            title="See your text beside the saved copy before choosing"
+          >
+            Compare first
           </button>
         </div>
       )}

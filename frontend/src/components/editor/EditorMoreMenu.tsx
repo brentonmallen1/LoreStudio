@@ -24,6 +24,7 @@ import {
   Type,
   Zap,
   type LucideIcon,
+  History,
 } from "lucide-react";
 import { useAIAvailable, useMode } from "../../lib/mode";
 import { visibleFeatures } from "../../lib/ai/featureRegistry";
@@ -49,6 +50,8 @@ interface Props {
   onOpenGuides: (tab: WritingGuideTab) => void;
   onOpenAutoTag: () => void;
   onOpenAutoLink: () => void;
+  /** Every sitting's version of the scene, one to compare or put back. */
+  onOpenHistory: () => void;
   /** Notes beside the text as cards, or as dots (doc 15), and how many are open. */
   notesView: NotesView;
   noteCount: number;
@@ -173,6 +176,12 @@ export default function EditorMoreMenu(p: Props) {
             icon={Link}
             title="Find names not yet linked"
             onSelect={then(p.onOpenAutoLink)}
+          />
+          <Item
+            label="History of this scene…"
+            icon={History}
+            title="Every sitting's version, to compare or put back"
+            onSelect={then(p.onOpenHistory)}
           />
           {takes && (
             <Item

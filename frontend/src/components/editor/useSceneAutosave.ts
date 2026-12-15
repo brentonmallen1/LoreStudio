@@ -354,9 +354,15 @@ export function useSceneAutosave(editor: Editor | null) {
     setPendingDraft(null);
   }
 
+  /** What this editor would save: for comparing with the other copy in a conflict. */
+  function mine(): string | null {
+    return lastContentRef.current?.content ?? null;
+  }
+
   return {
     saveState,
     refusal,
+    mine,
     wordCount,
     handleUpdate,
     flush,
