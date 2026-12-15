@@ -10,6 +10,7 @@ import { DialogueExtension } from "../story/DialogueExtension";
 import { SlashCommandExtension } from "../story/SlashCommandExtension";
 import { SearchAndReplaceExtension } from "../story/SearchAndReplaceExtension";
 import { PassageFlashExtension } from "../story/PassageFlashExtension";
+import { TypewriterExtension } from "./TypewriterExtension";
 import { UnifiedUndoExtension } from "./UnifiedUndoExtension";
 import { ScriptElementAttribute, ScriptKeys } from "./script/ScriptElementExtension";
 import { ScriptComplete } from "./script/ScriptComplete";
@@ -50,6 +51,7 @@ export function editorExtensions(format: StoryFormat): AnyExtension[] {
     ...(script ? [] : [DialogueExtension]),
     SearchAndReplaceExtension,
     PassageFlashExtension,
+    TypewriterExtension,
     UnifiedUndoExtension,
   ];
 }
