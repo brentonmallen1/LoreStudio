@@ -52,6 +52,83 @@ def test_unknown_format_rejected(client):
     assert client.post(f"/api/stories/{sid}/export", json={"format": "wordperfect"}).status_code == 400
 
 
+#: A 1x1 PNG: enough for pandoc to embed and for a zip to hold.
+_PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+    "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082"
+)
+
+
+@pytest.fixture
+def uploads(tmp_path, monkeypatch):
+    from app.services import media_files
+
+    monkeypatch.setattr(media_files, "UPLOADS_DIR", tmp_path)
+    return tmp_path
+
+
+def _story_with_a_picture(client, figure_asset: str | None = None) -> str:
+    sid = client.post("/api/stories", json={"title": "Lamp Light"}).json()["id"]
+    up = client.post(f"/api/stories/{sid}/media/upload", files={"file": ("lamp.png", _PNG, "image/png")})
+    assert up.status_code == 201, up.text
+    asset = figure_asset or up.json()["id"]
+    client.post(
+        f"/api/stories/{sid}/structure",
+        json={
+            "title": "The Lamp",
+            "level": 0,
+            "level_type": "scene",
+            "content": f'<p>Before.</p><figure data-asset-id="{asset}" data-alt="The lamp" data-width="100%"'
+            ' class="inline-image-node"></figure><p>After.</p>',
+        },
+    )
+    return sid
+
+
+def test_a_scenes_picture_is_placed_from_its_own_story(client, db_session, uploads):
+    from app.models.story import Story
+    from app.services.manuscript_builder import place_images
+
+    sid = _story_with_a_picture(client)
+    story = db_session.get(Story, sid)
+    html = f'<figure data-asset-id="{story.assets[0].id}" data-alt="The lamp"></figure>'
+
+    placed = place_images(html, story, db_session, as_uri=False)
+
+    assert '<img src="' in placed and 'alt="The lamp"' in placed
+    assert str(uploads) in placed
+
+
+def test_a_picture_from_another_story_is_left_out(client, db_session, uploads):
+    from app.models.story import Story
+    from app.services.manuscript_builder import place_images
+
+    other = _story_with_a_picture(client)
+    theirs = db_session.get(Story, other).assets[0].id
+    sid = _story_with_a_picture(client, figure_asset=theirs)
+    story = db_session.get(Story, sid)
+
+    placed = place_images(f'<p>A</p><figure data-asset-id="{theirs}"></figure><p>B</p>', story, db_session, as_uri=True)
+
+    assert "<img" not in placed and "<figure" not in placed
+    assert "<p>A</p>" in placed and "<p>B</p>" in placed
+
+
+@pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")
+@pytest.mark.parametrize(("fmt", "media"), [("docx", "word/media/"), ("epub", "media/")])
+def test_a_scenes_picture_reaches_the_book(client, uploads, fmt, media):
+    import io
+    import zipfile
+
+    sid = _story_with_a_picture(client)
+
+    r = client.post(f"/api/stories/{sid}/export", json={"format": fmt})
+
+    assert r.status_code == 200, r.text
+    names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
+    assert any(media in n for n in names), names
+
+
 @pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")
 @pytest.mark.parametrize("fmt", ["docx", "epub", "markdown", "html", "odt"])
 def test_pandoc_formats_round_trip(client, fmt):

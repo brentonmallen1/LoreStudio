@@ -7,6 +7,8 @@ back to < and > in handle_data, so extraction sees "Hello"<Name>.
 Tests use entity-encoded form to match the real production code path.
 """
 
+import pytest
+
 from app.services.dialogue_service import _html_to_paragraphs, extract_dialogue
 
 # ---------------------------------------------------------------------------
@@ -163,6 +165,34 @@ def test_export_preserves_surrounding_prose():
     assert "&lt;Maya&gt;" not in cleaned
     assert '"Hello."' in cleaned
     assert "He looked away." in cleaned
+
+
+@pytest.mark.parametrize(
+    ("html", "kept"),
+    [
+        # Every form the shared grammar reads as a tag (shared/prose-syntax/cases.json).
+        ("<p>“I know.” &lt;Calder&gt; She turned.</p>", "“I know.” She turned."),
+        ("<p>‘No.’&lt;Maya&gt;</p>", "‘No.’"),
+        ('<p><em>"Hi."</em>&lt;Maya&gt; Then quiet.</p>', '<em>"Hi."</em> Then quiet.'),
+        ("<p>“Wait,” &lt;Eleanor Vance&gt; she said.</p>", "“Wait,” she said."),
+    ],
+)
+def test_every_speaker_tag_the_editor_reads_is_left_out_of_the_book(html, kept):
+    from app.services.manuscript_builder import _clean_mentions
+
+    cleaned = _clean_mentions(html)
+
+    assert "&lt;" not in cleaned
+    assert kept in cleaned
+
+
+def test_export_leaves_addresses_and_arithmetic_alone():
+    from app.services.manuscript_builder import _clean_mentions
+
+    cleaned = _clean_mentions("<p>Write to me@host.com if x &lt; 5.</p>")
+
+    assert "me@host.com" in cleaned
+    assert "x &lt; 5" in cleaned
 
 
 def test_regular_mention_still_stripped():

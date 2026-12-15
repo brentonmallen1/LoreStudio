@@ -23,7 +23,7 @@ from ..auth.dependencies import get_current_user
 from ..database import get_db
 from ..models.story import Story
 from ..models.user import User
-from ..services.manuscript_builder import build_manuscript_html, get_manuscript_sections
+from ..services.manuscript_builder import build_manuscript_html, get_manuscript_sections, place_images, strip_figures
 from ..services.script_export import SCRIPT_FORMATS, ScriptOptions, build_script, export_script
 from ..services.script_pdf import layout
 from ..services.story_format import is_script
@@ -299,7 +299,7 @@ async def export_story(
 
     # PDF: use weasyprint directly
     if options.format == "pdf":
-        html_for_pdf = _inject_pdf_layout(html_content, options.pdf_layout)
+        html_for_pdf = _inject_pdf_layout(place_images(html_content, story, db, as_uri=True), options.pdf_layout)
         try:
             pdf_bytes = weasyprint.HTML(string=html_for_pdf).write_pdf()
         except Exception as e:
@@ -316,8 +316,13 @@ async def export_story(
     input_fd, input_path = tempfile.mkstemp(suffix=".html")
     output_fd, output_path = tempfile.mkstemp(suffix=f".{ext}")
     try:
+        # Markdown keeps text only: a path on this server means nothing to whoever opens it.
         with os.fdopen(input_fd, "w", encoding="utf-8") as f:
-            f.write(html_content)
+            f.write(
+                place_images(html_content, story, db, as_uri=False)
+                if pandoc_fmt != "markdown"
+                else strip_figures(html_content)
+            )
         os.close(output_fd)
 
         cmd = [
@@ -331,6 +336,9 @@ async def export_story(
             "--standalone",
             input_path,
         ]
+
+        if pandoc_fmt == "html":
+            cmd.append("--embed-resources")  # images inside the file, not paths on this server
 
         if options.format == "docx_manuscript":
             ref_doc = ASSETS_DIR / "manuscript_standard.docx"
