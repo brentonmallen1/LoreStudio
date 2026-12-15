@@ -23,6 +23,7 @@ interface Props {
   onOpenImagePicker: () => void;
   onOpenAutoTag: () => void;
   onOpenAutoLink: () => void;
+  onOpenHistory: () => void;
   onOpenGuides: (tab: WritingGuideTab) => void;
 }
 
@@ -202,6 +203,7 @@ export default function EditorTopbar(p: Props) {
           onOpenGuides={p.onOpenGuides}
           onOpenAutoTag={p.onOpenAutoTag}
           onOpenAutoLink={p.onOpenAutoLink}
+          onOpenHistory={p.onOpenHistory}
           notesView={p.notesView}
           noteCount={p.noteCount}
           onNotesView={p.onNotesView}

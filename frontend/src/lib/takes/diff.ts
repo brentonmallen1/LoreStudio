@@ -197,3 +197,8 @@ export function paragraphsOf(html: string): string[] {
   });
   return out;
 }
+
+/** How many places two versions of a scene's HTML differ: for a caller deciding what to offer. */
+export function placesDiffering(a: string, b: string): number {
+  return diffTakes(paragraphsOf(a), paragraphsOf(b)).changes;
+}

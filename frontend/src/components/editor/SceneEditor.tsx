@@ -15,6 +15,7 @@ import ImageInsertModal from "../story/ImageInsertModal";
 import WritingGuidesModal, { type WritingGuideTab } from "../help/WritingGuidesModal";
 import AutoTagDialoguePanel from "../story/AutoTagDialoguePanel";
 import AutoLinkEntitiesPanel from "../story/AutoLinkEntitiesPanel";
+import SceneHistoryDialog from "./history/SceneHistoryDialog";
 import StorySummaryPanel from "../story/StorySummaryPanel";
 import BrainstormPanel from "../layout/BrainstormPanel";
 import ScenePlannerPanel from "../layout/ScenePlannerPanel";
@@ -94,6 +95,7 @@ export default function SceneEditor() {
   const [guidesTab, setGuidesTab] = useState<WritingGuideTab>("dialogue");
   const [showAutoTag, setShowAutoTag] = useState(false);
   const [showAutoLink, setShowAutoLink] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [imagePickerOpen, setImagePickerOpen] = useState(false);
   const [selectionRect, setSelectionRect] = useState<DOMRect | null>(null);
   const selectionDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -318,6 +320,7 @@ export default function SceneEditor() {
         }}
         onOpenAutoTag={() => setShowAutoTag(true)}
         onOpenAutoLink={() => setShowAutoLink(true)}
+        onOpenHistory={() => setShowHistory(true)}
         onOpenGuides={(tab) => {
           setGuidesTab(tab);
           openWritingGuides(tab);
@@ -428,6 +431,13 @@ export default function SceneEditor() {
           characterNames={characters.map((c) => c.name)}
           onClose={() => setShowAutoTag(false)}
           onApplied={applyUpdated}
+        />
+      )}
+      {showHistory && editor && (
+        <SceneHistoryDialog
+          nodeId={activeNode.id}
+          current={editor.getHTML()}
+          onClose={() => setShowHistory(false)}
         />
       )}
       {showAutoLink && (

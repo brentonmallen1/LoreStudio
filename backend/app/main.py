@@ -62,6 +62,7 @@ from .routers.prose_tools import router as prose_tools_router
 from .routers.publication import router as publication_router
 from .routers.reader_knowledge import router as reader_knowledge_router
 from .routers.scene_cast import router as scene_cast_router
+from .routers.scene_history import router as scene_history_router
 from .routers.scene_links import router as scene_links_router
 from .routers.scene_planner import router as scene_planner_router
 from .routers.scratch_pad import router as scratch_pad_router
@@ -165,6 +166,7 @@ app.include_router(auth_router, prefix="/api/auth", tags=["auth"])
 app.include_router(users_router, prefix="/api/users", tags=["users"])
 app.include_router(stories_router, prefix="/api/stories", tags=["stories"])
 app.include_router(deleted_stories_router, prefix="/api", tags=["stories"])
+app.include_router(scene_history_router, prefix="/api", tags=["structure"])
 app.include_router(structure_router, prefix="/api/structure", tags=["structure"])
 app.include_router(characters_router, prefix="/api/characters", tags=["characters"])
 app.include_router(character_review_router, prefix="/api/characters", tags=["characters"])
