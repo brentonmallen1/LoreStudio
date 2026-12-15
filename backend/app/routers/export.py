@@ -23,6 +23,7 @@ from ..auth.dependencies import get_current_user
 from ..database import get_db
 from ..models.story import Story
 from ..models.user import User
+from ..services.export_pandoc import fill_running_head, pandoc_args
 from ..services.manuscript_builder import build_manuscript_html, get_manuscript_sections, place_images, strip_figures
 from ..services.script_export import SCRIPT_FORMATS, ScriptOptions, build_script, export_script
 from ..services.script_pdf import layout
@@ -288,13 +289,16 @@ async def export_story(
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
 
+    manuscript = options.format == "docx_manuscript"
     html_content = build_manuscript_html(
         story,
         sections,
         include_headers=options.include_headers,
         include_scene_titles=options.include_scene_titles,
-        title_page=options.title_page,
+        # PDF and a manuscript draw their own title page; pandoc's title block does it elsewhere.
+        title_page=options.title_page and (options.format == "pdf" or manuscript),
         scene_break=options.scene_break,
+        manuscript=manuscript,
     )
 
     # PDF: use weasyprint directly
@@ -341,16 +345,12 @@ async def export_story(
         if pandoc_fmt == "html":
             cmd.append("--embed-resources")  # images inside the file, not paths on this server
 
-        if options.format == "docx_manuscript":
+        if manuscript:
             ref_doc = ASSETS_DIR / "manuscript_standard.docx"
             if ref_doc.exists():
                 cmd += ["--reference-doc", str(ref_doc)]
 
-        if pandoc_fmt == "epub":
-            cmd += [
-                f"--metadata=title:{story.title or 'Untitled'}",
-                "--metadata=lang:en",
-            ]
+        cmd += pandoc_args(story, options.format, pandoc_fmt, title_page=options.title_page)
 
         proc = await asyncio.create_subprocess_exec(
             *cmd,
@@ -367,6 +367,8 @@ async def export_story(
 
         with open(output_path, "rb") as f:
             content = f.read()
+        if manuscript:
+            content = fill_running_head(content, story)
 
         return Response(
             content=content,
