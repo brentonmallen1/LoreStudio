@@ -11,8 +11,17 @@ export type Led = "ok" | "busy" | "trouble";
 
 /** Green for saved, yellow for unsaved or saving, red for offline or a conflict (in the
  * scene, or in the take of it that is open). */
-export function ledFor(state: SaveState, inTake = false): { led: Led; label: string } {
+export function ledFor(
+  state: SaveState,
+  inTake = false,
+  refusal: string | null = null,
+): { led: Led; label: string } {
   switch (state) {
+    case "refused":
+      return {
+        led: "trouble",
+        label: `Not saved${refusal ? `: ${refusal}` : ""}. Your text is kept here, and the next change tries again`,
+      };
     case "unsaved":
       return { led: "busy", label: "Unsaved changes, saving in a moment" };
     case "saving":

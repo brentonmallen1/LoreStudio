@@ -7,13 +7,15 @@ import { useStoryStore } from "../../stores/storyStore";
 import { useProposalsStore } from "../../stores/proposalsStore";
 import { clearDraft, loadDraft, saveDraft, type Draft } from "../../lib/draftBuffer";
 import { countWordsClean } from "./segmentMeta";
+import { refused } from "../plan/useAutosaveField";
 import { SCENES_REWRITTEN_EVENT } from "../../lib/sceneEvents";
 import { loadScene, patchScene } from "../../lib/undo/sceneHistory";
 import { takesApi } from "../../api/takes";
 import { editingTake, useTakesStore } from "../../stores/takesStore";
 import type { SceneTake } from "../../types/takes";
 
-export type SaveState = "idle" | "unsaved" | "saving" | "saved" | "offline" | "conflict";
+/** `refused`: the server said no to this save (too large, not allowed); it is not retried. */
+export type SaveState = "idle" | "unsaved" | "saving" | "saved" | "offline" | "conflict" | "refused";
 
 /**
  * A save refused because what it saves over changed since it was loaded (another window, an
@@ -38,6 +40,8 @@ export function useSceneAutosave(editor: Editor | null) {
   const discoverIn = useProposalsStore((s) => s.discoverIn);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [conflict, setConflict] = useState<SaveConflict | null>(null);
+  /** Why the server refused the last save, while `saveState` is "refused". */
+  const [refusal, setRefusal] = useState<string | null>(null);
   const [pendingDraft, setPendingDraft] = useState<Draft | null>(null);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -105,7 +109,7 @@ export function useSceneAutosave(editor: Editor | null) {
       const { nodeIds } = (event as CustomEvent<{ nodeIds: string[] }>).detail;
       const node = useStoryStore.getState().activeNode;
       if (!editor || !node || !nodeIds.includes(node.id)) return;
-      if (["unsaved", "saving", "offline", "conflict"].includes(saveStateRef.current)) return;
+      if (["unsaved", "saving", "offline", "conflict", "refused"].includes(saveStateRef.current)) return;
       // A scene with takes may be showing one that does not count: its takes lay the text in.
       if (useTakesStore.getState().nodeId === node.id && useTakesStore.getState().takes.length) return;
       api.getNode(node.id).then((fresh) => {
@@ -205,6 +209,14 @@ export function useSceneAutosave(editor: Editor | null) {
       if (err instanceof ApiError && err.status === 409) {
         setConflict(err.detail as SaveConflict);
         setSaveState("conflict");
+        return;
+      }
+      // A refusal is not trouble reaching the server: asking again would only be refused again.
+      // The text stays in the editor and the local draft; the next change tries again.
+      if (refused(err)) {
+        setRefusal((err as ApiError).message);
+        setSaveState("refused");
+        saveStateRef.current = "refused";
         return;
       }
       retry(() => persist(nodeId, content, force, takeId));
@@ -344,6 +356,7 @@ export function useSceneAutosave(editor: Editor | null) {
 
   return {
     saveState,
+    refusal,
     wordCount,
     handleUpdate,
     flush,

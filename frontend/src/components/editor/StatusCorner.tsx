@@ -51,7 +51,7 @@ export default function StatusCorner({ node, autosave, wordCount, script, contex
   const today = useTodayWords(node.story_id, node.id, node.word_count ?? 0);
   useHostFocusExit();
 
-  const { led, label } = ledFor(saveState, !!conflict?.take);
+  const { led, label } = ledFor(saveState, !!conflict?.take, autosave.refusal);
 
   function close() {
     setOpen(false);

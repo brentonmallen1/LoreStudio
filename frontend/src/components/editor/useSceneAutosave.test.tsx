@@ -42,6 +42,25 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("a save the server refuses", () => {
+  it("says why and is not tried again until the next change", async () => {
+    let calls = 0;
+    server.use(
+      http.patch("/api/structure/:id", () => {
+        calls += 1;
+        return HttpResponse.json({ detail: "Too large" }, { status: 413 });
+      }),
+    );
+    const { result } = renderHook(() => useSceneAutosave(null));
+    act(() => result.current.handleUpdate(typed("<p>A very long scene.</p>")));
+
+    await waitFor(() => expect(result.current.saveState).toBe("refused"), { timeout: 3000 });
+    expect(result.current.refusal).toBe("Too large");
+    await new Promise((r) => setTimeout(r, 200));
+    expect(calls).toBe(1);
+  });
+});
+
 describe("typing saved before it is left", () => {
   it("saves the scene being left at once, with the stamp it was loaded with", async () => {
     const { result } = renderHook(() => useSceneAutosave(null));
