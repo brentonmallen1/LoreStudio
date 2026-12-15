@@ -301,7 +301,8 @@ async def export_story(
     if options.format == "pdf":
         html_for_pdf = _inject_pdf_layout(place_images(html_content, story, db, as_uri=True), options.pdf_layout)
         try:
-            pdf_bytes = weasyprint.HTML(string=html_for_pdf).write_pdf()
+            # Drawn beside the server, which keeps answering (autosaves too) meanwhile.
+            pdf_bytes = await asyncio.to_thread(lambda: weasyprint.HTML(string=html_for_pdf).write_pdf())
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"PDF export failed: {e}")
         return Response(
