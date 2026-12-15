@@ -58,13 +58,13 @@ def test_a_changed_password_signs_in_and_the_old_one_does_not(api: TestClient, d
         headers=_as(token),
     )
 
-    assert res.status_code == 200, res.text
-    assert api.get("/api/auth/me", headers=_as(res.json()["access_token"])).status_code == 200
+    assert res.status_code == 204, res.text
     assert api.post("/api/auth/login", json={"username": "keeper", "password": "old-password"}).status_code == 401
-    _sign_in(api, "keeper", "a-new-password")
+    fresh = _sign_in(api, "keeper", "a-new-password")
+    assert api.get("/api/auth/me", headers=_as(fresh)).status_code == 200
 
 
-def test_changing_the_password_signs_out_every_other_window(api: TestClient, db_session: Session):
+def test_changing_the_password_spends_every_token_issued_before(api: TestClient, db_session: Session):
     _user(db_session, "keeper", "old-password")
     elsewhere = _sign_in(api, "keeper", "old-password")
     here = _sign_in(api, "keeper", "old-password")
@@ -76,6 +76,7 @@ def test_changing_the_password_signs_out_every_other_window(api: TestClient, db_
     )
 
     assert api.get("/api/auth/me", headers=_as(elsewhere)).status_code == 401
+    assert api.get("/api/auth/me", headers=_as(here)).status_code == 401
 
 
 @pytest.mark.parametrize(

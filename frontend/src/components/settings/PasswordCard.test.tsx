@@ -14,14 +14,28 @@ function fill(current: string, next: string, again: string) {
 }
 
 describe("changing the password", () => {
-  it("keeps this window signed in with the new token", async () => {
+  it("keeps this window signed in by signing in again with the new password", async () => {
     let sent: unknown = null;
+    let signedIn: unknown = null;
     server.use(
       http.post("/api/auth/password", async ({ request }) => {
         sent = await request.json();
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post("/api/auth/login", async ({ request }) => {
+        signedIn = await request.json();
         return HttpResponse.json({ access_token: "new-token" });
       }),
+      http.get("/api/auth/me", () =>
+        HttpResponse.json({
+          id: "u1",
+          username: "keeper",
+          display_name: "Keeper",
+          settings: { tutorial: true },
+        }),
+      ),
     );
+    useAuthStore.setState({ user: { id: "u1", username: "keeper" } as never });
     render(<PasswordCard />);
 
     fill("old-password", "a-new-password", "a-new-password");
@@ -30,6 +44,7 @@ describe("changing the password", () => {
     await waitFor(() => expect(localStorage.getItem("ls_token")).toBe("new-token"));
     expect(useAuthStore.getState().token).toBe("new-token");
     expect(sent).toEqual({ current_password: "old-password", new_password: "a-new-password" });
+    expect(signedIn).toEqual({ username: "keeper", password: "a-new-password" });
   });
 
   it("waits for a long enough password typed the same twice", () => {

@@ -7,6 +7,7 @@ shared with the series) gets its own file (``copy_asset``).
 
 from __future__ import annotations
 
+import os
 import uuid
 from pathlib import Path
 
@@ -43,9 +44,13 @@ def file_of(stored_path: str | None) -> Path | None:
     """
     if not stored_path:
         return None
-    root = uploads_dir().resolve()
-    path = (root / stored_path).resolve()
-    return path if path.is_relative_to(root) and path != root else None
+    # Checked as a string before anything touches the disk: normalized, then required to sit
+    # under the uploads folder (an absolute stored path replaces the root in the join).
+    root = os.path.normpath(os.path.abspath(uploads_dir()))
+    full = os.path.normpath(os.path.join(root, stored_path))
+    if not full.startswith(root + os.sep):
+        return None
+    return Path(full)
 
 
 def read_bytes(asset: StoryAsset) -> bytes:

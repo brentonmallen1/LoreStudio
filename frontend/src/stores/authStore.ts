@@ -44,7 +44,7 @@ interface AuthState {
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
   loadUser: () => Promise<void>;
-  /** A new password; this window keeps its sign-in with the token the server returns. */
+  /** A new password; this window signs in again with it, so only the others are signed out. */
   changePassword: (current: string, next: string) => Promise<void>;
 }
 
@@ -75,9 +75,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   changePassword: async (current, next) => {
-    const { access_token } = await api.changePassword(current, next);
-    localStorage.setItem("ls_token", access_token);
-    set({ token: access_token });
+    await api.changePassword(current, next);
+    const username = useAuthStore.getState().user?.username;
+    if (username) await useAuthStore.getState().login(username, next);
   },
 
   loadUser: async () => {

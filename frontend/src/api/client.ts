@@ -18,9 +18,9 @@ export const api = {
       body: JSON.stringify({ username, password }),
     }),
   me: () => request<import("../types").User>("/auth/me"),
-  /** A new password for this account: every other sign-in ends, and this one gets a new token. */
+  /** A new password for this account: every sign-in ends, this one's too (sign in again). */
   changePassword: (current_password: string, new_password: string) =>
-    request<{ access_token: string }>("/auth/password", {
+    request<void>("/auth/password", {
       method: "POST",
       body: JSON.stringify({ current_password, new_password }),
     }),

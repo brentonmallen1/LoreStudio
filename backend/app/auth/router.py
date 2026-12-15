@@ -49,18 +49,17 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
     return TokenResponse(access_token=create_access_token(str(user.id), user.password_hash))
 
 
-@router.post("/password", response_model=TokenResponse)
+@router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
 def change_password(
     body: PasswordChange, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
-    """A new password for your own account. Every other window and device signed in to it is
-    signed out; this one gets a new token and stays."""
+    """A new password for your own account. Every token issued before is spent, this window's
+    too: the client signs in again with the new password (`/login`) to stay signed in."""
     if not verify_password(body.current_password, current_user.password_hash):
         raise HTTPException(status_code=400, detail="The current password is not right")
     current_user.password_hash = hash_password(body.new_password)
     db.add(current_user)
     db.commit()
-    return TokenResponse(access_token=create_access_token(str(current_user.id), current_user.password_hash))
 
 
 @router.get("/me", response_model=UserOut)

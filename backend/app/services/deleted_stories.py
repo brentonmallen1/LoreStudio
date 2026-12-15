@@ -39,9 +39,15 @@ def folder() -> Path:
 
 
 def _path(story_id: str) -> Path:
-    # A story id is a UUID: anything else is not a name this folder holds.
-    safe = "".join(c for c in story_id if c.isalnum() or c == "-")
-    return folder() / f"{safe}{SUFFIX}"
+    """Where a story's copy is written (the id is the story's own, from the database)."""
+    return folder() / f"{story_id}{SUFFIX}"
+
+
+def _kept(story_id: str) -> Path | None:
+    """The copy of a story asked for by id, found in the folder's own listing: the path is
+    the folder's, never built from what the request said."""
+    wanted = f"{story_id}{SUFFIX}"
+    return next((p for p in folder().glob(f"*{SUFFIX}") if p.name == wanted), None)
 
 
 def keep(db: Session, story: Story) -> Path:
@@ -116,9 +122,9 @@ class StillThere(ValueError):
 def restore(db: Session, story_id: str, user: User) -> Story:
     """Bring the story back as it was when deleted, under its own id; its copy is let go.
     Flushes, never commits: the caller owns the transaction."""
-    path = _path(story_id)
-    read = _read(path) if path.exists() else None
-    if read is None or read[0].get("user_id") != user.id:
+    path = _kept(story_id)
+    read = _read(path) if path is not None else None
+    if path is None or read is None or read[0].get("user_id") != user.id:
         raise NotKept(story_id)
     if db.get(Story, story_id) is not None:
         raise StillThere(story_id)

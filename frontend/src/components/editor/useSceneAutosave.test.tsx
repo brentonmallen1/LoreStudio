@@ -20,7 +20,8 @@ function scene(id: string, updated_at: string): StructureNode {
 
 /** Just enough of an editor for `handleUpdate`: what it holds, as HTML and as text. */
 function typed(html: string): Editor {
-  return { getHTML: () => html, getText: () => html.replace(/<[^>]+>/g, "") } as unknown as Editor;
+  const text = new DOMParser().parseFromString(html, "text/html").body.textContent ?? "";
+  return { getHTML: () => html, getText: () => text } as unknown as Editor;
 }
 
 let saves: { id: string; body: Record<string, unknown> }[] = [];
