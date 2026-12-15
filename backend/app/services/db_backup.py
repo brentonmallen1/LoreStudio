@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import re
+import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -61,7 +62,23 @@ def create_backup(engine: Engine, backups_dir: Path | None = None, keep: int | N
     for old in [d / b["filename"] for b in list_backups(d)][keep:]:
         old.unlink(missing_ok=True)
     logger.info("db backup written: %s", target.name)
+    _copy_elsewhere(target, keep)
     return target
+
+
+def _copy_elsewhere(backup: Path, keep: int) -> None:
+    """The backup again in BACKUPS_COPY_PATH, pruned the same way, so losing the data volume
+    does not lose the backups with it. A copy that fails is logged, never the backup's failure."""
+    if not settings.backups_copy_path:
+        return
+    second = Path(settings.backups_copy_path)
+    try:
+        second.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(backup, second / backup.name)
+        for old in [second / b["filename"] for b in list_backups(second)][keep:]:
+            old.unlink(missing_ok=True)
+    except OSError:
+        logger.warning("db backup not copied to %s", second, exc_info=True)
 
 
 def backup_before_upgrade(engine: Engine, revision: str, backups_dir: Path | None = None) -> Path | None:
@@ -89,4 +106,6 @@ def backup_status(backups_dir: Path | None = None) -> dict:
         "keep": settings.db_backup_keep,
         "count": len(backups),
         "latest": backups[0] if backups else None,
+        "copy_path": settings.backups_copy_path or None,
+        "copy_count": len(list_backups(Path(settings.backups_copy_path))) if settings.backups_copy_path else 0,
     }

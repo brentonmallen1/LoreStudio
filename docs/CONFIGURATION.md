@@ -36,6 +36,7 @@ start while `SECRET_KEY` or `ADMIN_PASSWORD` is a default value. The all-in-one 
 | `SNAPSHOTS_PATH` | `./data/snapshots` | Saved story versions |
 | `UPLOADS_PATH` | `./data/uploads` | Images and files you add |
 | `BACKUPS_PATH` | `./data/backups` | Automatic copies of the database, and in `deleted-stories/` a copy of each story deleted in the last 30 days (brought back from Settings › Versions and backups) |
+| `BACKUPS_COPY_PATH` | *(empty)* | A second folder each database backup is copied to, pruned to the same count: another disk or a network share, so losing the data volume does not lose its backups. Empty for none |
 | `DB_BACKUP_ENABLED` | `true` | The starting value of *Settings › Automatic work › Database backup* |
 | `DB_BACKUP_KEEP` | `14` | How many database backups that keeps, to begin with |
 | `AI_PAYLOAD_RETENTION_DAYS` | `90` | Days to keep the text of AI prompts and replies. That each call happened is kept for good; `0` keeps the text too |

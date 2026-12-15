@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     snapshots_path: str = "./data/snapshots"
     uploads_path: str = "./data/uploads"
     backups_path: str = "./data/backups"
+    #: A second place every database backup is copied to (another disk, a NAS share); empty for none.
+    backups_copy_path: str = ""
     db_backup_enabled: bool = True
     db_backup_keep: int = 14
     #: Days to keep AI prompts and responses. The summary of every call is kept forever;

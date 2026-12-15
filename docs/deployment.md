@@ -120,6 +120,9 @@ and `-shm`), `uploads/`, `snapshots/` (story versions) and `backups/`.
 
 - *Settings › Automatic work* copies the database into `backups/` on a schedule (daily, 14 kept,
   by default); *Settings › System* can make one now.
+- To keep those copies off the data volume as well, mount a second folder (another disk, a NAS
+  share) and set `BACKUPS_COPY_PATH` to it, for example `-v /mnt/nas/lorestudio:/backups-copy -e
+  BACKUPS_COPY_PATH=/backups-copy`. Each backup is copied there and pruned to the same count.
 - Each story's *Versions* page saves and exports versions you can import elsewhere.
 - Neither is a backup of the server: back up the whole data folder with your usual tool. With the
   app running, copy a backup from `backups/` rather than the live `lorestudio.db`.
