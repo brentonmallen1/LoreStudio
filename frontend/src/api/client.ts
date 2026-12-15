@@ -44,6 +44,10 @@ export const api = {
   updateStory: (id: string, data: Partial<import("../types").Story>) =>
     request<import("../types").Story>(`/stories/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
   deleteStory: (id: string) => request<void>(`/stories/${id}`, { method: "DELETE" }),
+  /** Stories deleted in the last 30 days, kept to be brought back (newest first). */
+  listDeletedStories: () => request<import("../types").DeletedStory[]>("/deleted-stories"),
+  restoreDeletedStory: (storyId: string) =>
+    request<{ story_id: string; title: string }>(`/deleted-stories/${storyId}/restore`, { method: "POST" }),
 
   // Story goals
   addGoal: (storyId: string, text: string) =>

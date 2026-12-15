@@ -109,8 +109,9 @@ export default function DeleteSeriesDialog({
                 <span className={styles.hint}>
                   {count === 1 ? "The book" : `All ${count} books`} and everything in{" "}
                   {count === 1 ? "it" : "them"}
-                  {words ? `, about ${roundWords(words)} words` : ""}. This can’t be undone; export{" "}
-                  {count === 1 ? "it" : "them"} first if you might want {count === 1 ? "it" : "them"} back.
+                  {words ? `, about ${roundWords(words)} words` : ""}. {count === 1 ? "It" : "Each"} can be
+                  brought back for 30 days from Settings › Versions and backups, on its own, outside the
+                  series.
                 </span>
               </span>
             </label>

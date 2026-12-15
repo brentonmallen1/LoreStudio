@@ -658,6 +658,15 @@ export interface SceneLink {
   created_at: string;
 }
 
+/** A story deleted in the last 30 days, kept to be brought back (services/deleted_stories.py). */
+export interface DeletedStory {
+  story_id: string;
+  title: string;
+  deleted_at: string;
+  word_count: number;
+  kept_until: string;
+}
+
 export interface SearchResult {
   type: "story" | "character" | "scene" | "place" | "thread" | "twist" | "note" | "research";
   id: string;

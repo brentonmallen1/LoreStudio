@@ -10,6 +10,7 @@ import AboutSection from "../components/settings/AboutSection";
 import DatabaseBackupCard from "../components/settings/DatabaseBackupCard";
 import ExampleStoriesCard from "../components/settings/ExampleStoriesCard";
 import PasswordCard from "../components/settings/PasswordCard";
+import RecentlyDeletedCard from "../components/settings/RecentlyDeletedCard";
 import { inDesktopApp } from "../lib/desktop";
 import ModeToggle from "../components/settings/ModeToggle";
 import TypographySection from "../components/settings/TypographySection";
@@ -181,6 +182,7 @@ export default function SettingsPage() {
             <h2 className={styles.sectionLabel}>Versions and backups</h2>
             <BackupDefaultsCard />
             <DatabaseBackupCard isAdmin={!!user?.is_admin} />
+            <RecentlyDeletedCard />
           </section>
           <AutomaticWorkSection />
           <section className={styles.section} id="privacy">

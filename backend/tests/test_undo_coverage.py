@@ -265,6 +265,7 @@ WHOLE_STORIES = (
     # Making, importing or deleting a whole story: the change log lives inside a story, so it
     # cannot hold the story's own birth or death. Snapshots and backups cover those.
     "DELETE /api/stories/{story_id}",
+    "POST /api/deleted-stories/{story_id}/restore",
     "POST /api/import/upload",
     "POST /api/import/{session_id}/adjust",
     "POST /api/import/{session_id}/ai-analyze",
