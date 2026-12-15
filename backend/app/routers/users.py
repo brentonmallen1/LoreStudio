@@ -1,16 +1,21 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..auth.dependencies import require_admin
-from ..auth.utils import hash_password
+from ..auth.utils import MIN_PASSWORD_LENGTH, hash_password
 from ..database import get_db
 from ..models.user import User
 from ..schemas.user import UserCreate, UserOut
 from ..services.first_run import new_account_settings
 
 router = APIRouter()
+
+
+class PasswordSet(BaseModel):
+    new_password: str = Field(min_length=MIN_PASSWORD_LENGTH)
 
 
 @router.get("", response_model=list[UserOut])
@@ -44,4 +49,14 @@ def delete_user(user_id: str, db: Session = Depends(get_db), admin: User = Depen
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     db.delete(user)
+    db.commit()
+
+
+@router.put("/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT)
+def set_password(user_id: str, body: PasswordSet, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    """An admin gives an account a new password (a forgotten one): it is signed out everywhere."""
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.password_hash = hash_password(body.new_password)
     db.commit()

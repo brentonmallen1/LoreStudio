@@ -24,7 +24,7 @@ start while `SECRET_KEY` or `ADMIN_PASSWORD` is a default value. The all-in-one 
 | `SECRET_KEY` | a dev placeholder | Signs sign-in tokens. `openssl rand -hex 32`. Changing it signs everyone out |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `10080` | How long a sign-in lasts (7 days) |
 | `ADMIN_USERNAME` | `admin` | The admin account, created on first start |
-| `ADMIN_PASSWORD` | `change-me` | Its password, set on first start (change it in the app afterwards) |
+| `ADMIN_PASSWORD` | `change-me` | Its password, set on first start; change it afterwards in *Settings › Account › Password*. Changing this variable later does not change the account's password |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Browser origins allowed to call the API directly. Behind the images' nginx, the app and API share an origin and this does not matter |
 
 ### Data

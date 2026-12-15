@@ -18,6 +18,12 @@ export const api = {
       body: JSON.stringify({ username, password }),
     }),
   me: () => request<import("../types").User>("/auth/me"),
+  /** A new password for this account: every other sign-in ends, and this one gets a new token. */
+  changePassword: (current_password: string, new_password: string) =>
+    request<{ access_token: string }>("/auth/password", {
+      method: "POST",
+      body: JSON.stringify({ current_password, new_password }),
+    }),
 
   // Stories
   listStories: () => request<import("../types").Story[]>("/stories"),

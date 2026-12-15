@@ -6,8 +6,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel as PydanticBase
 from sqlalchemy.orm import Session
 
-from ..auth.dependencies import get_current_user
-from ..auth.utils import decode_token
+from ..auth.dependencies import get_current_user, user_for_token
 from ..database import get_db
 from ..models.character import Character
 from ..models.media import AssetAttachment, StoryAsset
@@ -140,15 +139,9 @@ def serve_asset_file(
 ):
     """Serve an asset file. Accepts Bearer header or ?token= query param (for use in <img src>)."""
     # Resolve user from query param token if no header-based user
-    if token:
-        user_id = decode_token(token)
-        if not user_id:
-            raise HTTPException(status_code=401, detail="Invalid token")
-        user = db.get(User, user_id)
-        if not user:
-            raise HTTPException(status_code=401, detail="User not found")
-    else:
+    if not token:
         raise HTTPException(status_code=401, detail="Authentication required")
+    user = user_for_token(token, db)
     asset = _verify_asset_access(asset_id, db, user)
     full_path = media_files.file_of(asset.stored_path)
     if full_path is None or not full_path.is_file():
