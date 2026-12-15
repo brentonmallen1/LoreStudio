@@ -8,9 +8,11 @@ from sqlalchemy.orm import Session
 from ..auth.dependencies import get_current_user
 from ..database import get_db
 from ..models.character import Character
+from ..models.compendium import CompendiumEntry
+from ..models.location import Location
+from ..models.note import Note
 from ..models.plot_thread import PlotThread
 from ..models.scene_take import SceneTake
-from ..models.setting import Setting
 from ..models.story import Story
 from ..models.structure import StructureNode
 from ..models.twist import Twist
@@ -45,6 +47,14 @@ def _excerpt(text: str, query: str) -> str:
     if end < len(text):
         snippet = snippet + "…"
     return snippet
+
+
+def _opening(text: str | None, limit: int = 60) -> str:
+    """The start of a note as its title: plain words, cut at a word."""
+    words = " ".join(html_to_text(text or "").split())
+    if len(words) <= limit:
+        return words
+    return words[:limit].rsplit(" ", 1)[0] + "…"
 
 
 @router.get("/search")
@@ -148,30 +158,82 @@ async def search(
             }
         )
 
-    # Settings
-    settings = (
-        db.query(Setting)
+    # Places
+    places = (
+        db.query(Location)
         .filter(
-            Setting.story_id.in_(story_ids),
+            Location.story_id.in_(story_ids),
             or_(
-                Setting.name.ilike(like),
-                Setting.description.ilike(like),
-                Setting.atmosphere.ilike(like),
+                Location.name.ilike(like),
+                Location.description.ilike(like),
+                Location.atmosphere.ilike(like),
+                Location.history.ilike(like),
             ),
         )
         .limit(5)
         .all()
     )
-    for s in settings:
-        story = story_map.get(s.story_id)
+    for loc in places:
+        story = story_map.get(loc.story_id)
+        hit = next((t for t in (loc.description, loc.atmosphere, loc.history) if q.lower() in (t or "").lower()), "")
         results.append(
             {
-                "type": "setting",
-                "id": s.id,
-                "story_id": s.story_id,
-                "title": s.name,
+                "type": "place",
+                "id": loc.id,
+                "story_id": loc.story_id,
+                "title": loc.name,
                 "subtitle": story.title if story else None,
-                "excerpt": _excerpt(s.description, q),
+                "excerpt": _excerpt(hit or loc.description, q),
+            }
+        )
+
+    # Notes, questions, to-dos and ideas (doc 15): opened at their scene when they have one
+    notes = (
+        db.query(Note)
+        .filter(Note.story_id.in_(story_ids), or_(Note.content.ilike(like), Note.answer.ilike(like)))
+        .limit(5)
+        .all()
+    )
+    for note in notes:
+        story = story_map.get(note.story_id)
+        text = note.content if q.lower() in (note.content or "").lower() else note.answer
+        results.append(
+            {
+                "type": "note",
+                "id": note.id,
+                "story_id": note.story_id,
+                "title": _opening(note.content) or "Note",
+                "subtitle": story.title if story else None,
+                "excerpt": _excerpt(text, q),
+                "node_id": note.node_id,
+            }
+        )
+
+    # Research (the Compendium)
+    entries = (
+        db.query(CompendiumEntry)
+        .filter(
+            CompendiumEntry.story_id.in_(story_ids),
+            or_(
+                CompendiumEntry.title.ilike(like),
+                CompendiumEntry.content.ilike(like),
+                CompendiumEntry.url_title.ilike(like),
+                CompendiumEntry.url_description.ilike(like),
+            ),
+        )
+        .limit(5)
+        .all()
+    )
+    for entry in entries:
+        story = story_map.get(entry.story_id)
+        results.append(
+            {
+                "type": "research",
+                "id": entry.id,
+                "story_id": entry.story_id,
+                "title": entry.title,
+                "subtitle": story.title if story else None,
+                "excerpt": _excerpt(entry.content or entry.url_description or "", q),
             }
         )
 

@@ -659,13 +659,15 @@ export interface SceneLink {
 }
 
 export interface SearchResult {
-  type: "story" | "character" | "scene" | "setting" | "thread" | "twist";
+  type: "story" | "character" | "scene" | "place" | "thread" | "twist" | "note" | "research";
   id: string;
   story_id: string;
   title: string;
   subtitle?: string;
   excerpt?: string;
   level_type?: string;
+  /** A note's scene, when it is tied to one: the note opens there. */
+  node_id?: string | null;
 }
 
 // ── LLM Parameters ──

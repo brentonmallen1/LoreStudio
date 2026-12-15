@@ -169,7 +169,7 @@ export default function CommandPalette() {
         // Go to page), so their content hits would only repeat the row above.
         const sid = useStoryStore.getState().activeStory?.id;
         setSearchResults(
-          results.filter((r) => !(r.story_id === sid && ["character", "setting", "thread"].includes(r.type))),
+          results.filter((r) => !(r.story_id === sid && ["character", "place", "thread"].includes(r.type))),
         );
         setSelectedIndex(0);
       } catch {
@@ -200,8 +200,18 @@ export default function CommandPalette() {
         navigate(`/stories/${result.story_id}/write`);
         break;
       }
-      case "setting":
-        navigate(`/stories/${result.story_id}/lorebook`);
+      case "place":
+        navigate(`/stories/${result.story_id}/lorebook/places/${result.id}`);
+        break;
+      case "note":
+        navigate(
+          result.node_id
+            ? `/stories/${result.story_id}/write/${result.node_id}`
+            : `/stories/${result.story_id}/compendium/notes`,
+        );
+        break;
+      case "research":
+        navigate(`/stories/${result.story_id}/compendium/research/${result.id}`);
         break;
       case "thread":
         navigate(`/stories/${result.story_id}/promises/threads/${result.id}`);
