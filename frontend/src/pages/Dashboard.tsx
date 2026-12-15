@@ -1,24 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Plus,
-  Clock,
-  FileInput,
-  Trash2,
-  ArrowRight,
-  BookPlus,
-  BookCopy,
-  LayoutGrid,
-  List,
-  Library,
-} from "lucide-react";
+import { Clock, FileInput, Trash2, ArrowRight, BookPlus, LayoutGrid, List } from "lucide-react";
 import { api } from "../api/client";
 import { progressApi, type StoryProgress } from "../api/progress";
 import { seriesApi, type SeriesSummary } from "../api/series";
 import { dashboardSegments } from "../lib/series/dashboard";
 import { bookLabel } from "../stores/seriesStore";
 import { useAuthStore } from "../stores/authStore";
-import { useExampleStories } from "../hooks/useExampleStories";
 import { useStoryStore } from "../stores/storyStore";
 import { toast } from "../stores/toastStore";
 import { formatRelative } from "../lib/utils";
@@ -31,6 +19,7 @@ import { seriesPath } from "../lib/series/sections";
 import ImportWizard from "../components/import/ImportWizard";
 import StoryListRow from "../components/story/StoryListRow";
 import StartHere from "../components/firstRun/StartHere";
+import NewStoryMenu from "../components/story/NewStoryMenu";
 import list from "../components/story/StoryList.module.css";
 import type { Story } from "../types";
 import { formatLabel, formatOf, isScript } from "../lib/storyFormat";
@@ -39,7 +28,6 @@ import styles from "./Dashboard.module.css";
 type Layout = "cards" | "list";
 const LAYOUT_KEY = "ls_dashboard_layout";
 /** Where the samples are chosen, one at a time or all. */
-const SAMPLES = "/guides/getting-started#samples";
 
 /** Cards or a list, as this browser last left it. */
 function savedLayout(): Layout {
@@ -53,7 +41,6 @@ function savedLayout(): Layout {
 export default function DashboardPage() {
   const { user } = useAuthStore();
   const { stories, setStories, removeStory } = useStoryStore();
-  const examples = useExampleStories();
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
   // The book a new one follows, when "Write a sequel" or a series' "New book" opened the dialog.
@@ -270,30 +257,13 @@ export default function DashboardPage() {
                 </button>
               </div>
             )}
-            {/* A new account starts with the tutorials, so the page is rarely empty: the samples
-                are offered here while any is missing, and chosen in Getting started (doc 26, P7). */}
-            {stories.length > 0 && examples.canAdd && (
-              <button
-                onClick={() => navigate(SAMPLES)}
-                className={styles.importBtn}
-                title={`Stories filled in to show what LoreStudio does (${examples.missing.length} not in your library)`}
-              >
-                <Library size={14} />
-                Load samples
-              </button>
-            )}
+            {/* A new account starts with the tutorial lessons (Start here, below), so the page is
+                rarely empty. A series and the samples, by kind, are in New story's menu. */}
             <button onClick={() => setImporting(true)} className={styles.importBtn}>
               <FileInput size={14} />
               Import
             </button>
-            <button onClick={() => setNewSeries(true)} className={styles.importBtn}>
-              <BookCopy size={14} />
-              New series
-            </button>
-            <button onClick={() => setCreating(true)} className={styles.createBtn}>
-              <Plus size={15} />
-              New story
-            </button>
+            <NewStoryMenu onNewStory={() => setCreating(true)} onNewSeries={() => setNewSeries(true)} />
           </div>
         </div>
 
@@ -313,24 +283,11 @@ export default function DashboardPage() {
                 <li>Interview characters and analyze story health with AI assistance</li>
               </ul>
               <div className={styles.emptyCtas}>
-                <button onClick={() => setCreating(true)} className={styles.emptyBtn}>
-                  <Plus size={14} />
-                  Start a new story
-                </button>
-                <button onClick={() => setNewSeries(true)} className={styles.emptyImportBtn}>
-                  <BookCopy size={14} />
-                  Plan a series
-                </button>
+                <NewStoryMenu onNewStory={() => setCreating(true)} onNewSeries={() => setNewSeries(true)} />
                 <button onClick={() => setImporting(true)} className={styles.emptyImportBtn}>
                   <FileInput size={14} />
                   Import existing work
                 </button>
-                {examples.canAdd && (
-                  <button onClick={() => navigate(SAMPLES)} className={styles.emptyImportBtn}>
-                    <Library size={14} />
-                    Load samples
-                  </button>
-                )}
               </div>
             </div>
           </div>
