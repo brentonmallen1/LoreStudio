@@ -65,7 +65,7 @@ A TV script prints its acts. When **Intended length** is a TV half-hour or a TV 
 
 **Run checks** reads a script's action lines, which are written like prose: passive voice, adverbs, repeated words, and action that slips out of the present tense ("She opened the door" rather than "She opens the door"). A character's words are theirs to say however they say them, so dialogue is left alone, and the prose-only checks (tags other than said, point of view, sentence length) do not run.
 
-**Publish** shows the script as its printed pages, and exports it as a screenplay PDF, a Final Draft file or Fountain, with a title page. See _Import and export_.
+**Manuscript** shows the script as its printed pages, and exports it as a screenplay PDF, a Final Draft file or Fountain, with a title page. See _Import and export_.
 
 <!-- studio -->
 
@@ -73,7 +73,7 @@ A TV script prints its acts. When **Intended length** is a TV half-hour or a TV 
 
 In Studio mode the Assistant knows it is reading a script. It sees each scene as a screenwriter would, with every heading, cue and line of dialogue in its place. It talks about pages rather than chapters, and like everywhere in LoreStudio it never writes a line of the script for you, dialogue included.
 
-Some tools change for a script. **Unfilmables** takes the place of Show, Don't Tell and points at action a camera could not film: a thought, a feeling stated, backstory. **Pacing**, **First-pass editor** and **Story economy** measure in pages and eighths of a page. **Clichés** also looks for lines heard in a thousand films. The editorial pass judges the voice of the action lines and how distinct each character sounds, since a script has no narrator. Under **Publish**, **Logline & Synopsis** replaces the book description, the query is written for a manager or producer, and **Comparable Films** suggests films and series. Dialogue attribution is not offered, because the cue above each line already says who speaks.
+Some tools change for a script. **Unfilmables** takes the place of Show, Don't Tell and points at action a camera could not film: a thought, a feeling stated, backstory. **Pacing**, **First-pass editor** and **Story economy** measure in pages and eighths of a page. **Clichés** also looks for lines heard in a thousand films. The editorial pass judges the voice of the action lines and how distinct each character sounds, since a script has no narrator. In the Manuscript's publication prep (Studio), **Logline & Synopsis** replaces the book description, the query is written for a manager or producer, and **Comparable Films** suggests films and series. Dialogue attribution is not offered, because the cue above each line already says who speaks.
 <!-- /studio -->
 
 ## Stage plays
@@ -84,7 +84,7 @@ A stage play is written the same way, with the same elements, and laid out the w
 - Type the act's marker above the first scene of each act, as in `ACT TWO` then `SCENE 1`. Each act after the first starts on a new page.
 - The bottom right of the page calls the elements by their theatre names: a stage direction, a direction inside a speech, an act or scene.
 - Its intended length is a ten-minute play, a one-act or a full-length play, counted in pages.
-- **Publish** prints it as a stage play PDF, and exports Final Draft and Fountain files too.
+- **Manuscript** prints it as a stage play PDF, and exports Final Draft and Fountain files too.
 
 <!-- studio -->
 

@@ -31,8 +31,6 @@ interface Props {
   storyId: string;
   /** Called when the user clicks a scene title — omit for read-only mode */
   onNavigateToScene?: (sectionId: string) => void;
-  /** Drawn as the Publish page (doc 12 P1): the shared page header instead of the toolbar. */
-  asPage?: boolean;
 }
 
 const STATUS_FILTER_LABELS: Record<StatusFilter, string> = {
@@ -117,7 +115,7 @@ const PITCH: Record<StoryFormat, { intro: string; query: string; comps: string; 
   },
 };
 
-export default function ManuscriptView({ storyId, onNavigateToScene, asPage = false }: Props) {
+export default function ManuscriptView({ storyId, onNavigateToScene }: Props) {
   const [manuscript, setManuscript] = useState<Manuscript | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -166,92 +164,48 @@ export default function ManuscriptView({ storyId, onNavigateToScene, asPage = fa
   return (
     <div className={styles.wrap}>
       {/* Toolbar */}
-      {asPage ? (
-        <PageHeader
-          title="Publish"
-          summary={
-            preview.script && preview.layout
-              ? `${pagesSummary(preview.layout.page_count, storyFormat)} · the script as it prints`
-              : manuscript
-                ? `${manuscript.total_words.toLocaleString()} words · ${readingTime(manuscript.total_words)} · the manuscript as a reader will see it`
-                : "The manuscript as a reader will see it"
-          }
-          aside={filterSelect}
-          primary={{
-            label: exportOpen ? "Close export" : "Export…",
-            icon: Download,
-            onClick: () => {
-              setExportOpen((v) => !v);
-              setPubPrepOpen(false);
-            },
-          }}
-          more={[
-            { label: "Refresh", icon: RefreshCw, onSelect: load },
-            ...(aiAvailable
-              ? [
-                  {
-                    label: pubPrepOpen ? "Close publication prep" : "Publication prep",
-                    icon: Feather,
-                    ai: true,
-                    onSelect: () => {
-                      setPubPrepOpen((v) => !v);
-                      setExportOpen(false);
-                    },
-                  },
-                ]
-              : []),
-          ]}
-        />
-      ) : (
-        <div className={styles.toolbar}>
-          <BookOpen size={14} className={styles.toolbarIcon} />
-          <span className={styles.toolbarTitle}>{manuscript?.title ?? "Manuscript"}</span>
-          {preview.script && preview.layout ? (
-            <span className={styles.toolbarMeta} title={runningTimeRule(storyFormat)}>
-              {pagesSummary(preview.layout.page_count, storyFormat)}
+      <PageHeader
+        title="Manuscript"
+        summary={
+          preview.script && preview.layout ? (
+            <span title={runningTimeRule(storyFormat)}>
+              {pagesSummary(preview.layout.page_count, storyFormat)} · the script as it prints
+            </span>
+          ) : manuscript ? (
+            <span title={READING_RULE}>
+              {manuscript.total_words.toLocaleString()} words · {readingTime(manuscript.total_words)} · the
+              manuscript as a reader will see it
             </span>
           ) : (
-            manuscript && (
-              <span className={styles.toolbarMeta} title={READING_RULE}>
-                {manuscript.total_words.toLocaleString()} words
-                {" · "}
-                {readingTime(manuscript.total_words)}
-              </span>
-            )
-          )}
-          <div className={styles.toolbarRight}>
-            {filterSelect}
-            <button className={styles.refreshBtn} onClick={load} title="Refresh" aria-label="Refresh">
-              <RefreshCw size={13} />
-            </button>
-            {/* AI tools: absent in Writer mode and with AI switched off. */}
-            {aiAvailable && (
-              <button
-                className={`${styles.exportBtn} ${pubPrepOpen ? styles.exportBtnActive : ""}`}
-                onClick={() => {
-                  setPubPrepOpen((v) => !v);
-                  setExportOpen(false);
-                }}
-                title="Publication preparation tools"
-              >
-                <Feather size={13} />
-                Publish prep
-              </button>
-            )}
-            <button
-              className={`${styles.exportBtn} ${exportOpen ? styles.exportBtnActive : ""}`}
-              onClick={() => {
-                setExportOpen((v) => !v);
-                setPubPrepOpen(false);
-              }}
-              title="Export manuscript"
-            >
-              <Download size={13} />
-              Export
-            </button>
-          </div>
-        </div>
-      )}
+            "The manuscript as a reader will see it"
+          )
+        }
+        aside={filterSelect}
+        primary={{
+          label: exportOpen ? "Close export" : "Export…",
+          icon: Download,
+          onClick: () => {
+            setExportOpen((v) => !v);
+            setPubPrepOpen(false);
+          },
+        }}
+        more={[
+          { label: "Refresh", icon: RefreshCw, onSelect: load },
+          ...(aiAvailable
+            ? [
+                {
+                  label: pubPrepOpen ? "Close publication prep" : "Publication prep",
+                  icon: Feather,
+                  ai: true,
+                  onSelect: () => {
+                    setPubPrepOpen((v) => !v);
+                    setExportOpen(false);
+                  },
+                },
+              ]
+            : []),
+        ]}
+      />
 
       {/* Body: prose + optional export drawer */}
       <div className={styles.body}>

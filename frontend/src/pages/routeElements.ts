@@ -26,7 +26,6 @@ export const ROUTE_ELEMENTS: Record<StoryRoute["id"], Page> = {
   proposals: lazy(() => import("./ProposalsPage")),
   findings: lazy(() => import("./FindingsPage")),
   numbers: lazy(() => import("./NumbersPage")),
-  publish: lazy(() => import("./PublishPage")),
 };
 
 const world = () => import("../components/lorebook/sections/WorldSections");

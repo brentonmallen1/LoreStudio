@@ -18,8 +18,8 @@ describe("pages beside the prose", () => {
     expect(writer).toContain("freewrite"); // the rail opens it as a tab
     expect(writer).toContain("summaries");
     expect(writer).toContain("outline"); // the same lines, narrow, with the scene being written marked
-    expect(writer).not.toContain("publish");
-    expect(studio).toContain("publish");
+    expect(writer).toContain("manuscript");
+    expect(studio).toContain("manuscript");
   });
 
   it("finds the page and the section a path is on", () => {

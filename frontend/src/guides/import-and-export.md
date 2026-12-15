@@ -61,7 +61,7 @@ The options:
 
 ### Screenplays
 
-A screenplay exports as a script, not as prose. **Publish** shows its pages as they will print, and the export offers:
+A screenplay exports as a script, not as prose. **Manuscript** shows its pages as they will print, and the export offers:
 
 | Format         | Notes                                                                             |
 | -------------- | --------------------------------------------------------------------------------- |
