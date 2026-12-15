@@ -1,6 +1,5 @@
 import base64
 import uuid
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse
@@ -27,10 +26,6 @@ router = APIRouter()
 
 ALLOWED_MIME_PREFIXES = ("image/", "application/pdf", "text/plain")
 MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB
-
-
-def _get_uploads_dir() -> Path:
-    return media_files.uploads_dir()
 
 
 def _verify_story_access(story_id: str, db: Session, user: User) -> Story:
@@ -101,7 +96,7 @@ async def replace_asset_file(
     it stay, so a scene, sheet or diagram shows the new picture without being touched."""
     asset = _verify_asset_access(asset_id, db, current_user)
     contents, mime = await _read_upload(file)
-    old_path = _get_uploads_dir() / asset.stored_path
+    old_path = media_files.file_of(asset.stored_path)
     asset.stored_path = _write_upload(asset.story_id, asset.id, file.filename, contents)
     asset.original_filename = file.filename or asset.original_filename
     asset.mime_type = mime
@@ -109,7 +104,7 @@ async def replace_asset_file(
     series_sync.after_new_file(db, asset)
     db.commit()
     db.refresh(asset)
-    if old_path.exists() and old_path != _get_uploads_dir() / asset.stored_path:
+    if old_path is not None and old_path.is_file() and old_path != media_files.file_of(asset.stored_path):
         old_path.unlink()
     return asset
 
@@ -155,8 +150,8 @@ def serve_asset_file(
     else:
         raise HTTPException(status_code=401, detail="Authentication required")
     asset = _verify_asset_access(asset_id, db, user)
-    full_path = _get_uploads_dir() / asset.stored_path
-    if not full_path.exists():
+    full_path = media_files.file_of(asset.stored_path)
+    if full_path is None or not full_path.is_file():
         raise HTTPException(status_code=404, detail="File not found on disk")
     # no-cache: the browser asks again each time, so a replaced file shows (a 304 when unchanged).
     return FileResponse(
@@ -206,8 +201,8 @@ def delete_asset(
     current_user: User = Depends(get_current_user),
 ):
     asset = _verify_asset_access(asset_id, db, current_user)
-    full_path = _get_uploads_dir() / asset.stored_path
-    if full_path.exists():
+    full_path = media_files.file_of(asset.stored_path)
+    if full_path is not None and full_path.is_file():
         full_path.unlink()
     db.delete(asset)
     db.commit()
@@ -327,8 +322,8 @@ async def analyze_image(
     if not asset.mime_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Asset is not an image")
 
-    full_path = _get_uploads_dir() / asset.stored_path
-    if not full_path.exists():
+    full_path = media_files.file_of(asset.stored_path)
+    if full_path is None or not full_path.is_file():
         raise HTTPException(status_code=404, detail="File not found on disk")
 
     image_data = base64.b64encode(full_path.read_bytes()).decode()
@@ -390,8 +385,8 @@ async def analyze_image_for_character(
     if not asset.mime_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Asset is not an image")
 
-    full_path = _get_uploads_dir() / asset.stored_path
-    if not full_path.exists():
+    full_path = media_files.file_of(asset.stored_path)
+    if full_path is None or not full_path.is_file():
         raise HTTPException(status_code=404, detail="File not found on disk")
 
     image_data = base64.b64encode(full_path.read_bytes()).decode()
@@ -464,8 +459,8 @@ async def analyze_scene_atmosphere(
             continue
         if not asset.mime_type.startswith("image/"):
             continue
-        full_path = _get_uploads_dir() / asset.stored_path
-        if not full_path.exists():
+        full_path = media_files.file_of(asset.stored_path)
+        if full_path is None or not full_path.is_file():
             continue
         image_payloads.append(base64.b64encode(full_path.read_bytes()).decode())
 

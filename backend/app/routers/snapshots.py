@@ -19,6 +19,7 @@ from ..services.snapshot_service import (
     _delete_snapshot_from_disk,
     _get_or_create_settings,
     claim_auto_backup,
+    claim_imported_state,
     create_snapshot,
     diff_snapshots,
     get_backup_status,
@@ -392,10 +393,7 @@ async def import_into_story(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
-    state = parsed["state"]
-    # Force the state to use the target story's ID
-    if "story" in state:
-        state["story"]["id"] = story_id
+    state = claim_imported_state(parsed["state"], story_id, current_user.id)
 
     if create_safety_backup:
         settings = _get_or_create_settings(story_id, db)
@@ -433,9 +431,7 @@ async def import_as_new_story(
     state_str = __import__("json").dumps(state)
     if old_story_id:
         state_str = state_str.replace(old_story_id, new_story_id)
-    state = __import__("json").loads(state_str)
-    state["story"]["id"] = new_story_id
-    state["story"]["user_id"] = current_user.id
+    state = claim_imported_state(__import__("json").loads(state_str), new_story_id, current_user.id)
 
     from ..models.story import Story as StoryModel
     from ..services.snapshot_service import _insert_story_content

@@ -35,9 +35,22 @@ def write_upload(story_id: str, asset_id: str, filename: str | None, contents: b
     return stored_path
 
 
+def file_of(stored_path: str | None) -> Path | None:
+    """Where an asset's file is, or None when its stored path would leave the uploads folder.
+
+    A stored path arrives from outside with an imported story file, so `../x` or `/etc/x`
+    is possible; every read, serve and delete goes through here, never `uploads_dir() / …`.
+    """
+    if not stored_path:
+        return None
+    root = uploads_dir().resolve()
+    path = (root / stored_path).resolve()
+    return path if path.is_relative_to(root) and path != root else None
+
+
 def read_bytes(asset: StoryAsset) -> bytes:
-    path = uploads_dir() / asset.stored_path
-    return path.read_bytes() if asset.stored_path and path.is_file() else b""
+    path = file_of(asset.stored_path)
+    return path.read_bytes() if path is not None and path.is_file() else b""
 
 
 def give_own_file(src: StoryAsset, dst: StoryAsset) -> None:

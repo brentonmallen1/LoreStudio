@@ -38,9 +38,9 @@ def _world(db, user, tmp_path, monkeypatch) -> World:
     # The factory's image has no file: give it one, where the media routes will look.
     (tmp_path / "x").mkdir()
     (tmp_path / "x" / "a.png").write_bytes(b"\x89PNG fake")
-    from app.routers import media
+    from app.services import media_files
 
-    monkeypatch.setattr(media, "_get_uploads_dir", lambda: tmp_path)
+    monkeypatch.setattr(media_files, "UPLOADS_DIR", tmp_path)
     return World(story.id, hero.id, scene.id, outline.id, asset.id)
 
 
