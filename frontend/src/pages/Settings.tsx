@@ -9,6 +9,9 @@ import AutomaticWorkSection from "../components/settings/AutomaticWorkSection";
 import AboutSection from "../components/settings/AboutSection";
 import DatabaseBackupCard from "../components/settings/DatabaseBackupCard";
 import ExampleStoriesCard from "../components/settings/ExampleStoriesCard";
+import PasswordCard from "../components/settings/PasswordCard";
+import RecentlyDeletedCard from "../components/settings/RecentlyDeletedCard";
+import { inDesktopApp } from "../lib/desktop";
 import ModeToggle from "../components/settings/ModeToggle";
 import TypographySection from "../components/settings/TypographySection";
 import ShortcutsSection from "../components/settings/ShortcutsSection";
@@ -179,6 +182,7 @@ export default function SettingsPage() {
             <h2 className={styles.sectionLabel}>Versions and backups</h2>
             <BackupDefaultsCard />
             <DatabaseBackupCard isAdmin={!!user?.is_admin} />
+            <RecentlyDeletedCard />
           </section>
           <AutomaticWorkSection />
           <section className={styles.section} id="privacy">
@@ -197,6 +201,8 @@ export default function SettingsPage() {
               <p className={styles.accountUsername}>@{user?.username}</p>
               {user?.is_admin && <span className={styles.adminBadge}>Admin</span>}
             </div>
+            {/* The desktop app signs its window in itself: there is no password to type. */}
+            {!inDesktopApp() && <PasswordCard />}
             <ExampleStoriesCard />
           </section>
         </main>

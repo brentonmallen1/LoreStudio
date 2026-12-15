@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 
 from ..models.story import Story
 from ..models.structure import StructureNode
+from .prose_html import Edit, apply_edits, paragraphs
+from .prose_syntax import reader_cuts
 
 #: A margin note's mark in the prose (doc 15): <span data-note-id="…" class="note-anchor">.
 #: Only the opening tag is rewritten, so a mark holding other spans keeps its nesting.
@@ -20,22 +22,53 @@ _NOTE_OPEN = re.compile(r"<span\b[^>]*\bdata-note-id=[^>]*>")
 
 
 def _clean_mentions(html: str) -> str:
-    """Strip inline mention syntax from TipTap HTML before manuscript rendering.
+    """The prose as the reader gets it: the editor's syntax read by the shared grammar
+    (`prose_syntax`, the rules the editor uses) and cut from the HTML, markup kept.
 
-    [[Setting Name]] → Setting Name
-    "dialogue"<Name> → "dialogue"  (strip speaker suffix)
-    @CharacterName   → CharacterName
-    <span data-note-id=… class=note-anchor> → <span>
+    [[Setting Name]] -> Setting Name
+    "dialogue"<Name>, a curly or single-quoted line, a space before <Name> -> the line alone
+    @CharacterName   -> CharacterName
+    <span data-note-id=... class=note-anchor> -> <span>
     """
-    html = re.sub(r"\[\[([^\]]+)\]\]", r"\1", html)
-    # Remove explicit dialogue speaker suffix stored as entity-encoded angle brackets:
-    # "..."&lt;Name&gt; → "..."  (TipTap stores < and > as &lt; and &gt; in HTML)
-    html = re.sub(r'([\u201d"])&lt;([^&]+)&gt;', r"\1", html)
-    # Negative lookbehind avoids matching email addresses (foo@bar.com)
-    html = re.sub(r"(?<!\w)@([A-Za-z]\S*)", r"\1", html)
+    edits = [Edit(p, start, end, keep) for p in paragraphs(html) for start, end, keep in reader_cuts(p.text)]
+    html, _ = apply_edits(html, edits)
     # Margin notes mark their passage with a span; the reader gets the passage alone.
     html = _NOTE_OPEN.sub("<span>", html)
     return html
+
+
+#: The editor's inline image (InlineImageExtension.ts): an empty <figure> naming its asset.
+_FIGURE = re.compile(r"<figure\b([^>]*)>.*?</figure>", re.S)
+_ATTR = re.compile(r"""\s(data-asset-id|data-alt|data-width)\s*=\s*["']([^"']*)["']""")
+
+
+def place_images(html: str, story: Story, db: Session, *, as_uri: bool) -> str:
+    """Each inline image made a real <img> on its file, for pandoc (a path) or WeasyPrint (a
+    file:// URI). Only this story's own images, on files inside the uploads folder; any other
+    figure is left out of the book, as it was before images were placed at all."""
+    from ..models.media import StoryAsset  # local: the builder is also used without media
+    from .media_files import file_of
+
+    def one(m: re.Match) -> str:
+        attrs = dict(_ATTR.findall(m.group(1)))
+        asset = db.get(StoryAsset, attrs.get("data-asset-id", ""))
+        if asset is None or asset.story_id != story.id or not asset.mime_type.startswith("image/"):
+            return ""
+        path = file_of(asset.stored_path)
+        if path is None or not path.is_file():
+            return ""
+        src = path.as_uri() if as_uri else str(path)
+        alt = escape(attrs.get("data-alt") or asset.alt_text or "")
+        width = attrs.get("data-width", "100%")
+        style = f' style="max-width:{escape(width)}"' if re.fullmatch(r"\d{1,3}%|\d{1,4}px", width) else ""
+        return f'<figure><img src="{escape(src)}" alt="{alt}"{style}/></figure>'
+
+    return _FIGURE.sub(one, html)
+
+
+def strip_figures(html: str) -> str:
+    """The prose without its inline images, for a format that carries text only."""
+    return _FIGURE.sub("", html)
 
 
 @dataclass

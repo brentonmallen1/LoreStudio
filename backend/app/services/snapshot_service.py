@@ -649,6 +649,22 @@ def diff_snapshots(snap_a: StorySnapshot, snap_b: StorySnapshot, db: Session) ->
 # ---------------------------------------------------------------------------
 
 
+def delete_snapshot(snapshot: StorySnapshot, db: Session) -> None:
+    """Delete a version, and its archive on disk. Automatic versions are kept as differences
+    from the manual version before them: each one built on this version becomes a whole copy
+    first, so it can still be compared and restored without it."""
+    dependents = db.query(StorySnapshot).filter(StorySnapshot.base_snapshot_id == snapshot.id).all()
+    for dep in dependents:
+        dep.data = resolve_snapshot_data(dep, db)
+        dep.snapshot_type = "full"
+        dep.base_snapshot_id = None
+    db.flush()
+    story_id, snapshot_id = snapshot.story_id, snapshot.id
+    db.delete(snapshot)
+    db.flush()
+    _delete_snapshot_from_disk(story_id, snapshot_id)
+
+
 def apply_retention(story_id: str, db: Session, settings: StoryBackupSettings) -> None:
     """Prune old unnamed auto-backups based on retention settings."""
     if not settings.max_count and not settings.max_age_days:
@@ -689,8 +705,7 @@ def apply_retention(story_id: str, db: Session, settings: StoryBackupSettings) -
     for snap_id in to_delete:
         snap = db.get(StorySnapshot, snap_id)
         if snap:
-            db.delete(snap)
-            _delete_snapshot_from_disk(story_id, snap_id)
+            delete_snapshot(snap, db)
 
 
 # ---------------------------------------------------------------------------

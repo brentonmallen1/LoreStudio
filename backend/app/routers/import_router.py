@@ -14,6 +14,7 @@ Session lifecycle (in-memory, 30-minute TTL):
 All endpoints require authentication.
 """
 
+import asyncio
 import logging
 import time
 import uuid
@@ -201,6 +202,23 @@ def _template_levels(template: StoryStructureTemplate | None) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 
+def _read_file(
+    content: bytes, filename: str, ext: str, mime: str
+) -> tuple[list, str | None, str, "ScriptImport | None", "NovelcrafterImport | None"]:
+    """The uploaded file's paragraphs: through pandoc, or a script file read itself, or a
+    Novelcrafter export opened for its manuscript. No database here: it runs in a thread."""
+    if is_script_file(filename):
+        paragraphs, title, source_format, script = read_script(content, filename)
+        return paragraphs, title, source_format, script, None
+    if ext == ".zip":
+        if not looks_like_export(content):
+            raise HTTPException(status_code=415, detail="This zip is not a Novelcrafter export")
+        paragraphs, title, nc = open_export(content)
+        return paragraphs, title, "novelcrafter", None, nc
+    paragraphs, title, source_format = parse_document(content, filename, mime)
+    return paragraphs, title, source_format, None, None
+
+
 @router.post("/import/upload", response_model=UploadResponse)
 async def upload_for_import(
     file: UploadFile = File(...),
@@ -235,23 +253,15 @@ async def upload_for_import(
 
     mime = file.content_type or "application/octet-stream"
 
-    # Parse document via pandoc; a script file reads itself; a Novelcrafter export opens its manuscript
-    script: ScriptImport | None = None
-    nc: NovelcrafterImport | None = None
+    # Read beside the server (pandoc, a zip, a script's parse), so it keeps answering meanwhile.
     try:
-        if is_script_file(filename):
-            paragraphs, detected_title, source_format, script = read_script(content, filename)
-        elif ext == ".zip":
-            if not looks_like_export(content):
-                raise HTTPException(status_code=415, detail="This zip is not a Novelcrafter export")
-            paragraphs, detected_title, nc = open_export(content)
-            source_format = "novelcrafter"
-            if template_id == "freeform" and _get_template(NC_TEMPLATE, db):
-                template_id = NC_TEMPLATE
-        else:
-            paragraphs, detected_title, source_format = parse_document(content, filename, mime)
+        paragraphs, detected_title, source_format, script, nc = await asyncio.to_thread(
+            _read_file, content, filename, ext, mime
+        )
     except (RuntimeError, ValueError) as e:
         raise HTTPException(status_code=422, detail=f"Could not parse document: {e}")
+    if nc is not None and template_id == "freeform" and _get_template(NC_TEMPLATE, db):
+        template_id = NC_TEMPLATE
 
     if not paragraphs:
         raise HTTPException(status_code=422, detail="Document appears to be empty")
@@ -418,10 +428,13 @@ async def extract_preview(
 
     # Stage 1: NLP (a script names its people in its cues and its places in its headings)
     nlp_start = time.monotonic()
+    # spaCy over the whole document: beside the server, which keeps answering meanwhile.
     if session.script:
-        candidates = script_candidates(session.script, session.paragraphs, session.preview.nodes, options)
+        candidates = await asyncio.to_thread(
+            script_candidates, session.script, session.paragraphs, session.preview.nodes, options
+        )
     else:
-        candidates = extract_entities_nlp(session.paragraphs, session.preview.nodes, options)
+        candidates = await asyncio.to_thread(extract_entities_nlp, session.paragraphs, session.preview.nodes, options)
     nlp_elapsed = int((time.monotonic() - nlp_start) * 1000)
 
     # Check AI availability

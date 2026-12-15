@@ -23,6 +23,7 @@ import {
 import PageOverlay from "./components/layout/PageOverlay";
 import { useAuthStore } from "./stores/authStore";
 import LoginPage from "./pages/Login";
+import { PageErrorBoundary, ServerUnreachable } from "./components/layout/AppTrouble";
 import DashboardPage from "./pages/Dashboard";
 import SeriesPage from "./pages/SeriesPage";
 import StoryWorkspacePage from "./pages/StoryWorkspace";
@@ -47,9 +48,9 @@ function NavigatorBridge() {
 }
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { user, token } = useAuthStore();
+  const { user, token, unreachable } = useAuthStore();
   if (!token) return <Navigate to="/login" replace />;
-  if (!user) return null; // still loading
+  if (!user) return unreachable ? <ServerUnreachable /> : null; // still loading
   return <>{children}</>;
 }
 
@@ -172,7 +173,9 @@ export default function App() {
       <NavigatorBridge />
       <CommandPalette />
       <ScratchPadDrawer />
-      <AppRoutes />
+      <PageErrorBoundary>
+        <AppRoutes />
+      </PageErrorBoundary>
       {/* Outside the routes: under Settings or a guide the page is inert, and a toast with
           an action (Open, Undo, Details) has to stay clickable above the overlay. */}
       <Toaster />

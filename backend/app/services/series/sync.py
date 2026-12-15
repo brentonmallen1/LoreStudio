@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from ...models.media import StoryAsset
 from ...models.series import Series, SeriesElement
 from .. import change_log
-from ..media_files import give_own_file, uploads_dir
+from ..media_files import file_of, give_own_file
 from . import service
 from .kinds import SERIES_KINDS, SYNCED_KINDS, SeriesKind, kind_for_table
 
@@ -108,14 +108,14 @@ def after_new_file(db: Session, asset: StoryAsset) -> None:
         other = service.member_row(db, m) if m.story_id != asset.story_id else None
         if other is None:
             continue
-        old = uploads_dir() / other.stored_path if other.stored_path else None
+        old = file_of(other.stored_path)
         give_own_file(asset, other)
         other.original_filename, other.mime_type, other.size_bytes = (
             asset.original_filename,
             asset.mime_type,
             asset.size_bytes,
         )
-        if old is not None and old.is_file() and old != uploads_dir() / other.stored_path:
+        if old is not None and old.is_file() and old != file_of(other.stored_path):
             old.unlink()
     db.flush()
 

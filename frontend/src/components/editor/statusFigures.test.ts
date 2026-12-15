@@ -13,6 +13,13 @@ describe("ledFor", () => {
     expect(ledFor("saving").led).toBe("busy");
     expect(ledFor("offline").led).toBe("trouble");
     expect(ledFor("conflict").led).toBe("trouble");
+    expect(ledFor("refused").led).toBe("trouble");
+  });
+
+  it("gives the server's reason when it refused a save", () => {
+    expect(ledFor("refused", false, "Too large").label).toBe(
+      "Not saved: Too large. Your text is kept here, and the next change tries again",
+    );
   });
 
   it("says whether the scene or the open take changed elsewhere", () => {

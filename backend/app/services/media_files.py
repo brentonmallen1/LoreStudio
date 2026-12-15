@@ -7,6 +7,7 @@ shared with the series) gets its own file (``copy_asset``).
 
 from __future__ import annotations
 
+import os
 import uuid
 from pathlib import Path
 
@@ -35,9 +36,26 @@ def write_upload(story_id: str, asset_id: str, filename: str | None, contents: b
     return stored_path
 
 
+def file_of(stored_path: str | None) -> Path | None:
+    """Where an asset's file is, or None when its stored path would leave the uploads folder.
+
+    A stored path arrives from outside with an imported story file, so `../x` or `/etc/x`
+    is possible; every read, serve and delete goes through here, never `uploads_dir() / …`.
+    """
+    if not stored_path:
+        return None
+    # Checked as a string before anything touches the disk: normalized, then required to sit
+    # under the uploads folder (an absolute stored path replaces the root in the join).
+    root = os.path.normpath(os.path.abspath(uploads_dir()))
+    full = os.path.normpath(os.path.join(root, stored_path))
+    if not full.startswith(root + os.sep):
+        return None
+    return Path(full)
+
+
 def read_bytes(asset: StoryAsset) -> bytes:
-    path = uploads_dir() / asset.stored_path
-    return path.read_bytes() if asset.stored_path and path.is_file() else b""
+    path = file_of(asset.stored_path)
+    return path.read_bytes() if path is not None and path.is_file() else b""
 
 
 def give_own_file(src: StoryAsset, dst: StoryAsset) -> None:

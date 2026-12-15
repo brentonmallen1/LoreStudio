@@ -194,10 +194,12 @@ ACCOUNT_AND_APP = (
     "PATCH /api/codex/settings",
     "PATCH /api/llm-settings",
     "POST /api/auth/login",
+    "POST /api/auth/password",
     "POST /api/system/backups",
     "POST /api/system/update/check",
     "POST /api/users",
     "PUT /api/auth/me/scratch-pad",
+    "PUT /api/users/{user_id}/password",
     "PUT /api/user/backup-defaults",
 )
 
@@ -263,6 +265,7 @@ WHOLE_STORIES = (
     # Making, importing or deleting a whole story: the change log lives inside a story, so it
     # cannot hold the story's own birth or death. Snapshots and backups cover those.
     "DELETE /api/stories/{story_id}",
+    "POST /api/deleted-stories/{story_id}/restore",
     "POST /api/import/upload",
     "POST /api/import/{session_id}/adjust",
     "POST /api/import/{session_id}/ai-analyze",

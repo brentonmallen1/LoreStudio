@@ -15,8 +15,8 @@ from ..models.user import User
 from ..services import automatic, numbers_history
 from ..services.series import sync as series_sync
 from ..services.snapshot_export import export_snapshot, import_snapshot_file
+from ..services.snapshot_import import claim_imported_state
 from ..services.snapshot_service import (
-    _delete_snapshot_from_disk,
     _get_or_create_settings,
     claim_auto_backup,
     create_snapshot,
@@ -24,6 +24,9 @@ from ..services.snapshot_service import (
     get_backup_status,
     release_auto_backup,
     restore_snapshot,
+)
+from ..services.snapshot_service import (
+    delete_snapshot as delete_version,
 )
 
 router = APIRouter()
@@ -325,9 +328,8 @@ def delete_snapshot(
 ):
     _verify_story_access(story_id, db, current_user)
     snap = _verify_snapshot_access(snapshot_id, story_id, db)
-    db.delete(snap)
+    delete_version(snap, db)
     db.commit()
-    _delete_snapshot_from_disk(story_id, snapshot_id)
 
 
 @router.post("/stories/{story_id}/snapshots/{snapshot_id}/restore")
@@ -392,10 +394,7 @@ async def import_into_story(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
-    state = parsed["state"]
-    # Force the state to use the target story's ID
-    if "story" in state:
-        state["story"]["id"] = story_id
+    state = claim_imported_state(parsed["state"], story_id, current_user.id)
 
     if create_safety_backup:
         settings = _get_or_create_settings(story_id, db)
@@ -433,9 +432,7 @@ async def import_as_new_story(
     state_str = __import__("json").dumps(state)
     if old_story_id:
         state_str = state_str.replace(old_story_id, new_story_id)
-    state = __import__("json").loads(state_str)
-    state["story"]["id"] = new_story_id
-    state["story"]["user_id"] = current_user.id
+    state = claim_imported_state(__import__("json").loads(state_str), new_story_id, current_user.id)
 
     from ..models.story import Story as StoryModel
     from ..services.snapshot_service import _insert_story_content

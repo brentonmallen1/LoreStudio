@@ -24,7 +24,7 @@ start while `SECRET_KEY` or `ADMIN_PASSWORD` is a default value. The all-in-one 
 | `SECRET_KEY` | a dev placeholder | Signs sign-in tokens. `openssl rand -hex 32`. Changing it signs everyone out |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `10080` | How long a sign-in lasts (7 days) |
 | `ADMIN_USERNAME` | `admin` | The admin account, created on first start |
-| `ADMIN_PASSWORD` | `change-me` | Its password, set on first start (change it in the app afterwards) |
+| `ADMIN_PASSWORD` | `change-me` | Its password, set on first start; change it afterwards in *Settings › Account › Password*. Changing this variable later does not change the account's password |
 | `CORS_ORIGINS` | `http://localhost:5173,http://localhost:3000` | Browser origins allowed to call the API directly. Behind the images' nginx, the app and API share an origin and this does not matter |
 
 ### Data
@@ -35,7 +35,7 @@ start while `SECRET_KEY` or `ADMIN_PASSWORD` is a default value. The all-in-one 
 | `AUTO_MIGRATE` | `true` | Migrate the database on start (see [upgrading.md](upgrading.md)) |
 | `SNAPSHOTS_PATH` | `./data/snapshots` | Saved story versions |
 | `UPLOADS_PATH` | `./data/uploads` | Images and files you add |
-| `BACKUPS_PATH` | `./data/backups` | Automatic copies of the database |
+| `BACKUPS_PATH` | `./data/backups` | Automatic copies of the database, and in `deleted-stories/` a copy of each story deleted in the last 30 days (brought back from Settings › Versions and backups) |
 | `DB_BACKUP_ENABLED` | `true` | The starting value of *Settings › Automatic work › Database backup* |
 | `DB_BACKUP_KEEP` | `14` | How many database backups that keeps, to begin with |
 | `AI_PAYLOAD_RETENTION_DAYS` | `90` | Days to keep the text of AI prompts and replies. That each call happened is kept for good; `0` keeps the text too |

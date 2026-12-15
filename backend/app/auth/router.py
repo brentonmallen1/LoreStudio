@@ -1,12 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models.user import User
 from ..schemas.user import UserOut, UserSelfUpdate
+from . import rate_limit
 from .dependencies import get_current_user
-from .utils import create_access_token, verify_password
+from .utils import MIN_PASSWORD_LENGTH, create_access_token, hash_password, verify_password
 
 router = APIRouter()
 
@@ -21,12 +22,44 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
 
 
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=MIN_PASSWORD_LENGTH)
+
+
+def _address(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
 @router.post("/login", response_model=TokenResponse)
-def login(body: LoginRequest, db: Session = Depends(get_db)):
+def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    address = _address(request)
+    wait = rate_limit.wait_seconds(body.username, address)
+    if wait:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many wrong passwords. Try again in a few minutes.",
+            headers={"Retry-After": str(wait)},
+        )
     user = db.query(User).filter(User.username == body.username).first()
     if not user or not verify_password(body.password, user.password_hash):
+        rate_limit.failed(body.username, address)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
-    return TokenResponse(access_token=create_access_token(str(user.id)))
+    rate_limit.succeeded(body.username, address)
+    return TokenResponse(access_token=create_access_token(str(user.id), user.password_hash))
+
+
+@router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    body: PasswordChange, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
+):
+    """A new password for your own account. Every token issued before is spent, this window's
+    too: the client signs in again with the new password (`/login`) to stay signed in."""
+    if not verify_password(body.current_password, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="The current password is not right")
+    current_user.password_hash = hash_password(body.new_password)
+    db.add(current_user)
+    db.commit()
 
 
 @router.get("/me", response_model=UserOut)

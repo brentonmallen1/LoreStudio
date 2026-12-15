@@ -158,7 +158,7 @@ def _desktop_routes(app, key: str, stop) -> None:
         used["open"] = True
         with Session(engine) as db:
             user = db.query(User).filter(User.username == settings.admin_username).one()
-            token = create_access_token(str(user.id))
+            token = create_access_token(str(user.id), user.password_hash)
         return HTMLResponse(
             "<!doctype html><script>"
             f"localStorage.setItem('ls_token', {json.dumps(token)});"

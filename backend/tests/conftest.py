@@ -61,6 +61,15 @@ def _uploads_in_tmp(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _backups_in_tmp(tmp_path, monkeypatch):
+    """Backups, and the copy every story delete keeps (services/deleted_stories.py), land in
+    the test's own folder, never the developer's data/backups."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "backups_path", str(tmp_path / "backups"))
+
+
+@pytest.fixture(autouse=True)
 def _fresh_model_gate():
     """Every test starts with an idle model gate: a reply in one test must not hold the next
     test's jobs in its cool-down (doc 21 P3)."""

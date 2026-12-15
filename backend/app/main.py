@@ -31,6 +31,7 @@ from .routers.chronicle import router as chronicle_router
 from .routers.codex import router as codex_router
 from .routers.compendium import router as compendium_router
 from .routers.cultures import router as cultures_router
+from .routers.deleted_stories import router as deleted_stories_router
 from .routers.diagrams import router as diagrams_router
 from .routers.dialogue import router as dialogue_router
 from .routers.discoveries import router as discoveries_router
@@ -163,6 +164,7 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/api/auth", tags=["auth"])
 app.include_router(users_router, prefix="/api/users", tags=["users"])
 app.include_router(stories_router, prefix="/api/stories", tags=["stories"])
+app.include_router(deleted_stories_router, prefix="/api", tags=["stories"])
 app.include_router(structure_router, prefix="/api/structure", tags=["structure"])
 app.include_router(characters_router, prefix="/api/characters", tags=["characters"])
 app.include_router(character_review_router, prefix="/api/characters", tags=["characters"])

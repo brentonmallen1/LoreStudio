@@ -20,6 +20,7 @@ import { bookLabel } from "../stores/seriesStore";
 import { useAuthStore } from "../stores/authStore";
 import { useExampleStories } from "../hooks/useExampleStories";
 import { useStoryStore } from "../stores/storyStore";
+import { toast } from "../stores/toastStore";
 import { formatRelative } from "../lib/utils";
 import CreateStoryDialog from "../components/story/CreateStoryDialog";
 import AdaptDialog from "../components/story/AdaptDialog";
@@ -115,9 +116,30 @@ export default function DashboardPage() {
     e?.stopPropagation();
     setPendingDeleteId(null);
     setDeletingId(story.id);
-    await api.deleteStory(story.id);
-    removeStory(story.id);
-    setDeletingId(null);
+    try {
+      await api.deleteStory(story.id);
+      removeStory(story.id);
+      toast.withAction(
+        `“${story.title}” deleted. It can be brought back for 30 days.`,
+        "Bring it back",
+        () => void bringBack(story.id),
+      );
+    } catch {
+      toast.error(`“${story.title}” could not be deleted.`);
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  /** A story deleted in the last 30 days, brought back as it was. */
+  async function bringBack(storyId: string) {
+    try {
+      const { title } = await api.restoreDeletedStory(storyId);
+      useStoryStore.getState().setStories(await api.listStories());
+      toast.success(`“${title}” is back.`);
+    } catch {
+      toast.error("The story could not be brought back. Try Settings › Versions and backups.");
+    }
   }
 
   /** A run of stories, as cards or as a list; `ordinal` gives a book its place in its series. */

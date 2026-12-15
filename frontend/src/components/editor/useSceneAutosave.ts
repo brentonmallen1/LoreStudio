@@ -7,13 +7,15 @@ import { useStoryStore } from "../../stores/storyStore";
 import { useProposalsStore } from "../../stores/proposalsStore";
 import { clearDraft, loadDraft, saveDraft, type Draft } from "../../lib/draftBuffer";
 import { countWordsClean } from "./segmentMeta";
+import { refused } from "../plan/useAutosaveField";
 import { SCENES_REWRITTEN_EVENT } from "../../lib/sceneEvents";
 import { loadScene, patchScene } from "../../lib/undo/sceneHistory";
 import { takesApi } from "../../api/takes";
 import { editingTake, useTakesStore } from "../../stores/takesStore";
 import type { SceneTake } from "../../types/takes";
 
-export type SaveState = "idle" | "unsaved" | "saving" | "saved" | "offline" | "conflict";
+/** `refused`: the server said no to this save (too large, not allowed); it is not retried. */
+export type SaveState = "idle" | "unsaved" | "saving" | "saved" | "offline" | "conflict" | "refused";
 
 /**
  * A save refused because what it saves over changed since it was loaded (another window, an
@@ -24,6 +26,8 @@ export type SaveConflict = { node: StructureNode; take?: undefined } | { take: S
 const SAVE_DEBOUNCE_MS = 1200;
 const SAVED_FLASH_MS = 2000;
 const RETRY_DELAYS_MS = [5_000, 15_000, 30_000];
+/** A request kept alive past the page's close may carry at most 64 KB; leave room for the rest. */
+const KEEPALIVE_MAX_CHARS = 60_000;
 
 /**
  * Debounced content autosave, live word count, and the two ways a save can go
@@ -36,6 +40,8 @@ export function useSceneAutosave(editor: Editor | null) {
   const discoverIn = useProposalsStore((s) => s.discoverIn);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [conflict, setConflict] = useState<SaveConflict | null>(null);
+  /** Why the server refused the last save, while `saveState` is "refused". */
+  const [refusal, setRefusal] = useState<string | null>(null);
   const [pendingDraft, setPendingDraft] = useState<Draft | null>(null);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -51,9 +57,17 @@ export function useSceneAutosave(editor: Editor | null) {
    * that waits to save still meets a newer copy as a conflict.
    */
   const takeStampsRef = useRef(new Map<string, string>());
+  /**
+   * Each scene's `updated_at` as it was last loaded or saved here, so typing saved after its
+   * scene was left (switching scenes, closing the editor) still sends the stamp it began on.
+   */
+  const sceneStampsRef = useRef(new Map<string, string>());
   useEffect(() => {
     saveStateRef.current = saveState;
   });
+  useEffect(() => {
+    if (activeNode) sceneStampsRef.current.set(activeNode.id, activeNode.updated_at);
+  }, [activeNode?.id, activeNode?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Word count: seeded from the stored value, kept live by handleUpdate.
   const [countedNodeId, setCountedNodeId] = useState<string | null>(null);
@@ -95,7 +109,7 @@ export function useSceneAutosave(editor: Editor | null) {
       const { nodeIds } = (event as CustomEvent<{ nodeIds: string[] }>).detail;
       const node = useStoryStore.getState().activeNode;
       if (!editor || !node || !nodeIds.includes(node.id)) return;
-      if (["unsaved", "saving", "offline", "conflict"].includes(saveStateRef.current)) return;
+      if (["unsaved", "saving", "offline", "conflict", "refused"].includes(saveStateRef.current)) return;
       // A scene with takes may be showing one that does not count: its takes lay the text in.
       if (useTakesStore.getState().nodeId === node.id && useTakesStore.getState().takes.length) return;
       api.getNode(node.id).then((fresh) => {
@@ -118,8 +132,14 @@ export function useSceneAutosave(editor: Editor | null) {
     return doc.body.textContent ?? "";
   }
 
-  function persist(nodeId: string, content: string, force: boolean, takeId: string | null): Promise<void> {
-    const saving = save(nodeId, content, force, takeId).finally(() => {
+  function persist(
+    nodeId: string,
+    content: string,
+    force: boolean,
+    takeId: string | null,
+    keepalive = false,
+  ): Promise<void> {
+    const saving = save(nodeId, content, force, takeId, keepalive).finally(() => {
       if (inflightRef.current === saving) inflightRef.current = null;
     });
     inflightRef.current = saving;
@@ -131,9 +151,18 @@ export function useSceneAutosave(editor: Editor | null) {
    * untouched. Either sends the stamp it was loaded with unless `force` (Keep mine), and either
    * meets a newer copy as a conflict.
    */
-  async function save(nodeId: string, content: string, force: boolean, takeId: string | null) {
+  async function save(
+    nodeId: string,
+    content: string,
+    force: boolean,
+    takeId: string | null,
+    keepalive: boolean,
+  ) {
+    // The scene may have been left since this was typed: it still saves, from its own stamp.
     const node = useStoryStore.getState().activeNode;
-    if (!node || node.id !== nodeId) return;
+    const stillOpen = node?.id === nodeId;
+    const stamp = stillOpen ? node.updated_at : sceneStampsRef.current.get(nodeId);
+    const init = keepalive && content.length < KEEPALIVE_MAX_CHARS ? { keepalive: true } : {};
     setSaveState("saving");
     saveStateRef.current = "saving";
     const count = countWordsClean(
@@ -150,11 +179,16 @@ export function useSceneAutosave(editor: Editor | null) {
         takeStampsRef.current.set(takeId, saved.updated_at);
         useTakesStore.getState().saved(saved);
       } else {
-        const updated = await api.updateNode(nodeId, {
-          content,
-          word_count: count,
-          ...(force ? {} : { expected_updated_at: node.updated_at }),
-        });
+        const updated = await api.updateNode(
+          nodeId,
+          {
+            content,
+            word_count: count,
+            ...(force || !stamp ? {} : { expected_updated_at: stamp }),
+          },
+          init,
+        );
+        sceneStampsRef.current.set(nodeId, updated.updated_at);
         const current = useStoryStore.getState().activeNode;
         if (current && current.id === nodeId) {
           setActiveNode({
@@ -168,13 +202,21 @@ export function useSceneAutosave(editor: Editor | null) {
       await clearDraft(takeId ? `take:${takeId}` : nodeId);
       setConflict(null);
       settled();
-      if (!takeId && activeStory?.discovery_enabled && activeStory?.discovery_auto_analyze) {
+      if (stillOpen && !takeId && activeStory?.discovery_enabled && activeStory?.discovery_auto_analyze) {
         discoverIn(node.story_id, nodeId).catch(() => {});
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setConflict(err.detail as SaveConflict);
         setSaveState("conflict");
+        return;
+      }
+      // A refusal is not trouble reaching the server: asking again would only be refused again.
+      // The text stays in the editor and the local draft; the next change tries again.
+      if (refused(err)) {
+        setRefusal((err as ApiError).message);
+        setSaveState("refused");
+        saveStateRef.current = "refused";
         return;
       }
       retry(() => persist(nodeId, content, force, takeId));
@@ -239,16 +281,39 @@ export function useSceneAutosave(editor: Editor | null) {
    * Save now what is waiting to be saved, and wait for a save under way: the undo timeline
    * calls this before the server undoes, so the server's copy of this scene is current.
    */
-  async function flush() {
+  async function flush(keepalive = false) {
     const last = lastContentRef.current;
     if (saveTimeoutRef.current && last && saveStateRef.current === "unsaved") {
       clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = null;
-      await persist(last.nodeId, last.content, false, last.takeId);
+      await persist(last.nodeId, last.content, false, last.takeId, keepalive);
     } else if (inflightRef.current) {
       await inflightRef.current;
     }
   }
+
+  // Typing still waiting out its pause is saved the moment it would be left behind: on a
+  // switch to another scene, when the editor closes, and when the tab is hidden or closed
+  // (then in a request that outlives the page). The local draft stays until a save lands.
+  const flushRef = useRef(flush);
+  flushRef.current = flush;
+  useEffect(() => {
+    return () => {
+      void flushRef.current();
+    };
+  }, [activeNode?.id]);
+  useEffect(() => {
+    const onHide = () => void flushRef.current(true);
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") onHide();
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
 
   /** Conflict: overwrite the server with what is in the editor. */
   function keepMine() {
@@ -291,6 +356,7 @@ export function useSceneAutosave(editor: Editor | null) {
 
   return {
     saveState,
+    refusal,
     wordCount,
     handleUpdate,
     flush,

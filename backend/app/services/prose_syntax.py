@@ -294,16 +294,22 @@ def find_quotes(text: str) -> list[Quote]:
     return out
 
 
-def reader_text(text: str) -> str:
-    """The prose as a reader sees it: no `@`, no `[[ ]]`, no `<Name>` after a line."""
+def reader_cuts(text: str) -> list[tuple[int, int, str]]:
+    """What `reader_text` changes, as (start, end, kept words), in order: for a caller that
+    applies them somewhere else, such as the HTML the text was read from."""
     cuts: list[tuple[int, int, str]] = [(t.tag_start, t.end, "") for t in find_speaker_tags(text)]
     for m in find_mentions(text, Lexicon([])):
         if m.kind == "character":
             cuts.append((m.start, m.start + 1, ""))
         else:
             cuts.append((m.start, m.end, m.written))
+    return sorted(cuts)
+
+
+def reader_text(text: str) -> str:
+    """The prose as a reader sees it: no `@`, no `[[ ]]`, no `<Name>` after a line."""
     out, last = [], 0
-    for start, end, keep in sorted(cuts):
+    for start, end, keep in reader_cuts(text):
         if start < last:
             continue
         out.append(text[last:start] + keep)
