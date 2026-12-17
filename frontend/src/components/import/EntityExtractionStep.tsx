@@ -251,7 +251,7 @@ export default function EntityExtractionStep({ uploadResponse, preview, onComple
         </span>
         <span className={styles.legendItem}>
           <span className={styles.legendDot} style={{ background: "var(--color-ai)" }} />
-          AI Analysis: requires Ollama
+          AI Analysis: requires the model server
         </span>
       </div>
 
@@ -358,7 +358,7 @@ export default function EntityExtractionStep({ uploadResponse, preview, onComple
             <span className={styles.phaseDot} style={{ background: "var(--color-ai)" }} />
             <span className={styles.phaseTitle}>Phase 2: Extract Details with AI</span>
             {aiDone && <span className={styles.phaseDone}>✓ enriched</span>}
-            {!aiAvailable && <span className={styles.unavailableTag}>Ollama unavailable</span>}
+            {!aiAvailable && <span className={styles.unavailableTag}>Model server unavailable</span>}
           </div>
 
           {!aiDone && (

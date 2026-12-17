@@ -81,7 +81,7 @@ export function plainError(error: string | null): string {
       text,
     )
   )
-    return "The model is not running. Start Ollama, then Retry.";
+    return "The model is not running. Start the model server (Ollama, or the one Settings › AI names), then Retry.";
   if (/interrupted by a restart/i.test(text)) return text.replace(/\.$/, "") + ".";
   return text.split("\n")[0] || "It failed without saying why.";
 }

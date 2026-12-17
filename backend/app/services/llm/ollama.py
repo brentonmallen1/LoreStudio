@@ -83,6 +83,8 @@ def _strip_json_fencing(text: str) -> str:
 
 
 class OllamaProvider(LLMProvider):
+    name = "ollama"
+
     def __init__(self):
         self.base_url = settings.ollama_base_url
         self.model = settings.ollama_model

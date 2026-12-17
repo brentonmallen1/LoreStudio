@@ -20,6 +20,7 @@ from ..models.user import User
 from ..schemas.llm_params import LLMSettingsRead, LLMSettingsUpdate
 from ..services.llm.features import thinking_mode
 from ..services.llm.ollama import ollama_provider
+from ..services.llm.openai_compat import openai_provider
 
 router = APIRouter()
 
@@ -51,6 +52,11 @@ def _build_response(user_llm: dict) -> LLMSettingsRead:
         ollama_model=user_llm.get("ollama_model"),
         effective_ollama_url=user_llm.get("ollama_url") or ollama_provider.base_url,
         effective_ollama_model=user_llm.get("ollama_model") or ollama_provider.model,
+        provider=settings.llm_provider,
+        openai_model=user_llm.get("openai_model"),
+        effective_openai_url=openai_provider.base_url,
+        effective_openai_model=user_llm.get("openai_model") or openai_provider.model,
+        openai_key_set=openai_provider.key_set,
         server_defaults={k: v for k, v in _DEFAULTS.items() if v is not None},
     )
 
@@ -83,6 +89,7 @@ def update_llm_settings(
         "num_ctx_max",
         "ollama_url",
         "ollama_model",
+        "openai_model",
     ):
         value = getattr(body, field_name)
         if value is not None or field_name in body.model_fields_set:

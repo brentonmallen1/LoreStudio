@@ -46,8 +46,9 @@ that neither records nor sits in `NOT_UNDOABLE` with its reason.
 
 - `services/llm/features.py` (`AI_FEATURES`) lists every feature; a router may only pass a
   `feature=` id from it (`tests/services/test_ai_features.py`). `just gen` writes the frontend copy.
-- The model is Gemma 4 on Ollama (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`); without it, AI features
-  fail and everything else works.
+- The model is Gemma 4 on Ollama (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`), or on any OpenAI-compatible
+  server with `LLM_PROVIDER=openai` (`llm/openai_compat.py`); `llm/providers.py` picks one, never
+  a fallback. Without it, AI features fail and everything else works.
   - **Thinking** is `<|think|>` at the head of the system prompt. Settings › Model parameters
     chooses Off, Where it helps (`AIFeature.thinks_first`) or Always; a conversation's own
     setting wins.

@@ -48,6 +48,15 @@ start while `SECRET_KEY` or `ADMIN_PASSWORD` is a default value. The all-in-one 
 | `SEED_DEMO` | `false` | Load the Lighthouse samples (novel, screenplay, play) into the admin account on first start; otherwise each account loads samples from Guides › Getting started |
 | `SEED_EXTRA_DEMOS` | `false` | Also load the other samples and the Lighthouse's sequel, which makes a series |
 
+### AI: which server
+
+| Variable | Default | What it does |
+|---|---|---|
+| `LLM_PROVIDER` | `ollama` | `ollama`, or `openai` for any OpenAI-compatible chat-completions server. One choice: nothing falls back to the other |
+| `OPENAI_BASE_URL` | `http://localhost:1234/v1` | The OpenAI-compatible server, up to and including `/v1` (LM Studio's default here; OpenAI is `https://api.openai.com/v1`) |
+| `OPENAI_API_KEY` | *(empty)* | Sent as a bearer token; empty sends none, which local servers want. Never logged and never returned by the API (*Settings › AI* says only whether one is set) |
+| `OPENAI_MODEL` | `gemma4` | The model, named as the server's `/models` lists it. An account can choose another in *Settings › AI*; the address and key are the server's alone |
+
 ### AI (Ollama)
 
 | Variable | Default | What it does |
@@ -99,10 +108,24 @@ and the image features need a vision model.
 When LoreStudio runs in Docker and Ollama on the same machine, `localhost` is the container:
 use `http://host.docker.internal:11434` (the compose files map it), or the machine's address.
 
+## An OpenAI-compatible server
+
+Set `LLM_PROVIDER=openai`, `OPENAI_BASE_URL` and `OPENAI_MODEL` (and `OPENAI_API_KEY` for a
+hosted service). LoreStudio uses `POST /chat/completions` (streamed), `GET /models` and, for the
+Codex, `POST /embeddings`. Temperature and top-p are sent; top-k, the context window and keep-alive
+are not (the chat-completions API has no common way to say them), so set the context window on
+the server. A model that reasons sends its reasoning as `reasoning_content` or `reasoning`, and
+LoreStudio shows it as Thinking. Turning thinking on adds Gemma 4's `<|think|>` to the prompt, as
+on Ollama, so it only changes a Gemma model's behavior.
+
+A hosted service (OpenAI, OpenRouter) receives the text each AI feature shows in its "What the
+AI sees" view: the story leaves the machine. *Settings › Privacy* says where it goes.
+
 ### The Codex's embedding model
 
 The Codex indexes a story so AI features can find passages by meaning. That uses a small
-embedding model, chosen in *Settings › Codex* (not here):
+embedding model, chosen in *Settings › Codex* (not here), on the same server as the chat model
+(with `LLM_PROVIDER=openai`, a model its `/embeddings` serves, such as `text-embedding-3-small`):
 
 ```bash
 ollama pull nomic-embed-text     # the default: fast, 768 dimensions

@@ -1,8 +1,8 @@
 """
 Vectors for the Codex index: making them, storing them, searching them (doc 07 §4).
 
-Two deliberate choices live here. Embeddings go through the same Ollama the rest of the
-app talks to, so nothing leaves the machine. And the search is exact — every chunk of the
+Two deliberate choices live here. Embeddings go through the same server the rest of the
+app talks to (`LLM_PROVIDER`), so nothing goes anywhere the author did not choose. And the search is exact — every chunk of the
 candidate set is compared, no approximate index — because a story is thousands of
 passages, not millions, and an exact answer that takes four milliseconds beats an
 approximate one that needs tuning.
@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from ... import database
 from ...models.codex import CodexChunk
 from ...models.user import User
-from ...services.llm.ollama import ollama_provider
+from ...services.llm.providers import active_provider, user_connection
 
 logger = logging.getLogger(__name__)
 
@@ -56,8 +56,8 @@ def embed_model_for(user: User | None) -> str:
 
 
 def embed_base_url_for(user: User | None) -> str | None:
-    """Embeddings follow the user's Ollama host, since that is where their models are."""
-    return ((user.settings or {}).get("llm", {}) if user else {}).get("ollama_url")
+    """Embeddings follow the user's model server, since that is where their models are."""
+    return user_connection(user)[0]
 
 
 async def embed_texts(texts: list[str], *, model: str, base_url: str | None = None) -> list[list[float]]:
@@ -65,7 +65,7 @@ async def embed_texts(texts: list[str], *, model: str, base_url: str | None = No
     out: list[list[float]] = []
     for start in range(0, len(texts), BATCH_SIZE):
         batch = texts[start : start + BATCH_SIZE]
-        out.extend(await ollama_provider.embed(batch, model=model, base_url=base_url))
+        out.extend(await active_provider().embed(batch, model=model, base_url=base_url))
     return out
 
 

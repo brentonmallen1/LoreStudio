@@ -19,9 +19,11 @@ interface ModelPickerProps {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  /** Who lists the models: "Ollama" or "the server". */
+  source: string;
 }
 
-function ModelPicker({ value, onChange, placeholder = "e.g. gemma4" }: ModelPickerProps) {
+function ModelPicker({ value, onChange, placeholder = "e.g. gemma4", source }: ModelPickerProps) {
   const [models, setModels] = useState<OllamaModel[] | null>(null);
   const [fetching, setFetching] = useState(false);
   const [open, setOpen] = useState(false);
@@ -82,8 +84,8 @@ function ModelPicker({ value, onChange, placeholder = "e.g. gemma4" }: ModelPick
           className={styles.modelRefreshBtn}
           onClick={loadModels}
           disabled={fetching}
-          title="List the models Ollama has"
-          aria-label="List the models Ollama has"
+          title={`List the models ${source} has`}
+          aria-label={`List the models ${source} has`}
           type="button"
         >
           {fetching ? <Loader2 size={14} className={styles.spin} /> : <RefreshCw size={14} />}
@@ -117,7 +119,7 @@ function ModelPicker({ value, onChange, placeholder = "e.g. gemma4" }: ModelPick
       {open && models !== null && filtered.length === 0 && (
         <div className={styles.modelDropdown}>
           <p className={styles.modelEmpty}>
-            {models.length === 0 ? "No models found in Ollama" : "No matches"}
+            {models.length === 0 ? `No models found in ${source}` : "No matches"}
           </p>
         </div>
       )}
@@ -134,7 +136,7 @@ function ConnectionStatus({ status }: { status: ConnStatus }) {
     return (
       <span className={styles.connFail}>
         <XCircle size={13} />
-        Cannot reach Ollama at {status.base_url}
+        Cannot reach {status.provider === "openai" ? "the server" : "Ollama"} at {status.base_url}
       </span>
     );
   }
@@ -164,10 +166,14 @@ function ConnectionStatus({ status }: { status: ConnStatus }) {
 
 /**
  * Settings › AI / LLM: where Ollama is and which model it runs (doc 30 D4: one plain sentence a
- * field). The values save a moment after a change; Test connection says what it found.
+ * field). The values save a moment after a change; Test connection says what it found. With an
+ * OpenAI-compatible server (LLM_PROVIDER=openai) its address and key are the server's, shown
+ * here and never edited; the key only as set or not.
  */
 export default function AssistantConnection({ model }: { model: ReturnType<typeof useModelSettings> }) {
   const {
+    provider,
+    keySet,
     ollamaUrl,
     setOllamaUrl,
     ollamaModel,
@@ -177,34 +183,46 @@ export default function AssistantConnection({ model }: { model: ReturnType<typeo
     testConnection,
     serverDefaults,
   } = model;
+  const source = provider === "openai" ? "the server" : "Ollama";
   return (
     <>
       <div className={styles.card}>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="ollama-url">
-            Ollama URL
-          </label>
-          <input
-            id="ollama-url"
-            value={ollamaUrl}
-            onChange={(e) => setOllamaUrl(e.target.value)}
-            className={styles.input}
-            placeholder={serverDefaults?.url ?? OLLAMA_URL_DEFAULT}
-          />
-          <p className={styles.paramHint}>
-            Where Ollama listens: leave it empty when Ollama runs on this computer.
-          </p>
-        </div>
+        {provider === "openai" ? (
+          <div className={styles.field}>
+            <span className={styles.label}>OpenAI-compatible server</span>
+            <p className={styles.paramHint}>
+              {serverDefaults?.url ?? ""} · {keySet ? "API key set" : "no API key"}. Both are set on the
+              server (OPENAI_BASE_URL and OPENAI_API_KEY in .env).
+            </p>
+          </div>
+        ) : (
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="ollama-url">
+              Ollama URL
+            </label>
+            <input
+              id="ollama-url"
+              value={ollamaUrl}
+              onChange={(e) => setOllamaUrl(e.target.value)}
+              className={styles.input}
+              placeholder={serverDefaults?.url ?? OLLAMA_URL_DEFAULT}
+            />
+            <p className={styles.paramHint}>
+              Where Ollama listens: leave it empty when Ollama runs on this computer.
+            </p>
+          </div>
+        )}
         <div className={styles.field}>
           <label className={styles.label}>Model</label>
           <ModelPicker
             value={ollamaModel}
             onChange={(v) => setOllamaModel(v)}
             placeholder={serverDefaults?.model ?? "e.g. gemma4"}
+            source={source}
           />
           <p className={styles.paramHint}>
-            The model Ollama runs for the Assistant: leave it empty for {serverDefaults?.model ?? "gemma4"},
-            or press the button beside it to pick one Ollama has.
+            The model {source} runs for the Assistant: leave it empty for {serverDefaults?.model ?? "gemma4"},
+            or press the button beside it to pick one {source} has.
           </p>
         </div>
 

@@ -53,7 +53,7 @@ SKIP_FILES = ("backend/app/services/seed.py",)
 #: it comes under budget. Never raise one.
 OVER_BUDGET: dict[str, int] = {
     "backend/app/routers/analysis.py": 1446,
-    "frontend/src/types/index.ts": 1428,
+    "frontend/src/types/index.ts": 1412,
     "frontend/src/api/client.ts": 1038,
     "backend/app/services/llm/prompts/analysis.py": 1127,
     "backend/app/services/import_service.py": 832,

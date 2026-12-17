@@ -105,7 +105,7 @@ export default function RelationshipsTab({ characterId, storyId }: Props) {
       } else if (result.success && !result.data?.suggestions?.length) {
         setDiscoverError("AI returned no suggestions. Try again or add more character detail.");
       } else {
-        setDiscoverError("Relationship discovery failed. Check that Ollama is running.");
+        setDiscoverError("Relationship discovery failed. Check that the model server is running.");
       }
     } catch {
       setDiscoverError("Could not reach the AI service.");

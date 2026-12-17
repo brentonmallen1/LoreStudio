@@ -141,9 +141,9 @@ export default function CodexSection() {
         </div>
         <p className={styles.hint}>
           Turns your prose into vectors so the Assistant can find passages by meaning rather than by keyword.
-          It runs on your Ollama, like everything else. Changing the model does not re-embed anything on its
-          own: vectors remember which model made them, and the next index run replaces the ones that no longer
-          match.
+          It runs on your model server, like everything else. Changing the model does not re-embed anything on
+          its own: vectors remember which model made them, and the next index run replaces the ones that no
+          longer match.
         </p>
         <div className={styles.groundTruth}>
           <Cpu size={13} className={styles.groundTruthIcon} />

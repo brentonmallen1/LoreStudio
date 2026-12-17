@@ -31,6 +31,8 @@ export default function SetupAssistantCard({
   const listed = Boolean(check?.modelListed);
   const ready = status === "ready";
   const checking = status === "checking";
+  // An OpenAI-compatible server (LLM_PROVIDER=openai) is set up on the server, not installed here.
+  const hosted = check?.provider === "openai";
 
   return (
     <section
@@ -49,31 +51,61 @@ export default function SetupAssistantCard({
             </h2>
           </>
         )}
-        <p className={styles.text}>
-          The Assistant runs on your own computer through a free program called <strong>Ollama</strong>, so
-          your story never leaves it. Setting it up takes about ten minutes.
-        </p>
-        <ol className={styles.steps}>
-          <li>Install Ollama from ollama.com and open it.</li>
-          <li>
-            Choose a model. We suggest <strong>{model}</strong>
-            {model === "gemma4" ? ": it fits most laptops with 16 GB of memory" : ""}. In a terminal, run{" "}
-            <code>ollama pull {model}</code>.
-          </li>
-          <li>
-            Come back here and press <strong>Check again</strong>.
-          </li>
-        </ol>
+        {hosted ? (
+          <>
+            <p className={styles.text}>
+              This LoreStudio talks to an <strong>OpenAI-compatible server</strong>
+              {check?.baseUrl ? ` at ${check.baseUrl}` : ""}. Whoever runs LoreStudio sets it up.
+            </p>
+            <ol className={styles.steps}>
+              <li>Start the server (LM Studio, llama.cpp, vLLM), or check its address and key.</li>
+              <li>
+                Make sure it offers <strong>{model}</strong>, or choose one it has in Settings › AI / LLM.
+              </li>
+              <li>
+                Come back here and press <strong>Check again</strong>.
+              </li>
+            </ol>
+          </>
+        ) : (
+          <>
+            <p className={styles.text}>
+              The Assistant runs on your own computer through a free program called <strong>Ollama</strong>,
+              so your story never leaves it. Setting it up takes about ten minutes.
+            </p>
+            <ol className={styles.steps}>
+              <li>Install Ollama from ollama.com and open it.</li>
+              <li>
+                Choose a model. We suggest <strong>{model}</strong>
+                {model === "gemma4" ? ": it fits most laptops with 16 GB of memory" : ""}. In a terminal, run{" "}
+                <code>ollama pull {model}</code>.
+              </li>
+              <li>
+                Come back here and press <strong>Check again</strong>.
+              </li>
+            </ol>
+          </>
+        )}
       </div>
       <div className={styles.side}>
         <ul className={styles.status} aria-live="polite">
           <li className={styles.state} data-state={running ? "ok" : "missing"}>
             <span className={styles.mark} aria-hidden />
-            {running ? "Ollama is running" : "Ollama isn't running yet"}
+            {hosted
+              ? running
+                ? "The server answers"
+                : "The server isn't answering"
+              : running
+                ? "Ollama is running"
+                : "Ollama isn't running yet"}
           </li>
           <li className={styles.state} data-state={listed ? "ok" : running ? "missing" : "waiting"}>
             <span className={styles.mark} aria-hidden />
-            {listed ? `${model} is ready` : running ? `${model} isn't downloaded yet` : "No model yet"}
+            {listed
+              ? `${model} is ready`
+              : running
+                ? `${model} isn't ${hosted ? "offered by the server" : "downloaded yet"}`
+                : "No model yet"}
           </li>
         </ul>
         <div className={styles.actions}>
@@ -92,7 +124,7 @@ export default function SetupAssistantCard({
           </Link>
         </div>
         <p className={styles.note}>
-          Ollama on another computer, or in Docker? Give its address in{" "}
+          {hosted ? "Choose the model in" : "Ollama on another computer, or in Docker? Give its address in"}{" "}
           <Link to="/settings#ai" onClick={onDone}>
             Settings › AI / LLM
           </Link>

@@ -51,9 +51,10 @@ from ..job_queue import current_job_id, interrupt_reason
 from .base import LLMProvider
 from .features import FEATURES_BY_ID, feature_budget, thinking_mode, thinks
 from .gate import cooldown_for, model_gate, parallel_for
-from .ollama import StreamMetrics, _strip_json_fencing, extract_thoughts, ollama_provider, strip_thoughts
+from .ollama import StreamMetrics, _strip_json_fencing, extract_thoughts, strip_thoughts
 from .prompts.core import CORE_SYSTEM_PROMPT, SCRIPT_RULES, STAGE_RULES, class_contract, for_stage
 from .prompts.who_they_are import CARE_RULES, MARKER
+from .providers import active_provider, user_connection
 
 logger = logging.getLogger(__name__)
 
@@ -177,8 +178,9 @@ class AIGateway:
         It used to import the Ollama singleton directly, which meant the ABC documented an
         intention the code did not follow and swapping providers meant editing the gateway
         (review §1.5). Tests can now hand in a fake without patching a module global.
+        Without one, it is the provider `LLM_PROVIDER` names.
         """
-        self.provider = provider or ollama_provider
+        self.provider = provider or active_provider()
 
     def _turn(self, user: User, context: AICallContext, db: Session, *, stream: bool = False):
         """The model gate (doc 21 P3): a job's call waits its turn and gives way to a reply;
@@ -199,11 +201,6 @@ class AIGateway:
     def _refuse_if_disabled(self, user: User) -> None:
         if (user.settings or {}).get("ai", {}).get("enabled") is False:
             raise AIDisabledError("AI is switched off in Settings › AI.")
-
-    def _get_ollama_config(self, user: User) -> tuple[str | None, str | None]:
-        """Return (base_url, model) overrides from user settings, or (None, None) to use server defaults."""
-        user_llm = (user.settings or {}).get("llm", {})
-        return user_llm.get("ollama_url") or None, user_llm.get("ollama_model") or None
 
     def _get_effective_params(
         self, user: User, request_params: LLMParamsOverride | None, feature_id: str = ""
@@ -314,7 +311,7 @@ class AIGateway:
         system_prompt = self.compose_prompt(
             feature_prompt, user, include_core_prompt, context.feature, messages, _is_script(context, db)
         )
-        user_url, user_model = self._get_ollama_config(user)
+        user_url, user_model = user_connection(user)
         params.num_ctx = await self._resolve_num_ctx(
             context.feature, params, user, user_model or self.provider.model, user_url
         )
@@ -417,7 +414,7 @@ class AIGateway:
         system_prompt = self.compose_prompt(
             feature_prompt, user, include_core_prompt, context.feature, messages, _is_script(context, db)
         )
-        user_url, user_model = self._get_ollama_config(user)
+        user_url, user_model = user_connection(user)
         params.num_ctx = await self._resolve_num_ctx(
             context.feature, params, user, user_model or self.provider.model, user_url
         )
@@ -454,7 +451,7 @@ class AIGateway:
             self._log_call(context, stopped, db, params, messages, system_prompt, response_format=schema)
             raise
         except Exception as e:
-            logger.warning("generate_structured Ollama call failed: %s", e)
+            logger.warning("generate_structured model call failed: %s", e)
             failed = AICallResult(
                 content="",
                 latency_ms=int((time.monotonic() - start_time) * 1000),
@@ -523,7 +520,7 @@ class AIGateway:
 
     def _sent_options(self, params: LLMParams) -> dict:
         """Exactly what went into the request's `options`, for the record."""
-        return {
+        sent = {
             "temperature": params.temperature,
             "top_p": params.top_p,
             "top_k": params.top_k,
@@ -531,6 +528,8 @@ class AIGateway:
             "think": params.thinking_enabled,
             "keep_alive": self.provider.keep_alive,
         }
+        unsent = getattr(self.provider, "unsent_options", ())
+        return {k: v for k, v in sent.items() if k not in unsent}
 
     def _log_call(
         self,

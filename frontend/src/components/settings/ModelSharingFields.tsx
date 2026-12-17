@@ -119,8 +119,8 @@ export default function ModelSharingFields() {
           My model answers several requests at once
         </label>
         <p className={styles.paramHint}>
-          Only if Ollama was started to answer several at once (OLLAMA_NUM_PARALLEL above 1) or the model is
-          hosted; leave it off if you are not sure.
+          Only if your model server answers several at once (for Ollama, OLLAMA_NUM_PARALLEL above 1) or the
+          model is hosted; leave it off if you are not sure.
         </p>
       </div>
     </div>

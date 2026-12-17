@@ -214,7 +214,8 @@ docker compose up -d
 Open <http://localhost:8080> and sign in as `admin`. Two tutorial stories, Learn LoreStudio and
 Learn Screenplays, teach it a lesson a scene; the samples, loaded from Guides › Getting started,
 show how everything is meant to be used. For AI, point `OLLAMA_BASE_URL` at your Ollama and
-`ollama pull gemma4`.
+`ollama pull gemma4`, or set `LLM_PROVIDER=openai` and `OPENAI_BASE_URL` for any OpenAI-compatible
+server (LM Studio, llama.cpp, vLLM, OpenRouter); see [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 **On Unraid**, add `https://github.com/brentonmallen1/LoreStudio` under *Docker → Template
 Repositories* and install **lorestudio**; see [docs/unraid.md](docs/unraid.md).
@@ -242,7 +243,7 @@ the conventions and quality gates.
 |---|---|
 | Backend | Python 3.13, FastAPI, SQLAlchemy, Alembic, SQLite (WAL) |
 | Frontend | React 19, TypeScript, TipTap, Zustand, Vite |
-| AI | Ollama, built around Gemma 4; every call through one gateway that logs it |
+| AI | Ollama or any OpenAI-compatible server, built around Gemma 4; every call through one gateway that logs it |
 | Local analysis | spaCy for prose checks; `sqlite-vec` for semantic search |
 | Background work | Jobs in two lanes (the model's, one call at a time, and local work); automatic work on a schedule |
 | Deployment | An all-in-one image (nginx and the API under s6) or two containers; amd64 and arm64 |

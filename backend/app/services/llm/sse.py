@@ -25,6 +25,7 @@ import uuid
 from collections.abc import AsyncIterator, Callable
 from typing import TYPE_CHECKING, Any
 
+import httpx
 from fastapi.responses import StreamingResponse
 
 from .ollama import THOUGHT_CLOSE, THOUGHT_OPEN
@@ -108,8 +109,8 @@ def _message_for(exc: BaseException) -> str:
     What the author is told. The exception itself goes to the log: a stack trace or a
     connection string is not something to render into someone's manuscript.
     """
-    if isinstance(exc, OSError):
-        return "The model could not be reached. Check that Ollama is running."
+    if isinstance(exc, OSError | httpx.TransportError):
+        return "The model could not be reached. Check that the model server is running."
     return "Something went wrong while generating this."
 
 
