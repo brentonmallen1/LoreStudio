@@ -1,5 +1,7 @@
 from pathlib import Path
+from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Look for .env in project root (parent of backend/)
@@ -47,6 +49,14 @@ class Settings(BaseSettings):
     # only the tutorials; the samples load on request (doc 26, P7).
     seed_demo: bool = False
     seed_extra_demos: bool = False
+
+    #: Which server the AI features talk to: Ollama, or any OpenAI-compatible chat-completions
+    #: server (LM Studio, llama.cpp, vLLM, OpenRouter, OpenAI). One choice, never a fallback.
+    llm_provider: Literal["ollama", "openai"] = "ollama"
+    openai_base_url: str = "http://localhost:1234/v1"
+    #: Sent as a bearer token; empty sends none (local servers need none). Never logged or returned.
+    openai_api_key: SecretStr = SecretStr("")
+    openai_model: str = "gemma4"
 
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "gemma4"

@@ -126,6 +126,20 @@ async def test_a_failure_arrives_as_an_error_event_not_as_prose():
 
 
 @pytest.mark.asyncio
+async def test_an_unreachable_openai_compatible_server_reads_as_unreachable():
+    # Given an OpenAI-compatible server that refuses the connection (httpx, not OSError)
+    import httpx
+
+    async def refused():
+        raise httpx.ConnectError("All connection attempts failed")
+        yield ""
+
+    # When the stream fails, then the author is told the model server could not be reached
+    events = _parse([f async for f in sse_events(refused(), where="scene-chat")])
+    assert "could not be reached" in events[0][1]["message"]
+
+
+@pytest.mark.asyncio
 async def test_what_is_persisted_is_the_prose_without_the_reasoning():
     saved: list[str] = []
     async for _ in sse_events(

@@ -15,10 +15,12 @@ const saved = {
   effective_ollama_model: "gemma4",
 };
 
-const update = vi.fn().mockResolvedValue(saved);
+/** What the server answers with: the Ollama account above, or one on an OpenAI-compatible server. */
+let current: object = saved;
+const update = vi.fn().mockImplementation(() => Promise.resolve(current));
 vi.mock("../../api/client", () => ({
   api: {
-    getLLMSettings: () => Promise.resolve(saved),
+    getLLMSettings: () => Promise.resolve(current),
     updateLLMSettings: (...args: unknown[]) => update(...args),
   },
 }));
@@ -27,6 +29,7 @@ import { useModelSettings } from "./useModelSettings";
 
 afterEach(() => {
   update.mockClear();
+  current = saved;
 });
 
 describe("useModelSettings", () => {
@@ -43,5 +46,27 @@ describe("useModelSettings", () => {
     act(() => result.current.setParam("image_token_budget", 0));
     await waitFor(() => expect(update).toHaveBeenCalledOnce(), { timeout: 1500 });
     expect(update.mock.calls[0][0]).toEqual({ image_token_budget: null });
+  });
+
+  it("on an OpenAI-compatible server saves only the account's model, never an address", async () => {
+    // Given a server set to LLM_PROVIDER=openai with a key
+    current = {
+      ...saved,
+      provider: "openai",
+      openai_model: null,
+      effective_openai_url: "http://studio:1234/v1",
+      effective_openai_model: "qwen3",
+      openai_key_set: true,
+    };
+    const { result } = renderHook(() => useModelSettings());
+    await waitFor(() => expect(result.current.provider).toBe("openai"));
+    // Then the page shows the server's address, the key only as set, and no Ollama address
+    expect(result.current.serverDefaults).toEqual({ url: "http://studio:1234/v1", model: "qwen3" });
+    expect(result.current.keySet).toBe(true);
+    expect(result.current.ollamaUrl).toBe("");
+    // When the author picks a model
+    act(() => result.current.setOllamaModel("llama3"));
+    await waitFor(() => expect(update).toHaveBeenCalledOnce(), { timeout: 1500 });
+    expect(update.mock.calls[0][0]).toEqual({ openai_model: "llama3" });
   });
 });

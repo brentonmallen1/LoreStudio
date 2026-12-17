@@ -1,8 +1,11 @@
 import { create } from "zustand";
 import { api } from "../api/client";
+import type { ModelProvider } from "../types";
 
-/** What the quick check found: is Ollama there, and does it have the model. */
+/** What the quick check found: is the model server there, and does it have the model. */
 export interface AssistantCheck {
+  /** Ollama, or an OpenAI-compatible server (LLM_PROVIDER). */
+  provider: ModelProvider;
   connected: boolean;
   model: string;
   modelListed: boolean;
@@ -43,6 +46,7 @@ export const useAssistantSetup = create<AssistantSetupState>((set) => ({
     try {
       const s = await api.ollamaStatus(true);
       const check = {
+        provider: s.provider ?? "ollama",
         connected: s.connected,
         model: s.model,
         modelListed: s.model_in_list,

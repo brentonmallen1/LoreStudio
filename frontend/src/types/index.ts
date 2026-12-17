@@ -679,40 +679,7 @@ export interface SearchResult {
   node_id?: string | null;
 }
 
-// ── LLM Parameters ──
-
-export type ImageTokenBudget = 70 | 140 | 280 | 560 | 1120;
-
-export interface LLMParams {
-  temperature?: number;
-  /** Only meaningful when saving settings: the user's ceiling on the context window. */
-  num_ctx_max?: number | null;
-  top_p?: number;
-  top_k?: number;
-  thinking_enabled?: boolean;
-  /** null clears a saved budget. */
-  image_token_budget?: ImageTokenBudget | null;
-  ollama_url?: string | null;
-  ollama_model?: string | null;
-}
-
-export interface LLMSettings {
-  temperature: number;
-  top_p: number;
-  top_k: number;
-  thinking_enabled: boolean;
-  image_token_budget: ImageTokenBudget | null;
-  thinking_mode: import("../lib/ai/thinking").ThinkingMode;
-  /** Ceiling on the context window, whatever a feature's budget asks for. null = no ceiling. */
-  num_ctx_max: number | null;
-  is_default: boolean;
-  ollama_url: string | null;
-  ollama_model: string | null;
-  effective_ollama_url: string;
-  /** This server's defaults (config, .env): what a value left unset follows. */
-  server_defaults?: Partial<Record<"temperature" | "top_p" | "top_k" | "thinking_enabled", number | boolean>>;
-  effective_ollama_model: string;
-}
+export type { ImageTokenBudget, LLMParams, LLMSettings, ModelProvider, ModelStatus } from "./llm";
 
 // ── Scene Chat ──
 

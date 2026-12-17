@@ -40,7 +40,7 @@ def _ollama(monkeypatch, *, up: bool, listed: bool):
         calls["ping"] += 1
         return True, ""
 
-    p = ollama_router.ollama_provider
+    p = ollama_router.active_provider()
     monkeypatch.setattr(p, "is_available", is_available)
     monkeypatch.setattr(p, "model_exists", model_exists)
     monkeypatch.setattr(p, "ping_model", ping_model)

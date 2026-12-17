@@ -45,6 +45,13 @@ class LLMSettingsRead(LLMParams):
     ollama_model: str | None = None  # None = use server default
     effective_ollama_url: str = ""  # Resolved value the backend will actually use
     effective_ollama_model: str = ""  # Resolved value the backend will actually use
+    #: Which server the AI talks to (`LLM_PROVIDER`), and for an OpenAI-compatible one its
+    #: address (set on the server only), this account's model and whether a key is set.
+    provider: Literal["ollama", "openai"] = "ollama"
+    openai_model: str | None = None
+    effective_openai_url: str = ""
+    effective_openai_model: str = ""
+    openai_key_set: bool = False
     #: This server's defaults (config, `.env`): what a value left unset follows.
     server_defaults: dict[str, float | int | bool] = {}
 
@@ -62,3 +69,4 @@ class LLMSettingsUpdate(BaseModel):
     num_ctx_max: int | None = Field(default=None, ge=512, le=1_000_000)
     ollama_url: str | None = None
     ollama_model: str | None = None
+    openai_model: str | None = None

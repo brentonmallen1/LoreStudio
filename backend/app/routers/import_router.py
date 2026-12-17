@@ -292,9 +292,9 @@ async def upload_for_import(
     # Check if Ollama is reachable (non-blocking check)
     ai_available = False
     try:
-        from ..services.llm.ollama import ollama_provider
+        from ..services.llm.providers import active_provider
 
-        ai_available = await ollama_provider.is_available()
+        ai_available = await active_provider().is_available()
     except Exception:
         pass
 
@@ -360,7 +360,7 @@ async def ai_analyze_structure(
     if ai_breaks is None:
         raise HTTPException(
             status_code=503,
-            detail=ai_error or "AI analysis unavailable. Is Ollama running?",
+            detail=ai_error or "AI analysis unavailable. Is the model server running?",
         )
 
     # The headings and breaks the document states, with the AI's suggestions merged in
@@ -456,9 +456,9 @@ async def extract_preview(
     # Check AI availability
     ai_available = False
     try:
-        from ..services.llm.ollama import ollama_provider
+        from ..services.llm.providers import active_provider
 
-        ai_available = await ollama_provider.is_available()
+        ai_available = await active_provider().is_available()
     except Exception:
         pass
 
@@ -513,14 +513,14 @@ async def enrich_candidates(
     # Check AI availability
     ai_available = False
     try:
-        from ..services.llm.ollama import ollama_provider
+        from ..services.llm.providers import active_provider
 
-        ai_available = await ollama_provider.is_available()
+        ai_available = await active_provider().is_available()
     except Exception:
         pass
 
     if not ai_available:
-        raise HTTPException(status_code=503, detail="Ollama is unavailable. Is it running?")
+        raise HTTPException(status_code=503, detail="The model server is unavailable. Is it running?")
 
     # Convert options: wrap AIEnrichOptions into ExtractionOptions shape
     options = ExtractionOptions(

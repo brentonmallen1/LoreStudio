@@ -30,7 +30,6 @@ from ..services.codex.context import (
 )
 from ..services.codex.presence import naming
 from ..services.llm.gateway import ai_gateway
-from ..services.llm.ollama import ollama_provider
 from ..services.llm.prompts.generation import (
     build_attribute_generation_prompt,
     build_relationship_suggestion_prompt,
@@ -40,6 +39,7 @@ from ..services.llm.prompts.interviews import (
 )
 from ..services.llm.prompts.summaries import build_story_summary_prompt
 from ..services.llm.prompts.who_they_are import entries
+from ..services.llm.providers import active_provider, user_connection
 from ..services.story_format import is_script, story_format
 
 router = APIRouter()
@@ -451,7 +451,7 @@ async def get_prompt_preview(  # noqa: C901, PLR0912, PLR0915
         system_prompt=system_prompt,
         composed_prompt=composed_prompt,
         user_message=user_message,
-        model=ollama_provider.model,
+        model=user_connection(current_user)[1] or active_provider().model,
         sources=sources,
         core_prompt_is_custom=core_is_custom,
         token_breakdown=token_breakdown,

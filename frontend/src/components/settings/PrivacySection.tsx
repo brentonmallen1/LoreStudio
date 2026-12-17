@@ -10,7 +10,8 @@ import styles from "../../pages/Settings.module.css";
  */
 export default function PrivacySection() {
   const aiAvailable = useAIAvailable();
-  const [ollamaUrl, setOllamaUrl] = useState<string | null>(null);
+  // Where AI calls go: Ollama, or an OpenAI-compatible server (perhaps a hosted one).
+  const [server, setServer] = useState<{ name: string; url: string } | null>(null);
   const [purged, setPurged] = useState<number | null>(null);
   const [purging, setPurging] = useState(false);
 
@@ -35,10 +36,15 @@ export default function PrivacySection() {
     api
       .getLLMSettings()
       .then((s) => {
-        if (!cancelled) setOllamaUrl((s as { ollama_base_url?: string }).ollama_base_url ?? null);
+        if (cancelled) return;
+        setServer(
+          s.provider === "openai"
+            ? { name: "OpenAI-compatible server", url: s.effective_openai_url }
+            : { name: "Ollama", url: s.effective_ollama_url },
+        );
       })
       .catch(() => {
-        if (!cancelled) setOllamaUrl(null);
+        if (!cancelled) setServer(null);
       });
     return () => {
       cancelled = true;
@@ -53,8 +59,8 @@ export default function PrivacySection() {
       </p>
       <ul className={styles.plainList}>
         <li>
-          <strong>Ollama</strong>:{" "}
-          {aiAvailable ? (ollamaUrl ?? "not configured") : "not contacted (AI is off)"}.
+          <strong>{server?.name ?? "The model server"}</strong>:{" "}
+          {aiAvailable ? (server?.url ?? "not configured") : "not contacted (AI is off)"}.
           {aiAvailable && (
             <>
               {" "}

@@ -30,11 +30,15 @@ Each field saves by itself. **Reset to defaults** empties both again.
 
 ## If the test fails
 
-- **Cannot reach Ollama at …**: Ollama is not running, or the URL is wrong. Start Ollama and test again.
+- **Cannot reach Ollama at …**: Ollama is not running, or the URL is wrong. Start Ollama and test again. With an OpenAI-compatible server the message says **the server**: start it, or check `OPENAI_BASE_URL`.
 - **Model 'gemma4' not found**, or another message about the model: Ollama is running but does not have that model yet. Run `ollama pull gemma4`, or check the name in **Model**.
 - **Model 'gemma4' did not respond**: the model is there but did not answer. It may still be loading; wait a moment and test again.
 
 Until the Assistant can answer, its buttons show a **Set up the Assistant** card instead of failing: the same steps, what is missing, and **Check again**. Coming back to LoreStudio after installing checks again by itself.
+
+## Another server instead of Ollama
+
+LoreStudio can talk to any OpenAI-compatible server instead: LM Studio, llama.cpp's server, vLLM, OpenRouter or OpenAI. Whoever runs LoreStudio chooses it, in `.env`: `LLM_PROVIDER=openai`, the server's address in `OPENAI_BASE_URL` and, for a hosted service, `OPENAI_API_KEY`. Settings › AI / LLM then shows that server and whether a key is set (never the key), and **Model** chooses among the models it offers. A hosted service receives the text each AI feature sends, so your story leaves your computer; Settings › Privacy says where it goes.
 
 ## Advanced
 

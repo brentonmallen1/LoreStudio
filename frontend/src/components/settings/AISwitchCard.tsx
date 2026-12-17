@@ -40,8 +40,8 @@ export default function AISwitchCard() {
   return (
     <>
       <p className={styles.sectionHint}>
-        New to this? <Link to="/guides/setting-up-the-assistant">Setting up the Assistant</Link> explains
-        Ollama in plain words, step by step.
+        New to this? <Link to="/guides/setting-up-the-assistant">Setting up the Assistant</Link> explains the
+        model server in plain words, step by step.
       </p>
       <div className={styles.card}>
         <div className={styles.field}>

@@ -847,16 +847,9 @@ export const api = {
     }),
   resetLLMSettings: () => request<import("../types").LLMSettings>("/llm-settings", { method: "DELETE" }),
 
-  // Ollama connectivity
+  // The model server's connectivity (Ollama or an OpenAI-compatible server: LLM_PROVIDER)
   ollamaStatus: (quick = false) =>
-    request<{
-      connected: boolean;
-      model: string;
-      model_available: boolean;
-      model_in_list: boolean;
-      error: string | null;
-      base_url: string;
-    }>(`/ollama/status${quick ? "?quick=true" : ""}`),
+    request<import("../types").ModelStatus>(`/ollama/status${quick ? "?quick=true" : ""}`),
   ollamaModels: () =>
     request<{ models: Array<{ name: string; size: number; details?: { parameter_size?: string } }> }>(
       "/ollama/models",

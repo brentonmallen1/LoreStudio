@@ -104,7 +104,7 @@ export default function AIFeatureInfoModal({ isOpen, onClose, pageId }: Props) {
           <section className={styles.group}>
             <div className={styles.groupHeader}>
               <span className={styles.groupDot} style={{ background: "var(--color-ai)" }} />
-              <span className={styles.groupLabel}>AI: requires Ollama</span>
+              <span className={styles.groupLabel}>AI: requires the model server</span>
             </div>
             {aiFeatures.map((f) => (
               <FeatureCard
