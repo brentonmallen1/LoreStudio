@@ -4,7 +4,7 @@ Bring a draft you already have into LoreStudio, and take your manuscript out aga
 
 ## Import a draft
 
-LoreStudio reads DOCX, DOC, RTF, Markdown, plain text and ePub. It turns your headings into chapters and scenes, and shows you how before it creates anything.
+LoreStudio reads DOCX, DOC, RTF, Markdown, plain text and ePub, and projects from Novelcrafter and Scrivener. It turns your headings into chapters and scenes, and shows you how before it creates anything.
 
 1. Choose **Import** on your stories page (logo menu › **All stories**).
 2. Drop in your file and pick a **Target structure template**, such as **Three-Act Structure**. Choose **Import & detect structure**.
@@ -36,6 +36,16 @@ In Novelcrafter, export the whole story (the **full** export, a `.zip`) and drop
 
 In Studio mode, the AI conversations come into the Chronicle, marked as from Novelcrafter. In Writer mode they stay in the file.
 <!-- /studio -->
+
+### From Scrivener
+
+LoreStudio reads Scrivener 3 projects. A browser can't upload a folder, so zip the project first: in Finder, Control-click the `.scriv` folder and choose **Compress** (on Windows, right-click it and choose **Send to › Compressed (zipped) folder**). Drop the `.zip` into the importer.
+
+- **The Draft** comes in through **Review structure** as the binder has it: folders become chapters (or acts and chapters, when folders hold folders) and each text document a scene, with its prose. A document loose at the top of the Draft becomes a chapter with one scene. Each document's synopsis becomes its scene's synopsis, and its notes a note on the scene.
+- **Characters** and **Places** (or **Locations**, **Settings**): each text document in a folder with one of these names becomes a character or a place, with its synopsis and notes in its text.
+- **Research**: each text document becomes a Compendium entry, tagged with the folders it sat in.
+- **Anything else** outside the Draft, such as a Notes folder, waits in **Discoveries** › **Imported**, where you decide what each one is.
+- **Left out**: images, PDFs and web pages, the Trash, template sheets, comments and earlier versions of documents stay in the original file, and the import's record lists them. Labels, status and keywords aren't brought over.
 
 When the story is made, its report opens: Chronicle › **Imports** says what came over, what is still waiting, and what had no place, and keeps the original file to download.
 

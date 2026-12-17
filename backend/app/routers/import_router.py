@@ -71,6 +71,10 @@ from ..services.novelcrafter.importing import TEMPLATE as NC_TEMPLATE
 from ..services.novelcrafter.importing import NovelcrafterImport, as_script_import, open_export, retitle
 from ..services.novelcrafter.importing import finish as finish_novelcrafter
 from ..services.novelcrafter.reader import looks_like_export
+from ..services.scrivener.importing import TEMPLATE as SCRIV_TEMPLATE
+from ..services.scrivener.importing import ScrivenerImport, open_project
+from ..services.scrivener.importing import finish as finish_scrivener
+from ..services.scrivener.reader import looks_like_project
 
 router = APIRouter()
 
@@ -90,6 +94,7 @@ class _ImportSession:
         preview: ImportPreviewTree,
         script: ScriptImport | None = None,
         novelcrafter: NovelcrafterImport | None = None,
+        scrivener: ScrivenerImport | None = None,
         filename: str = "",
         original: bytes = b"",
     ):
@@ -99,6 +104,7 @@ class _ImportSession:
         self.preview = preview
         self.script = script
         self.novelcrafter = novelcrafter
+        self.scrivener = scrivener
         #: The file as uploaded: kept with the story, so the import can always be checked (doc 28).
         self.filename = filename
         self.original = original
@@ -202,21 +208,24 @@ def _template_levels(template: StoryStructureTemplate | None) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 
-def _read_file(
-    content: bytes, filename: str, ext: str, mime: str
-) -> tuple[list, str | None, str, "ScriptImport | None", "NovelcrafterImport | None"]:
+def _read_file(content: bytes, filename: str, ext: str, mime: str) -> tuple[list, str | None, str, object]:
     """The uploaded file's paragraphs: through pandoc, or a script file read itself, or a
-    Novelcrafter export opened for its manuscript. No database here: it runs in a thread."""
+    Novelcrafter export or Scrivener project opened for its manuscript, with what else it holds
+    (a ScriptImport, NovelcrafterImport or ScrivenerImport). No database here: it runs in a thread."""
     if is_script_file(filename):
-        paragraphs, title, source_format, script = read_script(content, filename)
-        return paragraphs, title, source_format, script, None
+        return read_script(content, filename)
+    if ext == ".zip" and looks_like_project(content):
+        paragraphs, title, scriv = open_project(content)
+        return paragraphs, title, "scrivener", scriv
     if ext == ".zip":
         if not looks_like_export(content):
-            raise HTTPException(status_code=415, detail="This zip is not a Novelcrafter export")
+            raise HTTPException(
+                status_code=415, detail="This zip is not a Novelcrafter export or a zipped Scrivener project"
+            )
         paragraphs, title, nc = open_export(content)
-        return paragraphs, title, "novelcrafter", None, nc
+        return paragraphs, title, "novelcrafter", nc
     paragraphs, title, source_format = parse_document(content, filename, mime)
-    return paragraphs, title, source_format, None, None
+    return paragraphs, title, source_format, None
 
 
 @router.post("/import/upload", response_model=UploadResponse)
@@ -255,13 +264,18 @@ async def upload_for_import(
 
     # Read beside the server (pandoc, a zip, a script's parse), so it keeps answering meanwhile.
     try:
-        paragraphs, detected_title, source_format, script, nc = await asyncio.to_thread(
+        paragraphs, detected_title, source_format, held = await asyncio.to_thread(
             _read_file, content, filename, ext, mime
         )
     except (RuntimeError, ValueError) as e:
         raise HTTPException(status_code=422, detail=f"Could not parse document: {e}")
+    script = held if isinstance(held, ScriptImport) else None
+    nc = held if isinstance(held, NovelcrafterImport) else None
+    scriv = held if isinstance(held, ScrivenerImport) else None
     if nc is not None and template_id == "freeform" and _get_template(NC_TEMPLATE, db):
         template_id = NC_TEMPLATE
+    if scriv is not None and template_id == "freeform" and _get_template(SCRIV_TEMPLATE, db):
+        template_id = SCRIV_TEMPLATE
 
     if not paragraphs:
         raise HTTPException(status_code=422, detail="Document appears to be empty")
@@ -301,6 +315,7 @@ async def upload_for_import(
         preview=preview,
         script=script,
         novelcrafter=nc,
+        scrivener=scriv,
         filename=filename,
         original=content,
     )
@@ -313,6 +328,7 @@ async def upload_for_import(
         has_unstructured_blocks=has_unstructured,
         ai_available=ai_available,
         novelcrafter=nc.preview if nc else None,
+        scrivener=scriv.preview if scriv else None,
     )
 
 
@@ -676,7 +692,7 @@ def finalize_import(
     if script:
         finish_script(story, script, preview, db)
 
-    record_id = _record(session, story, choices, db, current_user.id)
+    record_id = _record(session, story, preview, choices, db, current_user.id)
     _keep_as_imported(story.id, db)
 
     # Clean up session
@@ -701,18 +717,29 @@ def _keep_as_imported(story_id: str, db: Session) -> None:
         db.rollback()
 
 
-def _record(session: _ImportSession, story, choices: NovelcrafterChoices, db: Session, user_id: str) -> str | None:
-    """The import's record (doc 28). A Novelcrafter export's Lorebook is made here too: if that
-    fails the new story goes with it, rather than standing there half made."""
-    if session.novelcrafter:
+def _record(
+    session: _ImportSession,
+    story,
+    preview: ImportPreviewTree,
+    choices: NovelcrafterChoices,
+    db: Session,
+    user_id: str,
+) -> str | None:
+    """The import's record (doc 28). A Novelcrafter export's or Scrivener project's Lorebook is
+    made here too: if that fails the new story goes with it, rather than standing there half made."""
+    if session.novelcrafter or session.scrivener:
+        name, data = session.filename, session.original
         try:
-            nc = session.novelcrafter
-            record = finish_novelcrafter(
-                story, nc, choices, filename=session.filename, data=session.original, user_id=user_id, db=db
-            )
+            if session.novelcrafter:
+                nc = session.novelcrafter
+                record = finish_novelcrafter(story, nc, choices, filename=name, data=data, user_id=user_id, db=db)
+            else:
+                scriv = session.scrivener
+                assert scriv is not None
+                record = finish_scrivener(story, scriv, preview, filename=name, data=data, user_id=user_id, db=db)
             return record.id
         except Exception as e:
-            logger.exception("Novelcrafter import failed")
+            logger.exception("Import from another app failed")
             db.rollback()
             db.delete(story)
             db.commit()

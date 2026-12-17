@@ -11,6 +11,7 @@ import styles from "./Imports.module.css";
 
 const SOURCES: Record<ImportReport["source"], string> = {
   novelcrafter: "Novelcrafter",
+  scrivener: "Scrivener",
   document: "a document",
   script: "a script",
 };

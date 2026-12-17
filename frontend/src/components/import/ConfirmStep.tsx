@@ -28,6 +28,15 @@ export default function ConfirmStep({
   onFinalized,
 }: Props) {
   const nc = uploadResponse.novelcrafter;
+  const scriv = uploadResponse.scrivener;
+  const scrivCounts = scriv
+    ? [
+        plural(scriv.characters.length, "character"),
+        plural(scriv.places.length, "place"),
+        plural(scriv.research.length, "Compendium entry", "Compendium entries"),
+        `${scriv.waiting.length} wait in Discoveries`,
+      ].filter((text) => !text.startsWith("0 "))
+    : [];
   const ncTally = nc && novelcrafter ? tally(nc, novelcrafter) : null;
   const ncCount = (target: string) =>
     nc && novelcrafter ? nc.entries.filter((e) => choiceOf(e, novelcrafter).target === target).length : 0;
@@ -109,6 +118,19 @@ export default function ConfirmStep({
             {ncTally.later > 0 && (
               <span className={styles.extractionCount}>{ncTally.later} wait in Discoveries</span>
             )}
+          </div>
+        </div>
+      )}
+
+      {scrivCounts.length > 0 && (
+        <div className={styles.extractionSummary} data-plain>
+          <span className={styles.extractionLabel}>From Scrivener's binder:</span>
+          <div className={styles.extractionCounts}>
+            {scrivCounts.map((text) => (
+              <span key={text} className={styles.extractionCount}>
+                {text}
+              </span>
+            ))}
           </div>
         </div>
       )}

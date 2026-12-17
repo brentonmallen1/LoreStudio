@@ -55,6 +55,7 @@ export default function ImportWizard({ onClose }: Props) {
   // A Novelcrafter export (doc 28): what the author chose in What comes over.
   const [choices, setChoices] = useState<NovelcrafterChoices>(EMPTY_CHOICES);
   const novelcrafter = uploadResponse?.novelcrafter ?? null;
+  const scrivener = uploadResponse?.scrivener ?? null;
 
   // Pick up an import left open, if the server still has it.
   useEffect(() => {
@@ -104,7 +105,7 @@ export default function ImportWizard({ onClose }: Props) {
     onClose();
     // An export with a Lorebook opens on its report: what came over and what waits (doc 28).
     navigate(
-      novelcrafter && recordId
+      (novelcrafter || scrivener) && recordId
         ? sectionPath(storyId, "chronicle", "imports", recordId)
         : `/stories/${storyId}`,
     );
@@ -117,7 +118,12 @@ export default function ImportWizard({ onClose }: Props) {
     4: "Confirm & create",
   };
 
-  const title = `${novelcrafter ? "Import from Novelcrafter" : "Import document"}: ${stepLabels[step]}`;
+  const source = novelcrafter
+    ? "Import from Novelcrafter"
+    : scrivener
+      ? "Import from Scrivener"
+      : "Import document";
+  const title = `${source}: ${stepLabels[step]}`;
 
   return (
     <Modal isOpen onClose={onClose} title={title} icon={<FileInput size={15} />} size="lg">

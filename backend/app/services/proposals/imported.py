@@ -40,7 +40,12 @@ HOMES: dict[str, tuple[str, str, str]] = {
     "event": ("Make a historical event", "historical_events", "historical_event"),
     "note": ("Make a note", "notes", "note"),
 }
-SOURCE_LABELS = {"novelcrafter": "Novelcrafter", "document": "a document", "script": "a script"}
+SOURCE_LABELS = {
+    "novelcrafter": "Novelcrafter",
+    "scrivener": "Scrivener",
+    "document": "a document",
+    "script": "a script",
+}
 
 #: What a kind of item most likely is: its first homes after the Compendium.
 _LIKELY = {
