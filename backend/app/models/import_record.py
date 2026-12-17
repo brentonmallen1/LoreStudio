@@ -19,7 +19,7 @@ class ImportRecord(Base):
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     story_id: Mapped[str] = mapped_column(String, ForeignKey("stories.id"), nullable=False, index=True)
-    #: novelcrafter | document | script
+    #: novelcrafter | scrivener | document | script
     source: Mapped[str] = mapped_column(String, nullable=False)
     filename: Mapped[str] = mapped_column(String, default="")
     imported_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC))

@@ -13,7 +13,7 @@ const ACCEPTED = [".docx", ".doc", ".rtf", ".md", ".markdown", ".txt", ".epub", 
   ",",
 );
 const ACCEPTED_LABEL =
-  "DOCX, DOC, RTF, Markdown, plain text, ePub; scripts in Fountain or Final Draft; a Novelcrafter export (.zip)";
+  "DOCX, DOC, RTF, Markdown, plain text, ePub; scripts in Fountain or Final Draft; a Novelcrafter export or a zipped Scrivener project (.zip)";
 
 export default function UploadStep({ onUploaded }: Props) {
   const [file, setFile] = useState<File | null>(null);
@@ -72,6 +72,10 @@ export default function UploadStep({ onUploaded }: Props) {
         wizard only decides where the breaks go. A Fountain or Final Draft script comes in as a screenplay, a
         scene at each heading. A Novelcrafter export (its full .zip) brings its codex, snippets and
         conversations too, and shows you where each will go.
+      </p>
+      <p className={styles.hint}>
+        From Scrivener, zip the project first: in Finder, Control-click the .scriv folder and choose Compress
+        (on Windows, right-click it and choose Send to › Compressed folder).
       </p>
 
       {/* Drop zone */}

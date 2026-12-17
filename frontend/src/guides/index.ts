@@ -316,7 +316,7 @@ const GUIDE_LIST: Guide[] = [
     title: "Import and export",
     body: importExport,
     modes: BOTH,
-    keywords: ["docx", "epub", "pdf", "markdown", "novelcrafter", "zip", "import report"],
+    keywords: ["docx", "epub", "pdf", "markdown", "novelcrafter", "scrivener", "zip", "import report"],
   },
   {
     id: "search-and-replace",

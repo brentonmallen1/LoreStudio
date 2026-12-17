@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from .import_novelcrafter import NovelcrafterChoices, NovelcrafterPreview
+from .import_scrivener import ScrivenerPreview
 
 # ---------------------------------------------------------------------------
 # Internal: paragraph/break structures (used by the service layer)
@@ -103,6 +104,8 @@ class UploadResponse(BaseModel):
     ai_available: bool  # whether Ollama is reachable
     #: A Novelcrafter export (doc 28): its codex, snippets and chats, for What comes over.
     novelcrafter: NovelcrafterPreview | None = None
+    #: A Scrivener project: where its binder outside the Draft goes.
+    scrivener: ScrivenerPreview | None = None
 
 
 class AIAnalyzeResponse(BaseModel):

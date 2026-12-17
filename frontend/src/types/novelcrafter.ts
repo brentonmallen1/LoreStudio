@@ -61,6 +61,15 @@ export interface LeftOut {
   examples: string[];
 }
 
+/** A Scrivener project: where its binder outside the Draft goes. */
+export interface ScrivenerPreview {
+  characters: string[];
+  places: string[];
+  research: string[];
+  waiting: string[];
+  left_out: LeftOut[];
+}
+
 export interface NovelcrafterPreview {
   entries: NcEntry[];
   snippets: NcSnippet[];
@@ -90,7 +99,7 @@ export interface NovelcrafterChoices {
 export interface ImportReport {
   id: string;
   story_id: string;
-  source: "novelcrafter" | "document" | "script";
+  source: "novelcrafter" | "scrivener" | "document" | "script";
   filename: string;
   imported_at: string;
   scenes: number;

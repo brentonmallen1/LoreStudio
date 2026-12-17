@@ -1,5 +1,5 @@
 import type { ExtractionCandidate } from "./index";
-import type { NovelcrafterChoices, NovelcrafterPreview } from "./novelcrafter";
+import type { NovelcrafterChoices, NovelcrafterPreview, ScrivenerPreview } from "./novelcrafter";
 
 // ---------------------------------------------------------------------------
 // Document Import Wizard
@@ -41,6 +41,7 @@ export interface ImportUploadResponse {
   has_unstructured_blocks: boolean;
   ai_available: boolean;
   novelcrafter?: NovelcrafterPreview | null;
+  scrivener?: ScrivenerPreview | null;
 }
 
 export interface ImportAIAnalyzeResponse {
