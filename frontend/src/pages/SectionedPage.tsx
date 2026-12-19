@@ -1,8 +1,9 @@
 import type { ComponentType, LazyExoticComponent } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import BrowserShell from "../components/layout/shapes/BrowserShell";
 import ModeGate from "../components/layout/ModeGate";
 import { useAIAvailable, useMode } from "../lib/mode";
+import { sectionAt, storyRelative } from "../lib/panel/pages";
 import { sectionModes, sectionPath, type RouteSection, type StoryRoute } from "../lib/routes";
 import { SECTION_ELEMENTS, type PageProps } from "./routeElements";
 import styles from "./StoryWorkspace.module.css";
@@ -10,7 +11,7 @@ import styles from "./StoryWorkspace.module.css";
 type Body = LazyExoticComponent<ComponentType<PageProps>>;
 
 /** The groups inside an index: a divider before each of these (the Lorebook's world). */
-const GAP_BEFORE = new Set(["lorebook.world", "promises.threads", "compendium.images", "chronicle.versions"]);
+const GAP_BEFORE = new Set(["lorebook.world", "promises.threads", "chronicle.versions"]);
 
 /**
  * A grouped page (doc 12 P1): the index of its sections, and the open section's body,
@@ -21,6 +22,10 @@ export default function SectionedPage({ route, storyId }: { route: StoryRoute; s
   const mode = useMode();
   const aiAvailable = useAIAvailable();
   const sections = route.sections ?? [];
+  // The section the address is in: an entry of the page's own section (`/compendium/<id>`)
+  // matches no index link by path, so it is marked here.
+  const rel = storyRelative(storyId, useLocation().pathname);
+  const here = rel === null ? undefined : sectionAt(route, rel);
   const visible = sections.filter((s) => {
     const { modes, ai } = sectionModes(route, s);
     return modes.includes(mode) && (!ai || aiAvailable);
@@ -41,6 +46,7 @@ export default function SectionedPage({ route, storyId }: { route: StoryRoute; s
         to: sectionPath(storyId, route.id, s.id),
         icon: s.icon,
         end: s.path === "",
+        current: here?.id === s.id,
         gap: GAP_BEFORE.has(`${route.id}.${s.id}`),
         purpose: s.purpose,
       }))}

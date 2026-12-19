@@ -32,8 +32,8 @@ describe("how many places a story has", () => {
   });
 
   it("keeps the destinations to their count in each mode", () => {
-    expect(destinations("studio")).toHaveLength(30);
-    expect(destinations("writer")).toHaveLength(29);
+    expect(destinations("studio")).toHaveLength(27);
+    expect(destinations("writer")).toHaveLength(26);
   });
 
   it("has the First story guide as a way in on Plan with questions, not a menu row", () => {
@@ -62,6 +62,18 @@ describe("how many places a story has", () => {
       "history",
       "calendars",
       "travel",
+    ]);
+  });
+
+  it("has the Compendium as Everything and Notes, Research, Images and Diagrams behind Everything's filter", () => {
+    // Given the Compendium
+    const compendium = STORY_ROUTES.find((r) => r.id === "compendium");
+    // Then it has two sections, and Research, Images and Diagrams are kinds of Everything
+    expect(compendium?.sections?.map((s) => s.id)).toEqual(["everything", "notes"]);
+    expect(kindHost("compendium", "images")?.kinds?.map((k) => k.id)).toEqual([
+      "research",
+      "images",
+      "diagrams",
     ]);
   });
 
@@ -98,6 +110,9 @@ describe("addresses that moved", () => {
     ["/lorebook/history", "/stories/s1/lorebook/world?kind=history"],
     ["/lorebook/calendars", "/stories/s1/lorebook/world?kind=calendars"],
     ["/lorebook/travel", "/stories/s1/lorebook/world?kind=travel"],
+    ["/compendium/research", "/stories/s1/compendium?kind=research"],
+    ["/compendium/images", "/stories/s1/compendium?kind=images"],
+    ["/compendium/diagrams", "/stories/s1/compendium?kind=diagrams"],
   ])("sends %s to %s", (from, to) => {
     // Given an old address with nothing after it
     // When it is followed
@@ -110,6 +125,9 @@ describe("addresses that moved", () => {
     expect(movedTo("s1", "/outline?view=summaries", "x")).toBe("/stories/s1/outline/x?view=summaries");
     expect(movedTo("s1", STORY_REDIRECTS["/lorebook/history"], "e1")).toBe(
       "/stories/s1/lorebook/world/e1?kind=history",
+    );
+    expect(movedTo("s1", STORY_REDIRECTS["/compendium/images"], "a1")).toBe(
+      "/stories/s1/compendium/a1?kind=images",
     );
   });
 
@@ -127,6 +145,9 @@ describe("addresses that moved", () => {
         "/lorebook/history",
         "/lorebook/calendars",
         "/lorebook/travel",
+        "/compendium/research",
+        "/compendium/images",
+        "/compendium/diagrams",
       ].sort(),
     );
   });
@@ -138,6 +159,9 @@ describe("a kind behind a section's filter", () => {
     // Then it opens its host section with the kind in the query, the entry before it
     expect(sectionPath("s1", "lorebook", "systems")).toBe("/stories/s1/lorebook/world?kind=systems");
     expect(sectionPath("s1", "lorebook", "systems", "w1")).toBe("/stories/s1/lorebook/world/w1?kind=systems");
+    // And a host at its page's own address puts the entry straight after the page
+    expect(sectionPath("s1", "compendium", "diagrams")).toBe("/stories/s1/compendium?kind=diagrams");
+    expect(sectionPath("s1", "compendium", "research", "r1")).toBe("/stories/s1/compendium/r1?kind=research");
   });
 
   it("still fails loudly on a name that is neither a section nor a kind", () => {

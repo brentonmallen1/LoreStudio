@@ -195,7 +195,7 @@ export default function SceneAtmosphereMode({ session }: Props) {
           ) : imageAssets.length === 0 ? (
             <div className={styles.noAssets}>
               <Images size={16} className={styles.noAssetsIcon} />
-              <p>No images uploaded yet. Upload images to the Media Library first.</p>
+              <p>No images yet. Add them in the Compendium first.</p>
             </div>
           ) : (
             <div className={styles.imageGrid}>

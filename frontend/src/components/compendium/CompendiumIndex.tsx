@@ -1,37 +1,52 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { File, FileText, Image as ImageIcon, Link as LinkIcon, Network, Plus, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Plus, Search } from "lucide-react";
 import { api } from "../../api/client";
-import { indexRows, KIND_LABELS, matches, type IndexKind, type IndexRow } from "../../lib/compendium";
-import { sectionPath } from "../../lib/routes";
-import { ago } from "../../lib/serverDate";
+import { indexRows, rowKind, rowPath, type IndexRow } from "../../lib/compendium";
+import { loadKind, saveKind, shownKind } from "../../lib/kindFilter";
+import { kindHost, sectionPath } from "../../lib/routes";
 import { useReloadOnUndo } from "../../hooks/useUndoRedo";
-import { elementForRow, useSeriesStore } from "../../stores/seriesStore";
-import PageHeader from "../layout/PageHeader";
-import styles from "./CompendiumIndex.module.css";
+import type { PageProps } from "../../pages/routeElements";
+import MediaPage from "../../pages/MediaPage";
+import KindFilter from "../common/KindFilter";
 import EmptyState from "../common/EmptyState";
 import { EMPTY } from "../../lib/emptyStates";
+import PageHeader, { type PrimaryAction } from "../layout/PageHeader";
+import CompendiumAll from "./CompendiumAll";
+import CompendiumPanel from "./CompendiumPanel";
+import { useCompendiumAdd, type AddKind } from "./useCompendiumAdd";
+import styles from "./CompendiumIndex.module.css";
 
-const ICONS: Record<IndexKind, typeof File> = {
-  note: FileText,
-  url: LinkIcon,
-  document: File,
-  image: ImageIcon,
-  diagram: Network,
+const KINDS = kindHost("compendium", "research")?.kinds ?? [];
+const KIND_IDS = KINDS.map((k) => k.id);
+
+/** With a kind chosen, the Add button makes that kind first; the caret offers the rest. */
+const FIRST: Record<string, { label: string; kind: AddKind }> = {
+  research: { label: "Add research", kind: "note" },
+  images: { label: "Add image", kind: "image" },
+  diagrams: { label: "Add diagram", kind: "diagram" },
 };
-const KINDS = Object.keys(KIND_LABELS) as IndexKind[];
 
 /**
- * Everything in the Compendium (doc 13 P5): research, images and diagrams in one list
- * with one search, each row opening where it is kept.
+ * The Compendium's Everything (doc 13 P5): research, images and diagrams, once three sections,
+ * now its kinds behind one filter (places audit, idea 3). All lists every kind under its own
+ * heading with one search; a kind shows its own list, and an open entry shows its own page. The
+ * kind is in the address (`?kind=`, which old addresses and the palette use) and the last one
+ * chosen is remembered for the story. One Add makes any of them.
  */
-export default function CompendiumIndex({ storyId }: { storyId: string }) {
-  // In a book of a series: what it shares with the other books, marked (v1.5).
-  const series = useSeriesStore((s) => s.series);
-  const [rows, setRows] = useState<IndexRow[] | null>(null);
+export default function CompendiumIndex({ storyId }: PageProps) {
+  const { entryId } = useParams<{ entryId?: string }>();
   const [params, setParams] = useSearchParams();
-  const kind = KINDS.find((k) => k === params.get("kind")) ?? null;
+  const navigate = useNavigate();
+  const kind = shownKind(params.get("kind"), entryId, loadKind("compendium", storyId), KIND_IDS);
+  const [rows, setRows] = useState<IndexRow[] | null>(null);
   const [q, setQ] = useState("");
+  // Bumped after an Add, so the kind's own list reads again with the new thing in it.
+  const [version, setVersion] = useState(0);
+  const { add, items, dialogs } = useCompendiumAdd(storyId, (to) => {
+    setVersion((v) => v + 1);
+    navigate(to);
+  });
 
   const load = () =>
     Promise.all([api.listCompendiumEntries(storyId, {}), api.listAssets(storyId), api.listDiagrams(storyId)])
@@ -39,119 +54,112 @@ export default function CompendiumIndex({ storyId }: { storyId: string }) {
       .catch(() => setRows([]));
   useEffect(() => {
     void load();
-  }, [storyId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [storyId, version]); // eslint-disable-line react-hooks/exhaustive-deps
   useReloadOnUndo(
     ["compendium_entry", "compendium_attachment", "story_asset", "diagram", "series_element_member"],
     () => void load(),
   );
 
-  const shown = useMemo(
-    () => (rows ?? []).filter((r) => (!kind || r.kind === kind) && matches(r, q)),
-    [rows, kind, q],
-  );
-  const count = (k: IndexKind) => (rows ?? []).filter((r) => r.kind === k).length;
-  const where = (r: IndexRow) =>
-    r.kind === "image"
-      ? sectionPath(storyId, "compendium", "images", r.id)
-      : r.kind === "diagram"
-        ? sectionPath(storyId, "compendium", "diagrams", r.id)
-        : sectionPath(storyId, "compendium", "research", r.id);
+  // The palette's "New compendium entry" (`?new=1`): the research dialog, once.
+  useEffect(() => {
+    if (params.get("new") !== "1") return;
+    add("note");
+    setParams(
+      (p) => {
+        p.delete("new");
+        return p;
+      },
+      { replace: true },
+    );
+  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // An entry named without its kind (an old link): open it under its kind once the rows say which.
+  const found = entryId && !kind ? rows?.find((r) => r.id === entryId) : undefined;
+  useEffect(() => {
+    if (found) navigate(rowPath(storyId, found), { replace: true });
+  }, [found, storyId, navigate]);
+
+  function choose(next: string | null) {
+    saveKind("compendium", storyId, next);
+    navigate(sectionPath(storyId, "compendium", next ?? "everything"));
+  }
+
+  const body =
+    kind === "research" ? (
+      <CompendiumPanel key={version} storyId={storyId} onAdd={() => add("note")} />
+    ) : kind === "images" || kind === "diagrams" ? (
+      <MediaPage key={`${kind}:${version}`} kind={kind} />
+    ) : null;
+
+  // An open entry is its own page, with its own way back.
+  if (entryId && body)
+    return (
+      <>
+        {body}
+        {dialogs}
+      </>
+    );
+
+  const meta = KINDS.find((k) => k.id === kind);
+  const first = kind ? FIRST[kind] : undefined;
+  const primary: PrimaryAction = first
+    ? {
+        label: first.label,
+        icon: Plus,
+        onClick: () => add(first.kind),
+        menu: items,
+        menuLabel: "Other things to add",
+      }
+    : { label: "Add", icon: Plus, menu: items };
+  const count = (id: string) => rows?.filter((r) => rowKind(r.kind) === id).length;
 
   return (
     <div className={styles.page}>
       <PageHeader
         title="Compendium"
-        summary={rows ? `${rows.length} things that inform the story, newest first` : "Gathering…"}
-        primary={
-          rows?.length === 0
-            ? undefined
-            : {
-                label: "Add research",
-                icon: Plus,
-                to: `${sectionPath(storyId, "compendium", "research")}?new=1`,
-              }
+        intro={meta?.purpose}
+        summary={
+          kind ? undefined : rows ? `${rows.length} things that inform the story, newest first` : "Gathering…"
         }
+        primary={primary}
         aside={
-          <label className={styles.search}>
-            <Search size={13} aria-hidden />
-            <input
-              type="search"
-              placeholder="Search the Compendium…"
-              aria-label="Search the Compendium"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </label>
+          !kind && (
+            <label className={styles.search}>
+              <Search size={13} aria-hidden />
+              <input
+                type="search"
+                placeholder="Search the Compendium…"
+                aria-label="Search the Compendium"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+            </label>
+          )
         }
         chips={
-          <div className={styles.chips} role="group" aria-label="Show only">
-            <button
-              type="button"
-              className={styles.chip}
-              aria-pressed={!kind}
-              onClick={() => setParams({}, { replace: true })}
-            >
-              Everything <span>{rows?.length ?? 0}</span>
-            </button>
-            {KINDS.filter((k) => count(k) > 0).map((k) => (
-              <button
-                key={k}
-                type="button"
-                className={styles.chip}
-                aria-pressed={kind === k}
-                onClick={() => setParams(kind === k ? {} : { kind: k }, { replace: true })}
-              >
-                {KIND_LABELS[k]} <span>{count(k)}</span>
-              </button>
-            ))}
-          </div>
+          <KindFilter
+            kinds={KINDS.map((k) => ({ ...k, count: count(k.id) }))}
+            value={kind}
+            onChange={choose}
+            allCount={rows?.length}
+            label="Show in the Compendium"
+          />
         }
       />
-      <div className={styles.scroll}>
-        <div className={styles.column}>
-          {rows && rows.length === 0 && (
-            <EmptyState
-              copy={EMPTY.compendium}
-              action={{
-                label: "Add research",
-                icon: Plus,
-                to: `${sectionPath(storyId, "compendium", "research")}?new=1`,
-              }}
-            />
-          )}
-          {rows && rows.length > 0 && shown.length === 0 && <p className={styles.empty}>Nothing matches.</p>}
-          <ul className={styles.list}>
-            {shown.map((r) => {
-              const Icon = ICONS[r.kind];
-              return (
-                <li key={`${r.kind}:${r.id}`}>
-                  <Link to={where(r)} className={styles.row}>
-                    {r.kind === "image" ? (
-                      <img className={styles.thumb} src={api.assetFileUrl(r.id)} alt="" loading="lazy" />
-                    ) : (
-                      <span className={styles.icon} aria-hidden>
-                        <Icon size={15} />
-                      </span>
-                    )}
-                    <span className={styles.body}>
-                      <span className={styles.title}>{r.title}</span>
-                      {r.preview && <span className={styles.preview}>{r.preview}</span>}
-                    </span>
-                    <span className={styles.meta}>
-                      <span>
-                        {KIND_LABELS[r.kind].replace(/s$/, "")}
-                        {elementForRow(series, storyId, r.id) && " · shared with the series"}
-                        {r.tags.length > 0 && ` · ${r.tags.slice(0, 3).join(", ")}`}
-                      </span>
-                      <span className={styles.when}>{ago(r.updated_at)}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+      {body ?? (
+        <div className={styles.scroll}>
+          <div className={styles.column}>
+            {rows && rows.length === 0 && (
+              <EmptyState
+                copy={EMPTY.compendium}
+                action={{ label: "Add research", icon: Plus, onClick: () => add("note") }}
+              />
+            )}
+            {rows && <CompendiumAll storyId={storyId} rows={rows} kinds={KINDS} query={q} />}
+          </div>
         </div>
-      </div>
+      )}
+      {dialogs}
     </div>
   );
 }

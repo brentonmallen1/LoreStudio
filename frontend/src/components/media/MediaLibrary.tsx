@@ -1,9 +1,9 @@
 import { streamAnswer } from "../../lib/ai/eventStream";
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { assistantResultsApi, type AssistantResult } from "../../api/assistantResults";
 import { useAIAvailable } from "../../lib/mode";
 import KeptAnswerBar from "../ai/kept/KeptAnswerBar";
-import { Upload, Trash2, Edit2, Check, X, ImageIcon, FileText, Orbit, Copy, ZoomIn } from "lucide-react";
+import { Trash2, Edit2, Check, X, ImageIcon, FileText, Orbit, Copy, ZoomIn } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/client";
 import { sectionPath } from "../../lib/routes";
@@ -267,7 +267,6 @@ export default function MediaLibrary({ storyId, assets, onAssetsChange }: Props)
   const [dragOver, setDragOver] = useState(false);
   const [filter, setFilter] = useState<"all" | "images" | "documents">("all");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const imageAssets = assets.filter((a) => a.mime_type.startsWith("image/"));
 
@@ -321,7 +320,7 @@ export default function MediaLibrary({ storyId, assets, onAssetsChange }: Props)
               className={`${styles.filterTab} ${filter === f ? styles.filterActive : ""}`}
               onClick={() => setFilter(f)}
             >
-              {f === "all" ? "All" : f === "images" ? "Images" : "Documents"}
+              {f === "all" ? "All files" : f === "images" ? "Images" : "Documents"}
               <span className={styles.filterCount}>
                 {f === "all"
                   ? assets.length
@@ -332,22 +331,7 @@ export default function MediaLibrary({ storyId, assets, onAssetsChange }: Props)
             </button>
           ))}
         </div>
-        <button
-          className={styles.uploadBtn}
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploading}
-        >
-          <Upload size={13} />
-          {uploading ? "Uploading…" : "Upload"}
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          accept="image/*,application/pdf,text/plain"
-          className={styles.fileInput}
-          onChange={(e) => e.target.files && handleFiles(e.target.files)}
-        />
+        {uploading && <span className={styles.uploading}>Uploading…</span>}
       </div>
 
       <div
@@ -362,7 +346,7 @@ export default function MediaLibrary({ storyId, assets, onAssetsChange }: Props)
         {filtered.length === 0 ? (
           <div className={styles.empty}>
             <ImageIcon size={32} />
-            <p>Drop images or documents here, or click Upload</p>
+            <p>Drop images or documents here, or choose Add image</p>
           </div>
         ) : (
           <div className={styles.grid}>

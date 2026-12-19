@@ -57,33 +57,11 @@
   background: var(--color-border);
 }
 
-.uploadBtn {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+/* A drop in progress: the files are on their way. */
+.uploading {
   margin-left: auto;
-  padding: 5px 12px;
-  background: var(--color-accent);
-  color: var(--color-bg);
-  border: none;
-  border-radius: 6px;
   font-size: var(--text-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-
-.uploadBtn:hover {
-  opacity: 0.85;
-}
-
-.uploadBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.fileInput {
-  display: none;
+  color: var(--color-text-muted);
 }
 
 .dropZone {

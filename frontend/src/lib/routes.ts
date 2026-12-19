@@ -91,6 +91,10 @@ export const STORY_REDIRECTS: Record<string, string> = {
   "/lorebook/history": "/lorebook/world?kind=history",
   "/lorebook/calendars": "/lorebook/world?kind=calendars",
   "/lorebook/travel": "/lorebook/world?kind=travel",
+  // The Compendium's Research, Images and Diagrams are kinds of Everything now, behind its filter.
+  "/compendium/research": "/compendium?kind=research",
+  "/compendium/images": "/compendium?kind=images",
+  "/compendium/diagrams": "/compendium?kind=diagrams",
 };
 
 /**

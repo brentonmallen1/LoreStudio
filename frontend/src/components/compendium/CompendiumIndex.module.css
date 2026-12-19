@@ -49,45 +49,53 @@
   font-size: var(--text-sm);
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  height: 1.867rem;
-  padding: 0 0.75rem;
-  border: none;
-  border-radius: 999px;
-  background: var(--color-surface-2);
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
-.chip span {
-  font-size: var(--text-xs);
-}
-
-.chip:hover {
-  background: var(--color-surface-3);
-  color: var(--color-text);
-}
-
-.chip[aria-pressed="true"] {
-  background: var(--color-text);
-  color: var(--color-bg);
-}
-
-.chip:focus-visible,
 .row:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* All: each kind under its own heading. */
+.group + .group {
+  margin-top: 1.6rem;
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0 0 0.35rem;
+  padding: 0 0.5rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.groupHead span {
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+/* The new-diagram dialog's choice of kind. */
+.diagramType {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.diagramType legend {
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.diagramType label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--color-text);
 }
 
 .list {

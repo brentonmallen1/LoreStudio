@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompendiumEntrySummary, DiagramSummary, StoryAsset } from "../../types";
-import { indexRows, matches } from "./index";
+import { indexRows, matches, rowKind, rowPath } from "./index";
 
 const entry = (id: string, type: string, updated: string, extra = {}) =>
   ({
@@ -61,5 +61,28 @@ describe("the Compendium index", () => {
     expect(matches(row, "sea")).toBe(true);
     expect(matches(row, "lamp")).toBe(false);
     expect(matches(row, "  ")).toBe(true);
+  });
+});
+
+describe("the kind a row is kept under", () => {
+  it("puts research notes, links and documents under Research, and images and diagrams under their own", () => {
+    expect(["note", "url", "document", "image", "diagram"].map((k) => rowKind(k as never))).toEqual([
+      "research",
+      "research",
+      "research",
+      "images",
+      "diagrams",
+    ]);
+  });
+});
+
+describe("where a row opens", () => {
+  it("opens under its kind in the Compendium, the row's id before the kind", () => {
+    const [row] = indexRows(
+      [],
+      [],
+      [{ id: "d1", title: "Web", description: "", updated_at: "x" } as DiagramSummary],
+    );
+    expect(rowPath("s1", row)).toBe("/stories/s1/compendium/d1?kind=diagrams");
   });
 });
