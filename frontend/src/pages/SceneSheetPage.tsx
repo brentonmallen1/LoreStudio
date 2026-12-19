@@ -21,6 +21,7 @@ import { findingsForNode } from "../lib/findings/group";
 import { useAIAvailable } from "../lib/mode";
 import { openScene } from "../lib/panel/openScene";
 import { sceneSequence } from "../lib/panel/sequence";
+import { SHEET_PAGES, sheetPageOf, type SheetPage } from "../lib/scene/sheetPages";
 import { useOpenFindings } from "../stores/findingsStore";
 import { useProposalsStore } from "../stores/proposalsStore";
 import { useStoryStore } from "../stores/storyStore";
@@ -29,30 +30,13 @@ import styles from "../components/scene/SceneSheet.module.css";
 import Term from "../components/common/Term";
 
 type Field = "synopsis" | "purpose" | "entry_state" | "exit_state" | "key_events";
-type Page = "plan" | "promises" | "notes" | "findings" | "images" | "facts" | "assistant";
-
-/** The page an address names: `#links` is on Promises; anything unknown is The plan. */
-function pageOf(hash: string, studio: boolean): Page {
-  const id = hash.replace(/^#/, "");
-  if (id === "links") return "promises";
-  const pages: Page[] = [
-    "plan",
-    "promises",
-    "notes",
-    "findings",
-    "images",
-    "facts",
-    ...(studio ? ["assistant" as const] : []),
-  ];
-  return (pages as string[]).includes(id) ? (id as Page) : "plan";
-}
 
 /**
  * `/write/:nodeId/sheet` (doc 24 D19, canvas 8d): every field of one scene. A third of the
  * page is the scene's index card, always in view (what happens, how it starts and ends, who, where, beat,
- * when, Write, the scenes either side); two thirds are its pages, as on a character's sheet:
- * The plan, Promises, Notes, Findings, Who, where and when, and in Studio mode the Assistant.
- * The page is in the address (`#promises`), so a line in the This scene tab opens on it.
+ * when, Write, the scenes either side); two thirds are its pages, as on a character's sheet
+ * (`lib/scene/sheetPages`): The plan, Promises, Notes, Findings, Images and Who, where, when,
+ * which in Studio mode also holds Who is here and Analyze for discoveries.
  */
 export default function SceneSheetPage() {
   const { storyId, nodeId } = useParams<{ storyId: string; nodeId: string }>();
@@ -66,7 +50,7 @@ export default function SceneSheetPage() {
   const [diagrams, setDiagrams] = useState<DiagramSummary[]>([]);
   const listed = nodeId ? findNode(structure, nodeId) : undefined;
   const node = activeNode?.id === nodeId && activeNode?.content !== undefined ? activeNode : null;
-  const page = pageOf(hash, studio);
+  const page = sheetPageOf(hash);
 
   // The sheet is about the open node: the strip, the crumbs and the panel follow it.
   useEffect(() => {
@@ -91,7 +75,7 @@ export default function SceneSheetPage() {
 
   const sequence = sceneSequence(structure, activeTemplate, node.id);
   const pov = characters.find((c) => c.id === (node.pov_character_id ?? activeStory.pov_character_id));
-  const go = (to: Page) => navigate({ hash: to === "plan" ? "" : to }, { replace: true });
+  const go = (to: SheetPage) => navigate({ hash: to === "plan" ? "" : to }, { replace: true });
 
   async function patch(fields: Parameters<typeof api.updateNode>[1]) {
     const saved = await api.updateNode(node!.id, fields);
@@ -100,15 +84,10 @@ export default function SceneSheetPage() {
   }
   const save = (field: Field) => (value: string) => patch({ [field]: value });
 
-  const tabs: { id: Page; label: string; count?: number }[] = [
-    { id: "plan", label: "The plan" },
-    { id: "promises", label: "Promises" },
-    { id: "notes", label: "Notes" },
-    { id: "findings", label: "Findings", count: findings.length || undefined },
-    { id: "images", label: "Images" },
-    { id: "facts", label: "Who, where, when" },
-    ...(studio ? [{ id: "assistant" as const, label: "Assistant" }] : []),
-  ];
+  const tabs = SHEET_PAGES.map((t) => ({
+    ...t,
+    count: t.id === "findings" ? findings.length || undefined : undefined,
+  }));
 
   return (
     <div className={styles.scroller}>
@@ -131,7 +110,7 @@ export default function SceneSheetPage() {
                 type="button"
                 role="tab"
                 aria-selected={page === t.id}
-                className={`${styles.tab} ${page === t.id ? styles.tabOn : ""} ${t.id === "assistant" ? styles.tabAi : ""}`}
+                className={`${styles.tab} ${page === t.id ? styles.tabOn : ""}`}
                 onClick={() => go(t.id)}
               >
                 {t.label}
@@ -229,24 +208,27 @@ export default function SceneSheetPage() {
               />
             )}
 
-            {page === "facts" && <SceneFacts node={node} story={activeStory} patch={patch} />}
-
-            {page === "assistant" && studio && (
-              <div className={styles.ai}>
-                <WhoIsHereField activeNode={node} storyId={activeStory.id} />
-                {activeStory.discovery_enabled && (
-                  <button
-                    type="button"
-                    className={styles.aiBtn}
-                    onClick={() => discoverIn(node.story_id, node.id).catch(() => {})}
-                    disabled={discovering}
-                    title="Analyze this scene for new characters, settings, and other story elements"
-                  >
-                    <Orbit size={12} aria-hidden />
-                    {discovering ? "Analyzing…" : "Analyze for discoveries"}
-                  </button>
+            {page === "facts" && (
+              <>
+                <SceneFacts node={node} story={activeStory} patch={patch} />
+                {studio && (
+                  <div className={styles.ai}>
+                    <WhoIsHereField activeNode={node} storyId={activeStory.id} />
+                    {activeStory.discovery_enabled && (
+                      <button
+                        type="button"
+                        className={styles.aiBtn}
+                        onClick={() => discoverIn(node.story_id, node.id).catch(() => {})}
+                        disabled={discovering}
+                        title="Analyze this scene for new characters, settings, and other story elements"
+                      >
+                        <Orbit size={12} aria-hidden />
+                        {discovering ? "Analyzing…" : "Analyze for discoveries"}
+                      </button>
+                    )}
+                  </div>
                 )}
-              </div>
+              </>
             )}
           </div>
         </div>

@@ -1,13 +1,4 @@
-import {
-  Book,
-  BookOpenText,
-  FileText,
-  Footprints,
-  ListTree,
-  MapIcon,
-  NotebookPen,
-  PenLine,
-} from "lucide-react";
+import { Book, BookOpenText, Footprints, ListTree, MapIcon, NotebookPen, PenLine } from "lucide-react";
 import type { UIMode } from "../mode";
 import type { StoryRoute } from "../routes";
 
@@ -46,7 +37,8 @@ export const WRITE_ROUTES: StoryRoute[] = [
     keywords: ["editor", "scene", "manuscript", "prose"],
   },
   // What happens, part by part (doc 29 D2): the outliner over the acts, chapters and scenes,
-  // as a List or as Cards (once the Storyboard, whose address now opens Cards).
+  // as a List, as Cards (once the Storyboard, whose address now opens Cards) or as Summaries
+  // (once a page of its own, whose address now opens that view).
   {
     id: "outline",
     path: "/outline",
@@ -70,6 +62,9 @@ export const WRITE_ROUTES: StoryRoute[] = [
       "ideas",
       "beat board",
       "beat boards",
+      "summaries",
+      "scene summaries",
+      "recap",
     ],
   },
   // Guided questions that fill the Outline (doc 29 D4): the ways in, in plain words. The beat
@@ -131,18 +126,6 @@ export const WRITE_ROUTES: StoryRoute[] = [
       "onboarding",
       "start here",
     ],
-  },
-  {
-    // Every scene's summary down one page, written or drafted by the Assistant (doc 24 D12).
-    id: "summaries",
-    path: "/summaries",
-    label: "Summaries",
-    purpose: "Each scene in a few lines, to see the story at a glance",
-    guide: "structure",
-    icon: FileText,
-    domain: "manuscript",
-    modes: BOTH,
-    keywords: ["scene summaries", "synopsis", "recap", "what happens", "view"],
   },
   {
     // The book read straight through, and exported from there (doc 24 D12).

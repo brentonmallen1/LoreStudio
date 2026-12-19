@@ -67,7 +67,18 @@ export const STORY_REDIRECTS: Record<string, string> = {
   "/storyboard": "/outline?view=cards",
   // Publish was the Manuscript page with a different header: one page now.
   "/publish": "/manuscript",
+  // Summaries was the Outline's tree with one line each: it is the Outline's third view now.
+  "/summaries": "/outline?view=summaries",
 };
+
+/**
+ * Where an old address lands: its new home under the story, with the rest of the old path (an
+ * entry id) carried over before any query the new home names.
+ */
+export function movedTo(storyId: string, to: string, rest?: string): string {
+  const [path, query] = to.split("?");
+  return `/stories/${storyId}${path}${rest ? `/${rest}` : ""}${query ? `?${query}` : ""}`;
+}
 
 export const DOMAIN_LABELS: Record<Domain, string> = {
   home: "",

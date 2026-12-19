@@ -32,6 +32,7 @@ import { useStoryStore } from "../stores/storyStore";
 import styles from "../components/outliner/Outline.module.css";
 
 const TimelineView = lazy(() => import("../components/story/TimelineView"));
+const SummaryOverviewView = lazy(() => import("../components/story/SummaryOverviewView"));
 const FillTrayPanel = lazy(() => import("../components/outliner/FillTrayPanel"));
 
 /** Below this width the tray folds above the Outline instead of standing beside it. */
@@ -40,7 +41,7 @@ const TRAY_BESIDE = 820;
 /**
  * Logo menu › Outline (doc 29 D2, D3): what happens, part by part. A real outliner over the
  * story's acts, chapters and scenes, as a List or as Cards (once the Storyboard), each as the
- * reader meets it or as it happens, with the Not placed yet tray of ideas beside it (once the
+ * reader meets it or as it happens, or as Summaries (once a page of its own), each part in a few lines, with the Not placed yet tray of ideas beside it (once the
  * beat boards), and a classic pattern shown over it when one is on (D5). Beside the prose it is the same lines, narrow, with the scene being written
  * marked and the tray under them.
  */
@@ -96,8 +97,14 @@ function OutlineFull({ storyId }: { storyId: string }) {
   }
 
   const blank = !started && isBlank(structure, shape);
+  // Summaries reads the parts in a few lines each: no order, pattern or tray of ideas beside it.
+  const summaries = !blank && view === "summaries";
   const body = blank ? (
     <OutlineEmpty storyId={storyId} style={styleOf(story)} onStarted={setStarted} />
+  ) : summaries ? (
+    <Suspense fallback={null}>
+      <SummaryOverviewView />
+    </Suspense>
   ) : view === "cards" ? (
     order === "time" ? (
       <OutlineTimeCards storyId={storyId} />
@@ -123,7 +130,7 @@ function OutlineFull({ storyId }: { storyId: string }) {
           summary={blank ? undefined : outlineSummary(structure, shape)}
           aside={
             <>
-              {!blank && <PatternPicker />}
+              {!blank && !summaries && <PatternPicker />}
               {ai && <AIFeatureInfoTrigger pageId="outline" size="sm" />}
             </>
           }
@@ -140,7 +147,7 @@ function OutlineFull({ storyId }: { storyId: string }) {
               : []
           }
           chips={
-            blank ? undefined : (
+            blank || summaries ? undefined : (
               <div className={styles.orders} role="group" aria-label="Order">
                 {OUTLINE_ORDERS.map((o) => (
                   <button
@@ -161,10 +168,10 @@ function OutlineFull({ storyId }: { storyId: string }) {
           <div className={view === "cards" && !blank ? styles.wide : styles.content}>
             <div className={styles.withTray} data-narrow={narrow || undefined}>
               <div className={styles.outlineSide}>
-                {!blank && <PatternStrip onReveal={revealScene} />}
+                {!blank && !summaries && <PatternStrip onReveal={revealScene} />}
                 {body}
               </div>
-              <Tray tray={tray} fold={narrow} />
+              {!summaries && <Tray tray={tray} fold={narrow} />}
             </div>
           </div>
         </div>

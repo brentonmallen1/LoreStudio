@@ -25,7 +25,14 @@ The **Outline** (logo menu › **Outline**) is what happens in your story, part 
 - A scene with no words yet is **planned**, and its mark is dashed.
 - A scene with words and no line of what happens shows its first sentence instead, marked **from the first line**, until you write a line of your own. A line too long for its row ends in **…**: point at it, or reach the row with the keyboard, to read it all, or unfold the scene.
 
-Two ways to look at it, top right: **List** and **Cards**, a column per chapter and a card per scene, to drag about as on a corkboard. Each comes in two orders: **As the reader meets it**, and **As it happens**, the order of the story's own time (place scenes on it from the List). Your choice is remembered on this computer.
+Three ways to look at it, top right: **List**; **Cards**, a column per chapter and a card per scene, to drag about as on a corkboard; and **Summaries**, every act, chapter and scene in a few lines, to read the story at a glance. List and Cards each come in two orders: **As the reader meets it**, and **As it happens**, the order of the story's own time (place scenes on it from the List). Your choice is remembered on this computer.
+
+In Writer mode, **Summaries** shows each part's line of what happens.
+
+<!-- studio -->
+
+In Studio mode, **Summaries** shows the Assistant's summary of what is on the page instead, with **Generate** on each and **Generate all missing** at the top.
+<!-- /studio -->
 
 Beside the prose, **Open beside the prose** under the page's ⋯ shows the same lines narrow, with the scene you are writing marked; click a line to go there. The strip on the writing page still widens with {{key:cycleStrip}}.
 
@@ -109,6 +116,11 @@ Open the scene's **Scene sheet**: choose **Scene sheet** in the side panel's **T
 - **Why it's here** (under **The plan**): what the scene does that nothing else does. It is the most useful field when you revise.
 - **Key events**: the moments that must land.
 - **Who**, **Where**, **Beat** and **When**: click them to change who is in the scene, where and when it happens, and which moment of a classic pattern it carries.
+
+<!-- studio -->
+
+In Studio mode the sheet's **Who, where, when** page also has **Who is here**, to say who is in the room and who is only talked about, and, with discovery switched on, **Analyze for discoveries**.
+<!-- /studio -->
 
 ## Scene status
 

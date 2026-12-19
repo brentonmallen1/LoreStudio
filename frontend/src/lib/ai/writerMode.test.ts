@@ -170,7 +170,6 @@ describe("the story routes this test walks", () => {
       "promises.threads",
       "promises.twists",
       "proposals",
-      "summaries",
       "write",
     ]);
   });

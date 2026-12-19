@@ -9,30 +9,17 @@
 .toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: 0.75rem 1.25rem;
   flex-shrink: 0;
   gap: 0.75rem;
   flex-wrap: wrap;
 }
 
-.toolbarLeft {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
 .toolbarRight {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-.heading {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-text);
-  margin: 0;
 }
 
 .toolbarBtn {

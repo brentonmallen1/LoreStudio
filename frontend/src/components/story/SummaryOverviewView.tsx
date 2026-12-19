@@ -23,6 +23,11 @@ function flattenNodes(nodes: StructureNode[]): StructureNode[] {
   return result;
 }
 
+/**
+ * The Outline's Summaries view (once a page of its own): every act, chapter and scene in a few
+ * lines. In Studio, the Assistant's summary of the prose, written one at a time or all the
+ * missing at once; in Writer mode, each one's line of what happens.
+ */
 export default function SummaryOverviewView() {
   const { storyId } = useParams<{ storyId: string }>();
   const { structure, setStructure } = useStoryStore();
@@ -225,9 +230,6 @@ export default function SummaryOverviewView() {
   return (
     <div className={styles.container}>
       <div className={styles.toolbar}>
-        <div className={styles.toolbarLeft}>
-          <h2 className={styles.heading}>Summary overview</h2>
-        </div>
         <div className={styles.toolbarRight}>
           <button className={styles.toolbarBtn} onClick={expandAll}>
             Expand all

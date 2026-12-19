@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import ModeGate from "../components/layout/ModeGate";
 import { findNode } from "../components/layout/structureTreeMeta";
 import { sceneToResume } from "../lib/resumeScene";
-import { STORY_REDIRECTS, STORY_ROUTES } from "../lib/routes";
+import { STORY_REDIRECTS, STORY_ROUTES, movedTo } from "../lib/routes";
 import { useStoryStore } from "../stores/storyStore";
 import SectionedPage from "./SectionedPage";
 import WriteNodePage from "./WriteNodePage";
@@ -23,13 +23,13 @@ const SceneSheetPage = lazy(() => import("./SceneSheetPage"));
 /** An address that moved: the same entry at its new home. */
 function Moved({ storyId, to }: { storyId: string; to: string }) {
   const { "*": rest } = useParams();
-  return <Navigate to={`/stories/${storyId}${to}${rest ? `/${rest}` : ""}`} replace />;
+  return <Navigate to={movedTo(storyId, to, rest)} replace />;
 }
 
 /**
  * `/write` with no node: the node already open or the one to resume. Storyboard, Summaries
- * and Manuscript were views of this address behind the strip's select; they are pages of
- * their own now (doc 24 D12), so Write only ever means the prose.
+ * and Manuscript were views of this address behind the strip's select; they moved out (doc 24
+ * D12; the first two are Outline views now), so Write only ever means the prose.
  */
 function WriteIndex({ storyId }: { storyId: string }) {
   const { activeNode, structure } = useStoryStore();

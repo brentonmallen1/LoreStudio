@@ -1,15 +1,16 @@
 /**
  * How the Outline is looked at (doc 29 D2): List or Cards, as the reader meets it or as it
- * happens. Window layout, so kept per device in localStorage (frontend CLAUDE.md), and it may
+ * happens, or Summaries, each part and scene in a few lines (once a page of its own). Window layout, so kept per device in localStorage (frontend CLAUDE.md), and it may
  * be blocked or empty: every read falls back to List, in reading order.
  */
 
-export type OutlineView = "list" | "cards";
+export type OutlineView = "list" | "cards" | "summaries";
 export type OutlineOrder = "reader" | "time";
 
 export const OUTLINE_VIEWS: { id: OutlineView; label: string }[] = [
   { id: "list", label: "List" },
   { id: "cards", label: "Cards" },
+  { id: "summaries", label: "Summaries" },
 ];
 
 export const OUTLINE_ORDERS: { id: OutlineOrder; label: string }[] = [
@@ -37,7 +38,7 @@ function write(key: string, value: string): void {
 }
 
 export function asView(value: string | null | undefined): OutlineView | null {
-  return value === "list" || value === "cards" ? value : null;
+  return OUTLINE_VIEWS.find((v) => v.id === value)?.id ?? null;
 }
 
 export function asOrder(value: string | null | undefined): OutlineOrder | null {
