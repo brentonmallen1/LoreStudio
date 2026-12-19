@@ -96,20 +96,21 @@ function SceneSection({
 /** How the publication tools speak of the work, by format (doc 25, P7 and P9). */
 const PITCH: Record<StoryFormat, { intro: string; query: string; comps: string; compsHint: string }> = {
   prose: {
-    intro: "AI tools to help prepare your manuscript for submission or self-publishing.",
-    query: "Draft a professional query letter",
+    intro:
+      "Feedback on the submission pages you write, for querying or self-publishing. You write them; the Assistant reads them.",
+    query: "Feedback on your query, and what agents expect",
     comps: "Comp Titles",
     compsHint: "Suggest comparable published books",
   },
   screenplay: {
-    intro: "AI tools to help prepare your script to send to managers, producers and contests.",
-    query: "Draft a query to a manager or producer",
+    intro: "Feedback on the pages you write to send your script to managers, producers and contests.",
+    query: "Feedback on your query to a manager or producer",
     comps: aiFeatureLabel("comp-titles", "screenplay"),
     compsHint: "Suggest films and series it sits beside",
   },
   stage_play: {
-    intro: "AI tools to help prepare your play to send to theatres, literary managers and contests.",
-    query: "Draft a query to a theatre or literary manager",
+    intro: "Feedback on the pages you write to send your play to theaters, literary managers and contests.",
+    query: "Feedback on your query to a theater or literary manager",
     comps: aiFeatureLabel("comp-titles", "stage_play"),
     compsHint: "Suggest plays it sits beside",
   },
@@ -267,12 +268,12 @@ export default function ManuscriptView({ storyId, onNavigateToScene }: Props) {
                   <Feather size={14} className={styles.pubPrepBtnIcon} />
                   <div>
                     <div className={styles.pubPrepBtnLabel}>
-                      {preview.script ? "Logline & Synopsis" : "Book Description"}
+                      {aiFeatureLabel("book-description", preview.script ? storyFormat : "prose")}
                     </div>
                     <div className={styles.pubPrepBtnDesc}>
                       {preview.script
-                        ? "Draft and refine the pages that sell it"
-                        : "Draft and refine back-cover copy"}
+                        ? "Feedback on the logline and synopsis you wrote"
+                        : "Feedback on the back-cover copy you wrote"}
                     </div>
                   </div>
                 </button>
@@ -285,7 +286,7 @@ export default function ManuscriptView({ storyId, onNavigateToScene }: Props) {
                 >
                   <Feather size={14} className={styles.pubPrepBtnIcon} />
                   <div>
-                    <div className={styles.pubPrepBtnLabel}>Query Letter</div>
+                    <div className={styles.pubPrepBtnLabel}>{aiFeatureLabel("query-letter")}</div>
                     <div className={styles.pubPrepBtnDesc}>{pitch.query}</div>
                   </div>
                 </button>

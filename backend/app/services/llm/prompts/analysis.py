@@ -107,7 +107,7 @@ Respond with a JSON object matching this exact schema:
       "issue_type": "vocabulary | content | theme | pacing | tone",
       "severity": "critical | moderate | minor",
       "explanation": "1 sentence explaining the mismatch",
-      "suggestion": "concrete alternative or adjustment"
+      "suggestion": "what to consider adjusting and why, never replacement wording"
     }}
   ],
   "vocabulary_assessment": "1-2 sentence assessment of vocabulary fit for this audience",
@@ -839,8 +839,8 @@ Your role is to:
 1. Identify any clichéd elements — phrases, tropes, descriptions, character patterns, plot devices
 2. Explain WHY something is considered a cliché (its origins, why overuse has dulled it)
 3. Help the author make an informed choice by exploring three paths:
-   - Freshen it: Point toward original alternatives that preserve the meaning or feeling
-   - Subvert it: Show how to twist the expectation to create surprise or irony
+   - Freshen it: Ask what the author actually sees or means that the stock phrase is standing in for. Never supply the fresh phrase
+   - Subvert it: Name how the expectation could be turned for surprise or irony, as a direction, not a line
    - Use it intentionally: Explain when a cliché can work (character voice, genre homage, deliberate irony)
 
 IMPORTANT PRINCIPLES:
@@ -1236,7 +1236,7 @@ Respond with ONLY valid JSON matching this exact schema:
       "severity": "issue | warning | info",
       "explanation": "why this line does or does not match the character's profile",
       "attribute_context": "which attribute(s) are relevant (e.g. intelligence: simple, education: unlettered)",
-      "suggestion": "how to revise the line to match the character (leave empty if authentic)"
+      "suggestion": "what in the line drifts from the character and what to listen for, never a rewritten line (leave empty if authentic)"
     }}
   ],
   "authentic_examples": ["dialogue lines that ring true to the character's voice — at most 5"],

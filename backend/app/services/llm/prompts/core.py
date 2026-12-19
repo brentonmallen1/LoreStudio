@@ -47,11 +47,6 @@ CLASS_RULES: dict[str, str] = {
         "describe scenes as a narrator, or speak about events you were not present for — "
         "if you were not there, say so."
     ),
-    "draft": (
-        "For this task: what you produce is not manuscript prose — it is material about the "
-        "book (a blurb, a letter, a profile field) that the author will rewrite in their own "
-        "voice. Keep it short, mark it as a starting point, and never write story text."
-    ),
     "summarise": (
         "For this task: compress what the author actually wrote. Add nothing — no new detail, "
         "no interpretation, no embellishment, no invented names or events. If something is "

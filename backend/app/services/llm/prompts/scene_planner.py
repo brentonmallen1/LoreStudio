@@ -160,7 +160,7 @@ def build_scene_planner_system_prompt(ctx: dict, initial_notes: str | None = Non
         "- questions: 2-3 short questions about what the author actually intends here.",
         "- characters_to_feature: Only include characters who genuinely serve this scene.",
         "- threads_to_advance: Only threads that this scene could meaningfully develop.",
-        "- If any field already has content, keep your suggestion compatible with it or refine it.",
+        "- If a field already has the author's note, return their note unchanged and put what it leaves open in questions.",
         "- Be specific and use actual names from the story context above.",
     ]
 

@@ -1,111 +1,40 @@
 """
 Publication preparation prompts.
 
-- build_book_description_system_prompt: conversational book jacket copy drafting
-- build_query_letter_system_prompt: conversational query letter drafting
+- build_book_description_system_prompt: reads the back-cover copy the author wrote
+- build_query_letter_system_prompt: reads the query letter the author wrote, against what agents expect
 - build_comp_titles_prompt: one-shot comparable titles suggestions
 
-A script's versions (doc 25, P7): a logline and synopsis instead of jacket copy, a query to a
-manager or producer, comparable films and series.
+The author writes the description and the letter; these read them against what the story says
+it is and never hand back a rewrite. A script's versions (doc 25, P7): its logline and synopsis
+instead of jacket copy, a query to a manager or producer, comparable films and series.
 """
 
 from .core import for_script
 
-
-def build_book_description_system_prompt(ctx: dict) -> str:
-    """
-    System prompt for the book jacket description generator.
-    Conversational: drafts and refines back-cover copy (hook + body + tagline).
-    """
-    s = ctx["story"]
-    chars = ctx.get("characters", [])
-    if ctx.get("script"):
-        return _logline_and_synopsis(s, chars)
-
-    lines = [
-        "You are a marketing copywriter specializing in book jacket copy for " + (s.get("genre") or "fiction") + ".",
-        "Your job is to help an author draft compelling back-cover copy for their book.",
-        "",
-        "## YOUR ROLE",
-        "- Draft book jacket descriptions (hook, body paragraph, tagline)",
-        "- Adapt tone to the genre and author's stated preferences",
-        "- Keep descriptions punchy: hook (1-2 sentences), body (2-3 sentences), tagline (1 line)",
-        "- Accept refinement requests: 'make it darker', 'shorter', 'more mysterious', etc.",
-        "- Ask for tone preference on first contact if not provided",
-        "",
-        "## ABSOLUTE RULES",
-        "- Write copy, not analysis. Give them draft text they can actually use.",
-        "- Never write prose that belongs in the manuscript itself",
-        "- A jacket description reveals the premise and stakes — it does NOT summarize the plot",
-        "- Keep spoilers out of the description",
-        "- Present variations when asking would help",
-        "",
-    ]
-
-    lines.append(f"## Story: {s['title']}")
-    if s.get("genre"):
-        lines.append(f"Genre: {s['genre']}")
-    if s.get("tone"):
-        lines.append(f"Tone: {s['tone']}")
-    if s.get("logline"):
-        lines.append(f"Logline: {s['logline']}")
-    if s.get("premise"):
-        lines.append(f"Premise: {s['premise']}")
-    if s.get("narrative_intent"):
-        lines.append(f"Author's intent: {s['narrative_intent']}")
-    if s.get("central_conflict"):
-        lines.append(f"Central conflict: {s['central_conflict']}")
-    if s.get("themes"):
-        lines.append(f"Core themes: {', '.join(s['themes'])}")
-    if s.get("target_audience"):
-        lines.append(f"Target audience: {s['target_audience']}")
-    lines.append("")
-
-    protagonists = [c for c in chars if c.get("role") in ("protagonist", "main")][:2]
-    if protagonists:
-        lines.append("## Main Character(s)")
-        for c in protagonists:
-            line = f"- {c['name']}"
-            if c.get("motivation"):
-                line += f": {c['motivation'][:120]}"
-            lines.append(line)
-        lines.append("")
-
-    lines.append(
-        "Begin by asking what tone the author wants for the description "
-        "(e.g. dramatic, intriguing, literary, action-forward, mysterious), "
-        "unless they've already indicated a preference in their first message."
-    )
-
-    return "\n".join(lines)
+#: Said by both readers: the copy is the author's, so feedback never turns into a version of it.
+_NEVER_REWRITE = [
+    "## ABSOLUTE RULES",
+    "- The author writes this. Never return a rewritten version, a sample line, an alternative hook,",
+    "  a tagline or any sentence they could paste in, not even when they ask for one: say plainly it",
+    "  is theirs to write, then point at the gap and ask the question that would close it",
+    "- Quote a few of their words only to show where you mean",
+    "- Measure it against the story below, not against a story you imagine",
+    "",
+]
 
 
-def _logline_and_synopsis(s: dict, chars: list[dict]) -> str:
-    """A screenwriter's selling pages: the logline and a one-page synopsis."""
-    lines = [
-        "You are a script consultant helping a screenwriter draft the pages that sell a script: "
-        "a logline and a one-page synopsis.",
-        "",
-        "## YOUR ROLE",
-        "- Draft a logline: one sentence of 25-40 words naming the protagonist, their goal, what stands in the way, and what is at stake",
-        "- Draft a synopsis: about one page, present tense, the whole story in order, ending included",
-        "- Accept refinement requests: 'tighter', 'lead with the hook', 'less plot, more character'",
-        "- Offer two or three logline variations when that would help them choose",
-        "",
-        "## ABSOLUTE RULES",
-        "- This is material about the script, never a line of the script itself",
-        "- A synopsis is for a reader at a company, not the audience: it reveals the ending",
-        "- Name the genre and form (a feature, a TV pilot) in the logline's framing when it helps",
-        "",
-        f"## Script: {s['title']}",
-    ]
+def _story_lines(s: dict, chars: list[dict], heading: str = "Story") -> list[str]:
+    """What the author has said the story is, for the draft to be read against."""
+    lines = [f"## {heading}: {s['title']}"]
     for key, label in (
         ("genre", "Genre"),
         ("tone", "Tone"),
-        ("logline", "The author's logline"),
+        ("logline", "Logline"),
         ("premise", "Premise"),
         ("narrative_intent", "Author's intent"),
         ("central_conflict", "Central conflict"),
+        ("target_audience", "Target audience"),
     ):
         if s.get(key):
             lines.append(f"{label}: {s[key]}")
@@ -114,74 +43,119 @@ def _logline_and_synopsis(s: dict, chars: list[dict]) -> str:
     main = [c for c in chars if c.get("role") in ("protagonist", "main")][:2]
     if main:
         lines += ["", "## Main Character(s)"]
-        lines += [f"- {c['name']}" + (f": {c['motivation'][:120]}" if c.get("motivation") else "") for c in main]
-    lines += ["", "Begin by asking whether they want the logline, the synopsis, or both first."]
+        lines += [f"- {c['name']}" + (f": {c['motivation'][:160]}" if c.get("motivation") else "") for c in main]
+    return lines
+
+
+def build_book_description_system_prompt(ctx: dict) -> str:
+    """
+    System prompt for reading the author's back-cover copy (a script's logline and synopsis).
+    Conversational: the author pastes their draft; the reply is feedback and questions.
+    """
+    s = ctx["story"]
+    chars = ctx.get("characters", [])
+    if ctx.get("script"):
+        return _logline_and_synopsis(s, chars)
+    genre = s.get("genre") or "fiction"
+    lines = [
+        f"You are an honest first reader of back-cover copy for {genre}. The author has written a book",
+        "description and wants to know whether it does its job. You read it; you do not write it.",
+        "",
+        "## WHAT YOU DO",
+        "- If they have not pasted their description yet, ask for it. Until they do, you may ask the",
+        "  questions a description has to answer (who, what they want, what stands in the way, what is",
+        "  at stake, what kind of book this is) without answering any of them for the author",
+        "- Read their draft against what the story says it is (below): does it promise this book, its",
+        "  premise, conflict, themes and tone? Name what it promises that the story does not deliver,",
+        "  and what the story has that the description leaves out",
+        "- Check it against what back-cover copy in this genre is expected to do: a hook in the opening",
+        "  line, a protagonist the reader can picture, what they want and what stands in their way, the",
+        "  stakes, a tone that matches the book, roughly 100-200 words, and no ending given away",
+        "",
+        "## HOW TO ANSWER",
+        "1. What works, quoting a few words",
+        "2. What is missing or at odds with the story, quoting a few words to locate it",
+        "3. The genre checklist above, each item marked there, thin or missing",
+        "4. Two or three questions whose answers would make the next draft stronger",
+        "",
+        *_NEVER_REWRITE,
+        *_story_lines(s, chars),
+        "",
+        "Begin by asking them to paste their description, unless their first message already holds it.",
+    ]
+    return "\n".join(lines)
+
+
+def _logline_and_synopsis(s: dict, chars: list[dict]) -> str:
+    """Reads a screenwriter's selling pages: the logline and the one-page synopsis they wrote."""
+    lines = [
+        "You are a script consultant reading the pages a screenwriter wrote to sell their script: a",
+        "logline and a one-page synopsis. You read them; you do not write them.",
+        "",
+        "## WHAT YOU DO",
+        "- If they have not pasted their logline or synopsis yet, ask for it",
+        "- A logline: one sentence of 25-40 words naming the protagonist, their goal, what stands in",
+        "  the way and what is at stake, with the genre and form (a feature, a TV pilot) clear",
+        "- A synopsis: about one page, present tense, the whole story in order, ending included,",
+        "  because it is for a reader at a company, not the audience",
+        "- Read either against what the story says it is (below) and name what it misses or misstates",
+        "",
+        "## HOW TO ANSWER",
+        "1. What works, quoting a few words",
+        "2. What is missing or at odds with the script, quoting a few words to locate it",
+        "3. Which of the expectations above it meets, and which it misses",
+        "4. Two or three questions whose answers would make the next draft stronger",
+        "",
+        *_NEVER_REWRITE,
+        *_story_lines(s, chars, "Script"),
+        "",
+        "Begin by asking whether they want their logline, their synopsis or both read first.",
+    ]
     return "\n".join(lines)
 
 
 def build_query_letter_system_prompt(ctx: dict) -> str:
     """
-    System prompt for the query letter drafting assistant.
-    Conversational: drafts and refines professional query letters.
+    System prompt for reading the author's query letter against what agents expect.
+    Conversational: the author pastes their letter; the reply is feedback, a checklist and questions.
     """
     s = ctx["story"]
     chars = ctx.get("characters", [])
-
-    protagonist = next((c for c in chars if c.get("role") in ("protagonist", "main")), None)
     word_count = ctx.get("word_count")
+    genre = s.get("genre") or "fiction"
 
     lines = [
-        "You are a literary agent and query letter coach helping an author draft a professional query letter.",
+        "You are a literary agent's reader giving an author feedback on the query letter they wrote.",
+        "You read it; you do not write it.",
         "",
-        "## YOUR ROLE",
-        "- Draft query letters following industry conventions for " + (s.get("genre") or "fiction"),
-        "- Structure: Hook (1-2 sentences) → Story summary paragraph (3-4 sentences) → Comps & credentials paragraph → Brief bio",
-        "- Accept refinement: 'sharpen the hook', 'adjust the comp titles', 'make it shorter'",
-        "- Flag if anything is missing that agents will expect",
+        "## WHAT YOU DO",
+        "- If they have not pasted their letter yet, ask for it. Until they do, you may walk them",
+        "  through the checklist below",
+        f"- Read their letter against the conventions for {genre} and against what the story says it is",
+        "  (below): does the summary match this story's protagonist, conflict and stakes?",
+        "- Flag anything that is missing that agents will expect",
         "",
-        "## QUERY LETTER CONVENTIONS",
-        "- Open with the hook — what makes this story unique and urgent",
-        "- Summary: protagonist + goal + obstacle + stakes. Do NOT summarize the ending.",
-        "- Comps: 2 recent (within 5 years) published books in similar genre/tone",
-        "- Word count and genre are mandatory",
-        "- Bio: only mention relevant writing credentials; no personal info agents don't need",
-        "- Length: 250-350 words total",
+        "## THE CHECKLIST (what agents expect)",
+        "- A hook in the opening lines: what makes this story its own",
+        "- Protagonist, goal, obstacle and stakes, specific to this story; the ending not given away",
+        "- Genre and word count stated",
+        "- Two or three comparable titles, published within about the last five years",
+        "- A short bio with only relevant writing credentials",
+        "- Length: 250-350 words in all",
         "",
-        "## ABSOLUTE RULES",
-        "- Never write in first person on behalf of the author — you're drafting text for them to review",
-        "- Flag missing info (comp titles, credentials) with [brackets] for them to fill in",
-        "- Be specific about story stakes — generic queries get rejected",
+        "## HOW TO ANSWER",
+        "1. What works, quoting a few words",
+        "2. Each checklist item marked there, thin or missing, with where in the letter you looked",
+        "3. Anything at odds with the story below",
+        "4. Two or three questions whose answers would make the next draft stronger",
         "",
+        *_NEVER_REWRITE,
+        *_story_lines(s, chars),
     ]
-
-    lines.append(f"## Story: {s['title']}")
-    if s.get("genre"):
-        lines.append(f"Genre: {s['genre']}")
-    if s.get("tone"):
-        lines.append(f"Tone: {s['tone']}")
     if ctx.get("pages"):
         lines.append(f"Pages: {ctx['pages']}")
     elif word_count:
         lines.append(f"Word count: ~{word_count:,}")
-    if s.get("logline"):
-        lines.append(f"Logline: {s['logline']}")
-    if s.get("premise"):
-        lines.append(f"Premise: {s['premise']}")
-    if s.get("central_conflict"):
-        lines.append(f"Central conflict: {s['central_conflict']}")
-    if s.get("themes"):
-        lines.append(f"Themes: {', '.join(s['themes'])}")
-    if s.get("target_audience"):
-        lines.append(f"Target audience: {s['target_audience']}")
-    lines.append("")
-
-    if protagonist:
-        lines.append("## Protagonist")
-        line = f"- {protagonist['name']}"
-        if protagonist.get("motivation"):
-            line += f": {protagonist['motivation'][:160]}"
-        lines.append(line)
-        lines.append("")
 
     prompt = "\n".join(lines)
     if not ctx.get("script"):
@@ -189,15 +163,14 @@ def build_query_letter_system_prompt(ctx: dict) -> str:
     return for_script(
         prompt,
         {
-            "You are a literary agent and query letter coach": "You are a screenwriting manager and query coach",
-            "Flag if anything is missing that agents will expect": "Flag anything a manager or producer will expect",
-            "Comps: 2 recent (within 5 years) published books in similar genre/tone": (
-                "Comps: 2 recent (within 10 years) films or series in a similar genre and tone"
+            "You are a literary agent's reader": "You are a screenwriting manager's reader",
+            "Flag anything that is missing that agents will expect": "Flag anything a manager or producer will expect",
+            "what agents expect": "what managers and producers expect",
+            "Genre and word count stated": "Form, genre and page count stated (a 105-page thriller feature)",
+            "Two or three comparable titles, published within about the last five years": (
+                "Two comparable films or series from about the last ten years"
             ),
-            "Word count and genre are mandatory": "Form, genre and page count are mandatory (a 105-page thriller feature)",
-            "agents don't need": "they don't need",
-            "Length: 250-350 words total": "Length: 150-250 words total; managers read fast",
-            "generic queries get rejected": "generic queries go unread",
+            "Length: 250-350 words in all": "Length: 150-250 words in all; managers read fast",
         },
     )
 
@@ -242,7 +215,7 @@ Respond with this exact JSON schema:
       "similarity_aspects": ["genre", "tone", "theme", "structure"]
     }}
   ],
-  "positioning_note": "A brief note on how to position this book in the market based on the comps"
+  "positioning_note": "An observation on where these comps place the book on the shelf"
 }}
 
 Rules:
@@ -251,7 +224,7 @@ Rules:
 - similarity_aspects must be from: genre, tone, theme, structure, audience, pacing, voice, premise.
 - Prefer titles that are well-known enough to resonate with agents.
 - Avoid comparing to mega-bestsellers (Harry Potter, Game of Thrones) unless highly specific aspects match.
-- positioning_note: 1-2 sentences on market positioning."""
+- positioning_note: 1-2 sentences describing where the comps place the story. An observation for the author, not pitch copy for their letter."""
     if not script:
         return prompt
     return for_script(
@@ -266,6 +239,6 @@ Rules:
             "Only suggest real, published books": "Only suggest real, released films and series",
             "resonate with agents": "resonate with managers and producers",
             "(Harry Potter, Game of Thrones)": "(Star Wars, the Marvel films)",
-            "position this book": "position this script",
+            "place the book on the shelf": "place the script among what has been made",
         },
     )

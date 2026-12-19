@@ -24,8 +24,11 @@ from typing import Literal
 FeatureGroup = Literal["talk", "cast", "analyse", "explore", "prepare", "system"]
 
 # The co-author contract (doc 06 §5). The class decides what the model is allowed to
-# hand back, and Stage 3's prompt audit holds each builder to it.
-FeatureClass = Literal["reflect", "analyse", "option", "persona", "draft", "summarise"]
+# hand back, and Stage 3's prompt audit holds each builder to it. There is no class that
+# writes for the author: LoreStudio is a writer support platform, not a content generator, so
+# a feature that would hand back text for the book or a submission (a blurb, a query, names)
+# reads the author's own draft instead (`tests/services/test_ai_features.py` holds the line).
+FeatureClass = Literal["reflect", "analyse", "option", "persona", "summarise"]
 
 GROUP_LABELS: dict[str, str] = {
     "talk": "Talk",
@@ -41,7 +44,6 @@ CLASS_LABELS: dict[str, str] = {
     "analyse": "Analyzes",
     "option": "Offers options",
     "persona": "Speaks in character",
-    "draft": "Drafts (not manuscript)",
     "summarise": "Summarizes",
 }
 
@@ -50,7 +52,6 @@ CLASS_DESCRIPTIONS: dict[str, str] = {
     "analyse": "Returns structured findings about text you wrote.",
     "option": "Offers short labelled alternatives for you to rewrite in your own words.",
     "persona": "A character answers as themselves, within what they know.",
-    "draft": "Drafts non-manuscript material (blurbs, queries, Lorebook fields) for you to edit.",
     "summarise": "Compresses your own text with nothing added.",
 }
 
@@ -91,7 +92,7 @@ class AIFeature:
         Thinking costs time before the first word, so it goes where the answer is a judgement:
         the conversations that reflect on the story, the options that reason about what could
         happen, and the analyses that read the whole book. Not where the answer is a voice
-        (a character speaking), a summary, a draft, a short suggestion or an extraction.
+        (a character speaking), a summary, a short suggestion or an extraction.
         """
         if self.thinks is not None:
             return self.thinks
@@ -597,8 +598,8 @@ AI_FEATURES: tuple[AIFeature, ...] = (
         id="character-attributes",
         label="Attribute Suggestions",
         group="prepare",
-        classification="draft",
-        description="Short suggestions for one Lorebook field, for you to pick from or edit.",
+        classification="option",
+        description="Three one-line options for one Lorebook field, for you to pick from and write up yourself.",
         context=("Character name, role and personality", "Existing traits", "Story context"),
         budget=BUDGET_SMALL,
     ),
@@ -606,7 +607,7 @@ AI_FEATURES: tuple[AIFeature, ...] = (
         id="character-from-image",
         label="Character from Image",
         group="prepare",
-        classification="draft",
+        classification="analyse",
         description="What is visible in a reference image, plus attributes marked as suggestions.",
         context=("The image", "Existing character fields"),
         budget=BUDGET_SMALL,
@@ -637,22 +638,27 @@ AI_FEATURES: tuple[AIFeature, ...] = (
     ),
     AIFeature(
         id="book-description",
-        label="Book Description",
+        label="Read My Book Description",
         group="prepare",
-        classification="draft",
-        description="Back-cover copy to rewrite in your own voice.",
-        context=("Story identity", "Main characters", "Central conflict", "Themes"),
-        script_label="Logline & Synopsis",
-        script_description="A logline and a one-page synopsis to rewrite in your own voice.",
+        classification="reflect",
+        description=(
+            "Reads the back-cover copy you wrote against what your story is and what the genre expects, "
+            "and asks what it is missing. Never rewrites it."
+        ),
+        context=("The description you paste in", "Story identity", "Main characters", "Central conflict", "Themes"),
+        script_label="Read My Logline & Synopsis",
+        script_description="Reads the logline and synopsis you wrote against your script. Never rewrites them.",
     ),
     AIFeature(
         id="query-letter",
-        label="Query Letter",
+        label="Read My Query Letter",
         group="prepare",
-        classification="draft",
-        description="A query draft to rewrite — agents can tell when a letter was not written by the author.",
-        context=("Story identity and word count", "Main characters and conflict", "Comp titles"),
-        script_description="A query to a manager or producer, to rewrite in your own voice.",
+        classification="reflect",
+        description=(
+            "Feedback on the query letter you wrote, with a checklist of what agents expect. Never rewrites it."
+        ),
+        context=("The letter you paste in", "Story identity and word count", "Main characters and conflict"),
+        script_description="Feedback on your query to a manager or producer, with what they expect. Never rewrites it.",
     ),
     AIFeature(
         id="comp-titles",

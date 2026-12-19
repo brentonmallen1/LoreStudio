@@ -5,7 +5,7 @@
 
 export type AIFeatureGroup = "talk" | "cast" | "analyse" | "explore" | "prepare" | "system";
 
-export type AIFeatureClass = "reflect" | "analyse" | "option" | "persona" | "draft" | "summarise";
+export type AIFeatureClass = "reflect" | "analyse" | "option" | "persona" | "summarise";
 
 export interface AIFeatureRow {
   id: string;
@@ -42,7 +42,6 @@ export const AI_FEATURE_CLASS_LABELS: Record<AIFeatureClass, string> = {
   "analyse": "Analyzes",
   "option": "Offers options",
   "persona": "Speaks in character",
-  "draft": "Drafts (not manuscript)",
   "summarise": "Summarizes",
 };
 
@@ -51,7 +50,6 @@ export const AI_FEATURE_CLASS_DESCRIPTIONS: Record<AIFeatureClass, string> = {
   "analyse": "Returns structured findings about text you wrote.",
   "option": "Offers short labelled alternatives for you to rewrite in your own words.",
   "persona": "A character answers as themselves, within what they know.",
-  "draft": "Drafts non-manuscript material (blurbs, queries, Lorebook fields) for you to edit.",
   "summarise": "Compresses your own text with nothing added.",
 };
 
@@ -646,8 +644,8 @@ export const AI_FEATURES: AIFeatureRow[] = [
     id: "character-attributes",
     label: "Attribute Suggestions",
     group: "prepare",
-    classification: "draft",
-    description: "Short suggestions for one Lorebook field, for you to pick from or edit.",
+    classification: "option",
+    description: "Three one-line options for one Lorebook field, for you to pick from and write up yourself.",
     context: ["Character name, role and personality", "Existing traits", "Story context"],
     budget: 8192,
     thinks: false,
@@ -657,7 +655,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     id: "character-from-image",
     label: "Character from Image",
     group: "prepare",
-    classification: "draft",
+    classification: "analyse",
     description: "What is visible in a reference image, plus attributes marked as suggestions.",
     context: ["The image", "Existing character fields"],
     budget: 8192,
@@ -688,28 +686,28 @@ export const AI_FEATURES: AIFeatureRow[] = [
   },
   {
     id: "book-description",
-    label: "Book Description",
+    label: "Read My Book Description",
     group: "prepare",
-    classification: "draft",
-    description: "Back-cover copy to rewrite in your own voice.",
-    context: ["Story identity", "Main characters", "Central conflict", "Themes"],
+    classification: "reflect",
+    description: "Reads the back-cover copy you wrote against what your story is and what the genre expects, and asks what it is missing. Never rewrites it.",
+    context: ["The description you paste in", "Story identity", "Main characters", "Central conflict", "Themes"],
     budget: 16384,
-    thinks: false,
+    thinks: true,
     formats: ["prose", "screenplay", "stage_play"],
-    scriptLabel: "Logline & Synopsis",
-    scriptDescription: "A logline and a one-page synopsis to rewrite in your own voice.",
+    scriptLabel: "Read My Logline & Synopsis",
+    scriptDescription: "Reads the logline and synopsis you wrote against your script. Never rewrites them.",
   },
   {
     id: "query-letter",
-    label: "Query Letter",
+    label: "Read My Query Letter",
     group: "prepare",
-    classification: "draft",
-    description: "A query draft to rewrite — agents can tell when a letter was not written by the author.",
-    context: ["Story identity and word count", "Main characters and conflict", "Comp titles"],
+    classification: "reflect",
+    description: "Feedback on the query letter you wrote, with a checklist of what agents expect. Never rewrites it.",
+    context: ["The letter you paste in", "Story identity and word count", "Main characters and conflict"],
     budget: 16384,
-    thinks: false,
+    thinks: true,
     formats: ["prose", "screenplay", "stage_play"],
-    scriptDescription: "A query to a manager or producer, to rewrite in your own voice.",
+    scriptDescription: "Feedback on your query to a manager or producer, with what they expect. Never rewrites it.",
   },
   {
     id: "comp-titles",

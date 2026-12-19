@@ -1,5 +1,5 @@
 /**
- * Prepare — non-manuscript drafts the author rewrites.
+ * Prepare — feedback on the submission material the author writes, and Lorebook options.
  * Registered on import; see ./index.ts.
  */
 import { Feather, Wand2 } from "lucide-react";
@@ -7,13 +7,13 @@ import { registerSessionType } from "../sessionTypes";
 import { api } from "../../../api/client";
 import { useStoryStore } from "../../../stores/storyStore";
 
-// ── Book Description Generator ────────────────────────────────────────────────
+// ── Read My Book Description ──────────────────────────────────────────────────
 
 registerSessionType({
   id: "book-description",
-  label: "Book Description",
+  label: "Read My Book Description",
   contextTitle: (_ctx, names) =>
-    names.storyTitle ? `Book Description: ${names.storyTitle}` : "Book Description",
+    names.storyTitle ? `Book Description: ${names.storyTitle}` : "Read My Book Description",
   contextItemLabel: (_, names) => names.storyTitle ?? "Story",
   icon: Feather,
   accentVar: "--color-ai",
@@ -50,12 +50,13 @@ registerSessionType({
   allowContextSwitch: false,
 });
 
-// ── Query Letter Drafting ─────────────────────────────────────────────────────
+// ── Read My Query Letter ──────────────────────────────────────────────────────
 
 registerSessionType({
   id: "query-letter",
-  label: "Query Letter",
-  contextTitle: (_ctx, names) => (names.storyTitle ? `Query Letter: ${names.storyTitle}` : "Query Letter"),
+  label: "Read My Query Letter",
+  contextTitle: (_ctx, names) =>
+    names.storyTitle ? `Query Letter: ${names.storyTitle}` : "Read My Query Letter",
   contextItemLabel: (_, names) => names.storyTitle ?? "Story",
   icon: Feather,
   accentVar: "--color-ai",

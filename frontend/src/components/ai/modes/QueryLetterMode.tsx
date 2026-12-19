@@ -7,13 +7,8 @@ import MessageList from "../shared/MessageList";
 import MentionComposer from "../shared/MentionComposer";
 import styles from "./AssistantMode.module.css";
 
-const STARTERS = [
-  "Draft a full query letter",
-  "Help me write a stronger hook",
-  "Draft just the story summary paragraph",
-  "Suggest comparable titles I could use",
-  "What's missing from my query letter?",
-];
+/** The author writes the letter; these ask about it rather than for one. */
+const STARTERS = ["What do agents expect in a query letter?", "What should a query leave out?"];
 
 interface Props {
   session: AISession;
@@ -33,15 +28,15 @@ export default function QueryLetterMode({ session }: Props) {
   }
 
   return (
-    <AIModeWrapper session={session} state={state} icon={Feather} title="Query Letter">
+    <AIModeWrapper session={session} state={state} icon={Feather} title="Read My Query Letter">
       {session.messages.length === 0 && !session.isStreaming ? (
         <div className={styles.empty}>
           <Feather size={22} className={styles.emptyIcon} />
-          <p className={styles.emptyTitle}>Query Letter</p>
+          <p className={styles.emptyTitle}>Your query letter</p>
           <p className={styles.emptyHint}>
             {storyId
-              ? "Draft and refine a professional query letter following genre conventions: hook, summary, comps, and bio placeholder."
-              : "Add a story to context to draft a query letter."}
+              ? "Paste the query letter you wrote. It is checked against what agents expect (hook, protagonist and stakes, genre and word count, comparable titles, bio, length) and against your story. It is never rewritten for you."
+              : "Add a story to context to have your query letter read."}
           </p>
           {storyId && (
             <div className={styles.starters}>
@@ -64,7 +59,7 @@ export default function QueryLetterMode({ session }: Props) {
           streamingText={session.streamingText}
           streamingThinking={session.streamingThinking}
           isStreaming={session.isStreaming}
-          emptyText="Ask for a full letter, or start with the hook."
+          emptyText="Paste your letter to have it read."
         />
       )}
 
@@ -75,7 +70,11 @@ export default function QueryLetterMode({ session }: Props) {
         onSend={() => handleSend()}
         onCancel={() => cancelStreaming(session.id)}
         disabled={session.isStreaming || !storyId}
-        placeholder={session.messages.length > 0 ? "Refine the letter…" : "Draft a query letter…"}
+        placeholder={
+          session.messages.length > 0
+            ? "Paste your next draft, or ask about a point…"
+            : "Paste your query letter…"
+        }
       />
     </AIModeWrapper>
   );

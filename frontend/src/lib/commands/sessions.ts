@@ -26,8 +26,8 @@ const WORDS: Record<string, string[]> = {
   "show-dont-tell": ["show", "tell", "prose"],
   "audience-adherence": ["audience", "reader", "genre", "tone"],
   "discovery-questions": ["questions", "discover", "prompts", "unknowns"],
-  "book-description": ["blurb", "back cover", "description", "marketing"],
-  "query-letter": ["agent", "pitch", "submission"],
+  "book-description": ["blurb", "back cover", "description", "marketing", "feedback"],
+  "query-letter": ["agent", "pitch", "submission", "feedback"],
   "attribute-generator": ["attributes", "suggest", "fields", "character"],
 };
 
