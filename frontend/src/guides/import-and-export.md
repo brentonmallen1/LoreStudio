@@ -49,6 +49,14 @@ LoreStudio reads Scrivener 3 projects. A browser can't upload a folder, so zip t
 
 When the story is made, its report opens: Chronicle › **Imports** says what came over, what is still waiting, and what had no place, and keeps the original file to download.
 
+## Read it through, and edit in place
+
+The **Manuscript** page shows the whole story as one document, the way a reader will see it. You can fix what you find without leaving it: click into a scene's text, or choose **Edit here** under it, and that scene opens for writing where it stands, with a faint edge round it. Everything you can type in the editor works the same: `@` names, `[[` places, `<` speakers, `/` commands. It saves as you go, just as the editor does, and {{key:undo}} takes back your typing.
+
+One scene is open at a time. Clicking into another saves the first and opens that one; **Escape**, **Done** or a click elsewhere on the page puts it back to reading, and the word count and reading time at the top follow what you saved. A scene's title still opens it in the editor, with its notes and tools.
+
+A screenplay or stage play reads here as its printed pages, which can't be edited in place: choose **Open in the editor** above them.
+
 ## Export your manuscript
 
 Open the **Manuscript** page and choose **Export**, or choose **Export manuscript…** in the command palette ({{key:palette}}). Pick a format and your options, then choose **Download**.

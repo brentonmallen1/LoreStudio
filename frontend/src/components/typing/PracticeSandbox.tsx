@@ -70,7 +70,7 @@ export default function PracticeSandbox() {
     openDialoguePicker: mention.openDialoguePicker,
     addNote: () => {},
     insertImage: () => {},
-    practice: true,
+    textOnly: true,
   });
 
   return (
