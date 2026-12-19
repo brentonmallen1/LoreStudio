@@ -5,7 +5,10 @@ import WorldSection from "./WorldSection";
 
 vi.mock("../../../api/client", () => {
   const lists: Record<string, unknown[]> = {
-    listWorldSystems: [{ id: "sys1", name: "The Light", system_type: "Duty", hierarchy_tiers: [] }],
+    listWorldSystems: [
+      { id: "sys1", name: "The Light", system_type: "Duty", hierarchy_tiers: [] },
+      { id: "sys2", name: "The Fog Bell", system_type: "Duty", hierarchy_tiers: [] },
+    ],
     listCultures: [{ id: "cul1", name: "The Islanders", government_type: "" }],
     listEras: [],
     listHistoricalEvents: [],
@@ -90,5 +93,16 @@ describe("Lorebook › World", () => {
     await waitFor(() =>
       expect(screen.getByTestId("where").textContent).toBe("/stories/s1/lorebook/world/cul1?kind=cultures"),
     );
+  });
+
+  it("keeps the open entry when the kind already shown is chosen again", async () => {
+    // Given the second system open
+    renderAt("/stories/s1/lorebook/world/sys2?kind=systems");
+    await screen.findAllByText("The Fog Bell");
+    // When Systems is chosen again
+    fireEvent.click(screen.getByRole("button", { name: /Systems/ }));
+    // Then the same system stays open, not the first one
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.getByTestId("where").textContent).toBe("/stories/s1/lorebook/world/sys2?kind=systems");
   });
 });

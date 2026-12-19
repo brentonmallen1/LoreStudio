@@ -40,6 +40,7 @@ export default function WorldSection({ storyId }: PageProps) {
   const Body = kind ? BODIES[kind] : null;
 
   function choose(next: string | null) {
+    if (next === kind) return;
     saveKind("world", storyId, next);
     navigate(sectionPath(storyId, "lorebook", next ?? "world"));
   }

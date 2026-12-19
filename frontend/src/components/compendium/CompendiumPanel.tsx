@@ -17,6 +17,8 @@ interface Props {
   storyId: string;
   /** Add research: the Compendium's Add, which this list's empty state offers too. */
   onAdd: () => void;
+  /** Hears of every edit and delete made here, so the Compendium's All and counts read again. */
+  onChanged: () => void;
 }
 
 type FilterType = "all" | "note" | "url" | "document";
@@ -33,7 +35,7 @@ const FILTER_TABS: { id: FilterType; label: string; icon: React.ElementType }[] 
  * documents, with their own narrower filter and search, and an entry's page when one is open.
  * The Compendium's header, filter and Add sit above it.
  */
-export default function CompendiumPanel({ storyId, onAdd }: Props) {
+export default function CompendiumPanel({ storyId, onAdd, onChanged }: Props) {
   const [entries, setEntries] = useState<CompendiumEntrySummary[]>([]);
   const [filter, setFilter] = useState<FilterType>("all");
   const [search, setSearch] = useState("");
@@ -85,6 +87,7 @@ export default function CompendiumPanel({ storyId, onAdd }: Props) {
     await api.deleteCompendiumEntry(id);
     said();
     setEntries((prev) => prev.filter((en) => en.id !== id));
+    onChanged();
     if (selectedEntry?.id === id) open(null);
   }
 
@@ -107,6 +110,7 @@ export default function CompendiumPanel({ storyId, onAdd }: Props) {
       ),
     );
     setEditingEntry(null);
+    onChanged();
     if (selectedEntry?.id === updated.id) setSelectedEntry(updated);
   }
 
@@ -121,6 +125,7 @@ export default function CompendiumPanel({ storyId, onAdd }: Props) {
           await api.deleteCompendiumEntry(selectedEntry.id);
           said();
           setEntries((prev) => prev.filter((e) => e.id !== selectedEntry.id));
+          onChanged();
           open(null);
         }}
         onUpdated={(updated) => {
@@ -132,6 +137,7 @@ export default function CompendiumPanel({ storyId, onAdd }: Props) {
                 : e,
             ),
           );
+          onChanged();
         }}
         storyId={storyId}
       />
