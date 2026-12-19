@@ -41,8 +41,10 @@ from .trope import Trope, TropeLink
 from .twist import Twist, TwistClue
 from .user import User
 from .world_system import WorldSystem
+from .writing_day import WritingDay
 
 __all__ = [
+    "WritingDay",
     "AssistantResult",
     "User",
     "Story",

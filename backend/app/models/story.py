@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, String, Text, text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..database import Base
@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from .twist import Twist
     from .user import User
     from .world_system import WorldSystem
+    from .writing_day import WritingDay
 
 
 class Story(Base):
@@ -94,6 +95,10 @@ class Story(Base):
 
     # Story goals checklist
     goals: Mapped[list] = mapped_column(JSON, default=list)
+    #: The writer's own word target for the draft, over the length form's ceiling when set.
+    word_target: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    #: When the writer means to reach it, YYYY-MM-DD, or None.
+    deadline: Mapped[str | None] = mapped_column(String, nullable=True, default=None)
 
     # Discovery writer settings
     discovery_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
@@ -200,4 +205,8 @@ class Story(Base):
     )
     series_element_members: Mapped[list["SeriesElementMember"]] = relationship(
         "SeriesElementMember", back_populates="story", cascade="all, delete-orphan"
+    )
+    #: Words written per day (services/writing_days.py): history, kept out of snapshots.
+    writing_days: Mapped[list["WritingDay"]] = relationship(
+        "WritingDay", back_populates="story", cascade="all, delete-orphan", passive_deletes=True
     )

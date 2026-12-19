@@ -8,6 +8,7 @@ import { FormatField, PerspectiveField } from "./StoryFormFields";
 import { CharCount, CompletionDots, GroupLabel, SeriesCard } from "./StoryIdentityBits";
 import { GoalsPanel, ThemeInput } from "./StoryIdentityLists";
 import StorySummaryPanel from "./StorySummaryPanel";
+import StoryTargetFields from "./StoryTargetFields";
 import { IDENTITY_SECTIONS, type SectionId } from "./identitySections";
 import { WORKING_STYLES } from "../../lib/workingStyle";
 import styles from "./StoryIdentityPanel.module.css";
@@ -248,6 +249,7 @@ export function Form({
             ))}
           </select>
         </div>
+        {fields.story_format === "prose" && <StoryTargetFields storyId={storyId} />}
         <div>
           <p className={styles.subFieldLabel}>
             <Term id="beat-sheet">Classic pattern</Term>

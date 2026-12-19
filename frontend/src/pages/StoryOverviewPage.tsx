@@ -14,6 +14,7 @@ import { useRecap } from "../components/overview/useRecap";
 import NextStepCard from "../components/overview/NextStepCard";
 import ResumeCard from "../components/overview/ResumeCard";
 import StartPaths from "../components/overview/StartPaths";
+import { WritingCard } from "../components/overview/WritingCard";
 import WhatYouveWritten from "../components/overview/written/WhatYouveWritten";
 import PlanNextStep from "../components/plan/PlanNextStep";
 import { useReloadOnUndo } from "../hooks/useUndoRedo";
@@ -28,7 +29,7 @@ import styles from "../components/overview/Overview.module.css";
 
 /**
  * The story's home (doc 12 P6): what it is, where you were, its numbers, what needs your
- * eye, where the words are, who and where it is about, and what happened lately. No page
+ * eye, your writing and its goals, where the words are, who and where it is about, and what happened lately. No page
  * header: this page is the story's title page.
  */
 export default function StoryOverviewPage({ storyId }: { storyId: string }) {
@@ -123,6 +124,7 @@ export default function StoryOverviewPage({ storyId }: { storyId: string }) {
               <NeedsYourEye storyId={storyId} />
             </div>
             <aside className={styles.col} aria-label="The story at a glance">
+              <WritingCard storyId={storyId} />
               <WordsByChapter storyId={storyId} ov={ov} />
               <CastAndPlaces storyId={storyId} />
               <Lately storyId={storyId} ov={ov} />

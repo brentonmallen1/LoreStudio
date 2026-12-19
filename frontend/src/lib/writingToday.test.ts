@@ -4,9 +4,10 @@ import {
   TICK_SECONDS,
   emptyToday,
   formatMinutes,
-  netWords,
+  localDay,
+  todaySnapshot,
+  trackStory,
   withTick,
-  withWordCount,
 } from "./writingToday";
 
 describe("today's writing", () => {
@@ -21,13 +22,12 @@ describe("today's writing", () => {
     expect(t.activeSeconds).toBe(TICK_SECONDS);
   });
 
-  it("counts net words per scene from its first count today", () => {
-    let t = emptyToday("2026-09-28");
-    t = withWordCount(t, "a", 200);
-    t = withWordCount(t, "a", 260);
-    t = withWordCount(t, "b", 50);
-    t = withWordCount(t, "b", 40);
-    expect(netWords(t)).toBe(50);
+  it("keeps the clock for the story being written in, today", () => {
+    const now = Date.now();
+    trackStory("story-a", now);
+    expect(todaySnapshot()).toMatchObject({ storyId: "story-a", today: { day: localDay(now) } });
+    trackStory("story-b", now);
+    expect(todaySnapshot()?.storyId).toBe("story-b");
   });
 
   it("reads minutes the way a person would", () => {

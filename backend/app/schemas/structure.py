@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ReorderOperation(BaseModel):
@@ -54,6 +54,8 @@ class StructureNodeUpdate(BaseModel):
     metadata_: dict | None = None
     #: In a script adapted from a novel, the novel's scene this one tells (doc 25, P10).
     adapted_from_id: str | None = None
+    #: The words aimed for in this scene; null or 0 clears it.
+    target_words: int | None = Field(default=None, ge=0, le=1_000_000)
     # Optimistic concurrency: the updated_at the client last saw. A mismatch is a 409.
     expected_updated_at: datetime | None = None
 
@@ -74,6 +76,7 @@ class StructureNodeOut(BaseModel):
     time_of_day: str = ""
     adapted_from_id: str | None = None
     status: str
+    target_words: int | None = None
     entry_state: str = ""
     exit_state: str = ""
     key_events: str = ""
@@ -113,6 +116,7 @@ class StructureNodeMeta(BaseModel):
     time_of_day: str = ""
     adapted_from_id: str | None = None
     status: str
+    target_words: int | None = None
     entry_state: str = ""
     exit_state: str = ""
     key_events: str = ""

@@ -71,6 +71,9 @@ export interface Story {
   planning_method: string;
   /** How the writer likes to work (doc 29 D1, lib/workingStyle.ts); "" for an older story. */
   working_style?: WorkingStyle;
+  /** The writer's word target and deadline (YYYY-MM-DD), or null (lib/writingGoals.ts). */
+  word_target?: number | null;
+  deadline?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -150,6 +153,8 @@ export interface StructureNode {
   adapted_from_id?: string | null;
   /** "planned": a scene in the plan with no prose yet; the first words make it a draft. */
   status: "planned" | "draft" | "revised" | "final";
+  /** The words aimed for in this scene, or null; shown in the status corner. */
+  target_words?: number | null;
   purpose: string;
   metadata_: SegmentMeta;
   entry_state: string;

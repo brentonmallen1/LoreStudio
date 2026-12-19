@@ -1,0 +1,57 @@
+/* The Overview's writing card: a figure and its words, then thirty days as quiet bars. */
+
+.today {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.figure {
+  font-family: var(--font-editor);
+  font-size: var(--text-lg);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stale {
+  color: var(--color-text-subtle);
+}
+
+.pace {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
+/* What the estimate assumes, said under it. */
+.rule {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.days {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 3rem;
+  margin-top: 0.4rem;
+}
+
+/* A bar to read, not to press: no hover ground. */
+.day {
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px 2px 0 0;
+  background: var(--color-border);
+}
+
+.day[data-today] {
+  background: var(--color-text-subtle);
+}
+
+/* A day spent cutting: an outline of its size, not a filled bar. */
+.day[data-cut] {
+  background: transparent;
+  border-top: 1px dashed var(--color-text-subtle);
+}

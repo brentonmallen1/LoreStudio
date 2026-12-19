@@ -1,6 +1,7 @@
 /** Fetch wrapper shared by every API method: auth header, 401 redirect, typed errors. */
 
 import { changeChannel } from "../lib/undo/events";
+import { localDay } from "../lib/writingToday";
 
 export const BASE = "/api";
 
@@ -58,6 +59,8 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   };
   if (token) headers["Authorization"] = `Bearer ${token}`;
   headers["X-Client-Id"] = getClientId();
+  // The writer's own date: a save's words count toward their day, not the server's.
+  headers["X-Local-Day"] = localDay(Date.now());
 
   const res = await fetch(`${BASE}${path}`, { ...init, headers });
 

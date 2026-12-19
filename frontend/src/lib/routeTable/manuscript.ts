@@ -24,7 +24,15 @@ export const WRITE_ROUTES: StoryRoute[] = [
     icon: Book,
     domain: "home",
     modes: BOTH,
-    keywords: ["home", "dashboard", "summary", "what you've written", "what have i written"],
+    keywords: [
+      "home",
+      "dashboard",
+      "summary",
+      "what you've written",
+      "what have i written",
+      "your writing",
+      "words a day",
+    ],
   },
   {
     id: "write",

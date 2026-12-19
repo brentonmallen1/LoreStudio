@@ -191,3 +191,48 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.staleMark {
+  color: var(--color-text-subtle);
+  font-weight: 400;
+}
+
+/* The scene's target: a field in a line of words, an outline only because it is a field. */
+.targetRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+  color: var(--color-text-muted);
+}
+
+.targetInput {
+  width: 5rem;
+  height: 1.6rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.targetInput:focus-visible {
+  border-color: var(--color-accent);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.pace {
+  margin: 0.4rem 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+/* What the estimate assumes, said under it. */
+.rule {
+  display: block;
+  color: var(--color-text-subtle);
+}

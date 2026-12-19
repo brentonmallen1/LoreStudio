@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
@@ -24,7 +24,8 @@ from ..services.llm.sse import sse_message, sse_stream
 from ..services.script_scene import derive_heading, split_at_headings, split_scene
 from ..services.takes import TakeError, refuse_cut
 from ..services.text_utils import for_model
-from ..services.word_count import count_lines
+from ..services.word_count import count_lines, count_words
+from ..services.writing_days import record_words, writing_day
 
 router = APIRouter()
 
@@ -55,7 +56,7 @@ def get_node(node_id: str, db: Session = Depends(get_db), current_user: User = D
     return _verify_node_access(node_id, db, current_user)
 
 
-_CLEARABLE = ("pov_character_id", "beat_id", "era_id", "adapted_from_id")
+_CLEARABLE = ("pov_character_id", "beat_id", "era_id", "adapted_from_id", "target_words")
 
 
 @router.patch("/{node_id}", response_model=StructureNodeOut)
@@ -65,6 +66,7 @@ def update_node(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
     client_id: str | None = Depends(change_log.get_client_id),
+    today: date = Depends(writing_day),
 ):
     node = _verify_node_access(node_id, db, current_user)
     data = body.model_dump(exclude_none=True)
@@ -97,6 +99,10 @@ def update_node(
     if "content_summary" in data and "summary_stale" not in data:
         data["summary_stale"] = False
     before, after = change_log.diff_fields(node, data)
+    if "content" in after:
+        # The author's own writing, counted for the day (services/writing_days.py).
+        delta = count_words(after["content"]) - count_words(node.content)
+        record_words(db, story_id=node.story_id, user_id=current_user.id, day=today, delta=delta)
     if before:
         # Prose edits are logged for the Activity page but not undoable here: the editor's own
         # history handles keystrokes. Everything else (title, status, purpose, notes...) is.

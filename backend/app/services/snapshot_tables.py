@@ -120,7 +120,9 @@ SNAPSHOT_EXCLUDED_TABLES = {
     # export beside story.json (snapshot_export.py).
     # Kept Assistant answers (A6) are a convenience over the AI call log, not the story:
     # asking again brings one back, and a restore must not bring back one the author cleared.
+    # Writing days (words written per day) are history too, as the Numbers readings: a restore
+    # must not rewind what was written when, and a restore's words were never written that day.
     "stories", "story_snapshots", "story_backup_settings", "changes", "ai_call_payloads", "ai_jobs", "series_scene_links",
     "codex_nodes", "codex_edges", "codex_chunks", "series", "series_stories", "series_elements", "series_element_members",
-    "numbers_readings", "assistant_results"}
+    "numbers_readings", "assistant_results", "writing_days"}
 # fmt: on
