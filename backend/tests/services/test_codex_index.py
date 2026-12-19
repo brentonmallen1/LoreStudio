@@ -205,3 +205,47 @@ def test_stats_report_what_is_actually_indexed(db_session, test_user):
     assert stats["models"] == ["test-embed"]
     assert stats["dim"] == 3
     assert stats["backend"] in ("sqlite-vec", "python")
+
+
+def test_notes_research_history_calendars_and_world_entries_are_indexed(db_session, test_user):
+    """Everything the author wrote down reaches the index, by its own fields: a world system
+    has no description, so a name-and-description fallback indexed nothing of it."""
+    from app.models.calendar import Calendar
+    from app.models.compendium import CompendiumEntry
+    from app.models.culture import Culture
+    from app.models.historical_event import Era, HistoricalEvent
+    from app.models.note import Note
+    from app.models.world_system import WorldSystem
+
+    # Given one row of each kind, each with words of its own
+    story = _story(db_session, test_user)
+    db_session.add_all(
+        [
+            Note(story_id=story.id, content="<p>Who removed the log entries?</p>", answer="Thomas did."),
+            CompendiumEntry(story_id=story.id, title="Storms", entry_type="note", content="Nor'easters in October."),
+            Era(story_id=story.id, name="The Keeper's Era", start_date="1950", description="Thomas keeps the light."),
+            HistoricalEvent(story_id=story.id, name="The Great Storm", in_world_date="1953", causes="A nor'easter."),
+            Calendar(
+                story_id=story.id,
+                name="Season Calendar",
+                special_days=[{"name": "Light Night", "description": "The keeper stays up all night."}],
+            ),
+            Culture(story_id=story.id, name="Islanders", customs="Nobody mentions the Ardent."),
+            WorldSystem(story_id=story.id, name="The Light", rules="The lamp is lit at dusk."),
+        ]
+    )
+    db_session.commit()
+
+    # When the story is built and indexed
+    _indexed(db_session, story, test_user)
+
+    # Then each kind has its passage, with the words that make it findable
+    text = {db_session.get(CodexNode, c.node_id).kind: c.text for c in _chunks(db_session, story)}
+    assert set(text) == {"note", "research", "era", "event", "calendar", "culture", "system"}
+    assert text["note"] == "Who removed the log entries?\n\nThomas did."
+    assert "Nor'easters in October." in text["research"]
+    assert text["era"].startswith("The Keeper's Era (1950)")
+    assert text["event"].startswith("The Great Storm (1953)")
+    assert "Light Night: The keeper stays up all night." in text["calendar"]
+    assert "Nobody mentions the Ardent." in text["culture"]
+    assert "The lamp is lit at dusk." in text["system"]

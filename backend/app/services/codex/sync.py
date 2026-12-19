@@ -15,18 +15,24 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
+from ...models.calendar import Calendar
 from ...models.character import Character, CharacterRelationship
 from ...models.codex import SYNCED_SOURCES, CodexEdge, CodexNode
+from ...models.compendium import CompendiumEntry
+from ...models.culture import Culture
 from ...models.dialogue import DialogueBlock
+from ...models.historical_event import Era, HistoricalEvent
 from ...models.location import Location, SceneSetting
+from ...models.note import Note
 from ...models.plot_thread import PlotThread, PlotThreadAppearance
 from ...models.scene_link import SceneLink
 from ...models.structure import StructureNode
 from ...models.trope import Trope
 from ...models.twist import Twist
+from ...models.world_system import WorldSystem
 from ..dialogue_service import sync_story_dialogue
 from ..tropes import describe
-from .presence import derive_facts, derive_presence
+from .presence import derive_facts, derive_presence, plain_text
 
 logger = logging.getLogger(__name__)
 
@@ -153,9 +159,12 @@ def sync_story(story_id: str, db: Session) -> SyncReport:
         for t in tropes
     }
 
+    notes = _reference_nodes(graph, db, story_id)
+
     # Nodes need ids before edges can point at them.
     _replace_nodes(story_id, db, list(graph.nodes.values()))
 
+    _note_edges(graph, notes, char_nodes, location_nodes, scene_nodes)
     _author_edges(graph, db, story_id, char_nodes, scene_nodes, location_nodes, thread_nodes, twist_nodes, structure)
     _trope_edges(graph, db, tropes, trope_nodes, char_nodes, scene_nodes, thread_nodes)
     _derived_edges(graph, db, story_id, char_nodes, scene_nodes, structure)
@@ -174,6 +183,47 @@ def sync_story(story_id: str, db: Session) -> SyncReport:
     report.by_kind["present_in"] = presence
     report.by_kind["knows"] = knows
     return report
+
+
+def note_label(content: str, limit: int = 60) -> str:
+    """A note has no title: its first line stands for it."""
+    line = next((ln.strip() for ln in plain_text(content or "").splitlines() if ln.strip()), "")
+    line = " ".join(line.split())
+    return line if len(line) <= limit else f"{line[: limit - 1].rstrip()}…"
+
+
+def _reference_nodes(graph: _Graph, db: Session, story_id: str) -> list[tuple[Note, CodexNode]]:
+    """
+    The rest of what the author wrote down, so the index can reach it: notes, the
+    Compendium's research, the story's history, calendars, cultures and world systems.
+    None of these is in a scene, so the only edges they get are a note's own ties.
+    """
+    for c in db.query(Culture).filter(Culture.story_id == story_id):
+        graph.node("culture", c.id, label=c.name, table="cultures", summary=c.description or "")
+    for w in db.query(WorldSystem).filter(WorldSystem.story_id == story_id):
+        graph.node("system", w.id, label=w.name, table="world_systems", summary=w.rules or "")
+    for e in db.query(CompendiumEntry).filter(CompendiumEntry.story_id == story_id):
+        graph.node("research", e.id, label=e.title, table="compendium_entries", summary=e.url_description or "")
+    for era in db.query(Era).filter(Era.story_id == story_id):
+        graph.node("era", era.id, label=era.name, table="eras", summary=era.description or "")
+    for ev in db.query(HistoricalEvent).filter(HistoricalEvent.story_id == story_id):
+        graph.node("event", ev.id, label=ev.name, table="historical_events", summary=ev.description or "")
+    for cal in db.query(Calendar).filter(Calendar.story_id == story_id):
+        graph.node("calendar", cal.id, label=cal.name, table="calendars", summary=cal.description or "")
+    return [
+        (n, graph.node("note", n.id, label=note_label(n.content), table="notes", scene_id=n.node_id, note_kind=n.kind))
+        for n in db.query(Note).filter(Note.story_id == story_id)
+    ]
+
+
+def _note_edges(graph, notes, chars, locations, scenes) -> None:
+    """A note is about the scene it sits in, or the character or place it was left on."""
+    about = {"character": chars, "location": locations}
+    for note, node in notes:
+        if note.node_id:
+            graph.edge(node, scenes.get(note.node_id), "about")
+        if note.about_type in about and note.about_id:
+            graph.edge(node, about[note.about_type].get(note.about_id), "about")
 
 
 def _author_edges(graph, db, story_id, chars, scenes, locations, threads, twists, structure) -> None:

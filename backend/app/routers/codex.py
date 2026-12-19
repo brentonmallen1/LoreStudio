@@ -7,8 +7,9 @@ was actually in a scene.
 """
 
 import asyncio
+from dataclasses import asdict
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
@@ -23,6 +24,8 @@ from ..models.user import User
 from ..services.codex.embeddings import DEFAULT_EMBED_MODEL, embed_base_url_for, embed_model_for, search_backend
 from ..services.codex.index import build_chunks, embed_pending, index_stats
 from ..services.codex.presence import derive_facts, derive_presence, set_presence
+from ..services.codex.questions import QUESTIONS, UnknownQuestion, ask
+from ..services.codex.search import search_by_meaning
 from ..services.codex.suggest import suggest_for_story
 from ..services.codex.sync import sync_story
 from ..services.job_queue import enqueue, handler
@@ -409,3 +412,38 @@ def get_node(
         tokens=sum(c.token_count for c in chunks),
         ai_calls=ai_calls,
     )
+
+
+@router.get("/codex/questions")
+def list_questions(user: User = Depends(get_current_user)):
+    """The fixed questions Connections can answer exactly, and what fills each blank."""
+    return [asdict(q) for q in QUESTIONS]
+
+
+@router.get("/stories/{story_id}/codex/ask")
+def ask_question(
+    story_id: str,
+    question: str,
+    ref: list[str] = Query(default=[]),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Answer one question from the graph alone: no model, the same answer every time."""
+    _story_or_404(story_id, db, user)
+    try:
+        return asdict(ask(story_id, db, question, ref))
+    except UnknownQuestion as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/stories/{story_id}/codex/search")
+async def search_meaning(
+    story_id: str,
+    q: str = "",
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Passages closest in meaning to `q` across the whole index. Says so, quietly, when
+    the embedding model cannot be reached."""
+    _story_or_404(story_id, db, user)
+    return asdict(await search_by_meaning(story_id, db, user, q[:500]))

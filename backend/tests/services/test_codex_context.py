@@ -324,3 +324,47 @@ def test_mentions_bring_their_profiles_by_any_name():
         "<p>@Eleanor Vance’s lamp went out at [[the keeper’s cottage]]. Ask @Tom</p>", cast, places
     )
     assert (chars, where) == ({"Eleanor Vance", "Thomas Vance"}, {"Keeper's Cottage"})
+
+
+def test_a_question_that_names_someone_without_an_at_seeds_the_walk(db_session, test_user):
+    """ "What is Elena afraid of?" names Elena as surely as a chip, so her passages are
+    reached from a scene she is not in, and say why."""
+    from app.services.codex.mentions import named_in
+
+    # Given Elena (also "Lena"), a place and a thread, and a passage on Elena's entry
+    story, elena, lighthouse, here, elsewhere = _graph_story(db_session, test_user)
+    elena.aliases = ["Lena"]
+    db_session.commit()
+    nodes = {n.ref_id: n for n in db_session.query(CodexNode).filter(CodexNode.story_id == story.id)}
+    _chunk(db_session, story, nodes[elena.id], "Elena is afraid of the water.", [1.0, 0.0])
+
+    # Then names, other names and a place's whole name are found, and common words are not
+    assert named_in(story.id, "What is Lena afraid of at the lighthouse?", db_session) == [elena.id, lighthouse.id]
+    assert named_in(story.id, "elena, the light, a house", db_session) == []
+
+    # And a walk from the Mainland reaches her passage only because the question named her
+    question = named_in(story.id, "What is Elena afraid of?", db_session)
+    plain = retrieve_with_vector(db_session, story.id, [1.0, 0.0], seed_ref_ids=[elsewhere.id], model="test-embed")
+    named = retrieve_with_vector(
+        db_session, story.id, [1.0, 0.0], seed_ref_ids=[elsewhere.id], model="test-embed", named_ref_ids=question
+    )
+    assert plain == []
+    assert [(b.label, b.why) for b in named] == [("Elena", "you named it")]
+
+
+async def test_retrieval_for_a_question_seeds_from_the_names_in_it(db_session, test_user, monkeypatch):
+    from app.services.codex import context
+
+    story, elena, _, _, elsewhere = _graph_story(db_session, test_user)
+    nodes = {n.ref_id: n for n in db_session.query(CodexNode).filter(CodexNode.story_id == story.id)}
+    _chunk(db_session, story, nodes[elena.id], "Elena is afraid of the water.", [1.0, 0.0])
+
+    async def fake_embed(texts, **_):
+        return [[1.0, 0.0] for _ in texts]
+
+    monkeypatch.setattr(context, "embed_texts", fake_embed)
+    monkeypatch.setattr(context, "embed_model_for", lambda user: "test-embed")
+    blocks = await context.retrieve_for(
+        db_session, story.id, "Why won't Elena swim?", feature="scene-chat", seed_ref_ids=[elsewhere.id]
+    )
+    assert [b.why for b in blocks] == ["you named it"]

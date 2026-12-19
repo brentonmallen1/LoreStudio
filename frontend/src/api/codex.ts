@@ -86,6 +86,55 @@ export interface ScenePresenceRead {
   characters: ScenePresenceRow[];
 }
 
+/** A fixed question the graph answers exactly (Connections › Ask the graph). */
+export interface GraphQuestion {
+  id: string;
+  label: string;
+  /** The kind of thing each blank takes: "character", "location" or "thread". */
+  params: string[];
+  help: string;
+}
+
+export interface GraphAnswerRow {
+  /** "scene" or "character": what the row links to. */
+  kind: string;
+  ref_id: string;
+  label: string;
+  detail: string;
+  /** A scene's chapter. */
+  context: string;
+}
+
+export interface GraphAnswer {
+  question: string;
+  title: string;
+  summary: string;
+  rows: GraphAnswerRow[];
+  /** False when the graph has never been built. */
+  synced: boolean;
+}
+
+export interface MeaningResult {
+  kind: string;
+  ref_id: string;
+  label: string;
+  text: string;
+  /** Where the passage is from, in words. */
+  why: string;
+  score: number;
+  /** The scene a scene passage or a note belongs to. */
+  scene_id: string | null;
+}
+
+export interface MeaningSearch {
+  results: MeaningResult[];
+  /** Passages with a vector from the chosen model; none means nothing to search. */
+  indexed: number;
+  /** False when the embedding model could not be reached. */
+  available: boolean;
+  model: string;
+}
+
 export const codexApi = {
   settings: () => request<CodexSettings>("/codex/settings"),
   updateSettings: (embedModel: string | null) =>
@@ -101,6 +150,14 @@ export const codexApi = {
   graph: (storyId: string) => request<CodexGraph>(`/stories/${storyId}/codex`),
   node: (storyId: string, nodeId: string) =>
     request<CodexNodeDetail>(`/stories/${storyId}/codex/nodes/${nodeId}`),
+  questions: () => request<GraphQuestion[]>("/codex/questions"),
+  ask: (storyId: string, question: string, refs: string[]) => {
+    const params = new URLSearchParams({ question });
+    for (const ref of refs) params.append("ref", ref);
+    return request<GraphAnswer>(`/stories/${storyId}/codex/ask?${params}`);
+  },
+  search: (storyId: string, q: string) =>
+    request<MeaningSearch>(`/stories/${storyId}/codex/search?${new URLSearchParams({ q })}`),
   presence: (storyId: string, nodeId: string) =>
     request<ScenePresenceRead>(`/stories/${storyId}/codex/presence/${nodeId}`),
   setPresence: (storyId: string, nodeId: string, characterId: string, role: string) =>

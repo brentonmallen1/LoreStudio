@@ -2142,6 +2142,16 @@ def seed_demo_story(user_id: str | None = None):  # noqa: PLR0915
                 role="mentioned",
             )
         )
+        # The rest of the book's settings, so Connections can answer "Scenes set in a place".
+        for place, scene in (
+            (lighthouse, scene3),  # the logs are kept in the watch room
+            (lighthouse, scene4),
+            (cottage, scene5),  # the kitchen, through the night
+            (cottage, scene6),
+            (harrow_island, scene8),  # the breakwater
+            (cottage, scene9),
+        ):
+            db.add(SceneSetting(location_id=place.id, node_id=scene.id, role="primary"))
 
         # ── Twists ──────────────────────────────────────────────────────────
         db.add(

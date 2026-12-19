@@ -105,7 +105,7 @@ export const PAGE_FEATURES: Record<string, string[]> = {
   ],
   "scene-editor": ["story-summary", "scene-plan", "brainstorm", "auto-tag-dialogue", "dialogue-attribution"],
   outline: ["extract-outline", "snowflake-guidance"],
-  codex: ["codex-suggestions"],
+  codex: ["codex-suggestions", "codex-search"],
   "discovery-queue": ["discovery-queue", "discovery"],
   twists: ["twist-analysis", "twist-impact", "reader-knowledge-scan"],
   "plot-threads": ["thread-analysis"],

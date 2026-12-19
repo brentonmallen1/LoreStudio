@@ -198,3 +198,48 @@ def test_removing_a_character_removes_its_node(db_session, test_user):
     db_session.commit()
     sync_story(story.id, db_session)
     assert _labels(db_session, "character") == []
+
+
+def test_notes_research_and_history_become_nodes_and_a_note_is_about_its_scene(db_session, test_user):
+    from app.models.calendar import Calendar
+    from app.models.compendium import CompendiumEntry
+    from app.models.historical_event import Era, HistoricalEvent
+    from app.models.note import Note
+
+    # Given a note in a scene, a note on a character, and research and history rows
+    story = _story(db_session, test_user)
+    elena = _character(db_session, story, "Elena")
+    scene = _scene(db_session, story, "Arrival", 0)
+    db_session.add_all(
+        [
+            Note(story_id=story.id, node_id=scene.id, content="<p>Expand the storm here, it is far too quiet</p>"),
+            Note(story_id=story.id, about_type="character", about_id=elena.id, content="Afraid of water?"),
+            CompendiumEntry(story_id=story.id, title="Storms", entry_type="note"),
+            Era(story_id=story.id, name="The Keeper's Era"),
+            HistoricalEvent(story_id=story.id, name="The Great Storm"),
+            Calendar(story_id=story.id, name="Season Calendar"),
+        ]
+    )
+    db_session.commit()
+
+    # When the graph is built
+    sync_story(story.id, db_session)
+
+    # Then each is a node, a note named by its first words, and each note is about what it sits on
+    assert _labels(db_session, "note") == ["Afraid of water?", "Expand the storm here, it is far too quiet"]
+    assert _labels(db_session, "research") == ["Storms"]
+    assert _labels(db_session, "era") == ["The Keeper's Era"]
+    assert _labels(db_session, "event") == ["The Great Storm"]
+    assert _labels(db_session, "calendar") == ["Season Calendar"]
+    nodes = {n.id: n.label for n in db_session.query(CodexNode)}
+    assert sorted((nodes[e.src_id], nodes[e.dst_id]) for e in _edges(db_session, "about")) == [
+        ("Afraid of water?", "Elena"),
+        ("Expand the storm here, it is far too quiet", "Arrival"),
+    ]
+
+
+def test_a_long_note_is_named_by_its_first_words():
+    from app.services.codex.sync import note_label
+
+    assert note_label("<p>" + "word " * 30 + "</p>") == " ".join(["word"] * 12) + "…"  # 59 characters and …
+    assert note_label("") == ""
