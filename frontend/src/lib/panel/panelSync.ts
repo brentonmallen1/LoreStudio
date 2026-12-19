@@ -1,7 +1,7 @@
 import { usePanelStore, type Highlight } from "../../stores/panelStore";
 import { useStoryStore } from "../../stores/storyStore";
 import type { StructureNode } from "../../types";
-import type { PanelTab } from "../../types/panel";
+import type { LorebookKind, PanelTab } from "../../types/panel";
 import { liveScene, patchScene } from "../undo/sceneHistory";
 import { createWindowChannel } from "../sync/windowChannel";
 import { navigateTo } from "../navigation";
@@ -23,6 +23,7 @@ type Outgoing =
       tabs: PanelTab[];
       showing: string;
       highlight: Highlight | null;
+      lorebookKind: LorebookKind;
     }
   | { kind: "hello"; role: PanelRole }
   /** From the pop-out window: go here in the main window (a page tab's Full page, a card's scene). */
@@ -93,8 +94,8 @@ function applyRewrite(node: SceneRewrite): void {
 }
 
 function snapshot(): Outgoing {
-  const { storyId, tabs, showing, highlight } = usePanelStore.getState();
-  return { kind: "state", storyId, tabs, showing, highlight };
+  const { storyId, tabs, showing, highlight, lorebookKind } = usePanelStore.getState();
+  return { kind: "state", storyId, tabs, showing, highlight, lorebookKind };
 }
 
 export function startPanelSync(role: PanelRole): () => void {
@@ -111,6 +112,7 @@ export function startPanelSync(role: PanelRole): () => void {
           tabs: message.tabs,
           showing: message.showing,
           highlight: message.highlight,
+          lorebookKind: message.lorebookKind,
         });
       } finally {
         applying = false;
@@ -146,6 +148,7 @@ export function startPanelSync(role: PanelRole): () => void {
       state.tabs !== last.tabs ||
       state.showing !== last.showing ||
       state.highlight !== last.highlight ||
+      state.lorebookKind !== last.lorebookKind ||
       state.storyId !== last.storyId
     ) {
       channel.publish(snapshot());

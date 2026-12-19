@@ -22,7 +22,7 @@ import {
  */
 export interface RestoredPanel {
   tabs: PanelTab[];
-  /** A launcher id ("scene", "assistant", "tool:notes") or the id of one of `tabs`. */
+  /** A launcher id ("scene", "assistant", "tool:lorebook") or the id of one of `tabs`. */
   showing: string;
   /** The kind the Lorebook list shows, when the saved panel named a retired list. */
   lorebookKind?: LorebookKind;

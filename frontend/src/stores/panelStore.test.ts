@@ -213,6 +213,18 @@ describe("launchers and tabs", () => {
     expect(localStorage.getItem("ls_panel_lorebook:s2")).toBe('"characters"');
   });
 
+  it("keeps the kind chosen after coming back from an older version's panel", () => {
+    localStorage.setItem("ls_panel:s5", JSON.stringify({ tabs: [], showing: "tool:places" }));
+    usePanelStore.setState({ storyId: null });
+    usePanelStore.getState().loadForStory("s5");
+    expect(usePanelStore.getState().lorebookKind).toBe("places");
+    usePanelStore.getState().setLorebookKind("all");
+    usePanelStore.setState({ storyId: null });
+    usePanelStore.getState().loadForStory("s5");
+    expect(usePanelStore.getState().lorebookKind).toBe("all");
+    expect(JSON.parse(localStorage.getItem("ls_panel:s5")!)).toEqual({ tabs: [], showing: "tool:lorebook" });
+  });
+
   it("opens the rail's Lorebook on All the first time, and remembers its kind per story", () => {
     usePanelStore.setState({ storyId: null });
     usePanelStore.getState().loadForStory("s3");
