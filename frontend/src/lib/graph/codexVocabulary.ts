@@ -16,6 +16,11 @@ export const NODE_LABELS: Record<string, string> = {
   fact: "Fact",
   culture: "Culture",
   system: "System",
+  note: "Note",
+  research: "Research",
+  era: "Era",
+  event: "Event",
+  calendar: "Calendar",
 };
 
 /** Deliberately not the AI purple: these are the story's own things, not the model's. */
@@ -29,6 +34,11 @@ export const NODE_COLORS: Record<string, string> = {
   fact: "var(--segment-section)",
   culture: "var(--segment-scene)",
   system: "var(--segment-scene)",
+  note: "var(--cat-2)",
+  research: "var(--cat-3)",
+  era: "var(--segment-part)",
+  event: "var(--segment-part)",
+  calendar: "var(--segment-stage)",
 };
 
 export const EDGE_LABELS: Record<string, string> = {
@@ -47,6 +57,7 @@ export const EDGE_LABELS: Record<string, string> = {
   plays_in: "plays in",
   carried_by: "carried by",
   tracked_by: "tracked by",
+  about: "about",
 };
 
 export function nodeLabel(kind: string): string {

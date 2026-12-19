@@ -1,0 +1,87 @@
+/* Search by meaning (Connections, Studio only): the embedding model, so the Assistant's violet. */
+
+.box {
+  background: var(--color-tone);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-ai);
+}
+
+.about,
+.quiet {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.32rem 0.5rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.searchBtn {
+  composes: btn-secondary from global;
+}
+
+.results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.label {
+  color: var(--color-accent);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.label:hover {
+  text-decoration: underline;
+}
+
+.why {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.passage {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

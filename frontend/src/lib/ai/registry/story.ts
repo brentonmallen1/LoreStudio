@@ -20,6 +20,18 @@ export const STORY_FEATURES: Record<string, AIFeatureInfo> = {
     ],
     backendFeatureId: "codex-suggest",
   },
+  "codex-search": {
+    id: "codex-search",
+    label: "Search by meaning",
+    type: "ai",
+    shortDescription: "Find passages close in meaning to your words",
+    fullDescription:
+      "Your words are turned into numbers by the embedding model and compared with every indexed " +
+      "passage: scenes, Lorebook entries, notes, research and your story's history. It finds the " +
+      "passage that means what you asked even when it uses other words, and says where each one is " +
+      "from. It writes nothing and calls no chat model. Everything stays on the server you chose.",
+    contextSources: ["Your search words", "The passages indexed in Settings › Codex"],
+  },
   "twist-analysis": {
     id: "twist-analysis",
     label: "Analyze the twist",

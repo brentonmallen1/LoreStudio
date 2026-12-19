@@ -101,6 +101,8 @@ def test_another_authors_story_is_not_readable(client, db_session, test_user):
 
     assert client.get(f"/api/stories/{theirs.id}/codex").status_code == 404
     assert client.post(f"/api/stories/{theirs.id}/codex/sync").status_code == 404
+    assert client.get(f"/api/stories/{theirs.id}/codex/ask", params={"question": "set-in"}).status_code == 404
+    assert client.get(f"/api/stories/{theirs.id}/codex/search", params={"q": "x"}).status_code == 404
 
 
 def test_the_index_reports_what_it_holds_and_how_search_will_run(client, db_session, test_user):
@@ -229,3 +231,28 @@ def test_who_is_here_does_not_present_an_unconfirmed_proposal_as_fact(client, db
 
     body = client.get(f"/api/stories/{story.id}/codex/presence/{scene.id}").json()
     assert body["characters"][0]["role"] == "absent"
+
+
+def test_the_questions_are_listed_with_what_fills_their_blanks(client):
+    questions = {q["id"]: q["params"] for q in client.get("/api/codex/questions").json()}
+    assert questions["together"] == ["character", "character"]
+    assert questions["thread-quiet"] == ["thread"]
+
+
+def test_asking_the_graph_answers_from_its_edges(client, db_session, test_user):
+    # Given Elena is named in the Mainland, and the graph is built
+    story, elena, scene = _setup(db_session, test_user)
+    sync_story(story.id, db_session)
+
+    # When the writer asks where she is
+    body = client.get(f"/api/stories/{story.id}/codex/ask", params={"question": "scenes-with", "ref": elena.id}).json()
+
+    # Then the scene comes back with how she is in it, and a wrong question is refused
+    assert [(r["kind"], r["ref_id"], r["detail"]) for r in body["rows"]] == [("scene", scene.id, "named only")]
+    assert client.get(f"/api/stories/{story.id}/codex/ask", params={"question": "nope"}).status_code == 422
+
+
+def test_search_by_meaning_with_nothing_indexed_says_so(client, db_session, test_user):
+    story, _, _ = _setup(db_session, test_user)
+    body = client.get(f"/api/stories/{story.id}/codex/search", params={"q": "storm"}).json()
+    assert (body["indexed"], body["results"]) == (0, [])

@@ -44,7 +44,7 @@ from ..thread_roles import role_label
 from ..tropes import STANCE_PHRASES, describe, for_character, for_scene, story_tropes, whole_story
 from .chunker import estimate_tokens
 from .embeddings import Hit, embed_base_url_for, embed_model_for, embed_texts, search
-from .mentions import render_mentions, resolve_mentions, without
+from .mentions import named_in, render_mentions, resolve_mentions, without
 
 
 class ContextOptions(BaseModel):
@@ -517,17 +517,21 @@ def walk(
     *,
     kinds: tuple[str, ...] = DEFAULT_EDGE_KINDS,
     hops: int = DEFAULT_HOPS,
+    named_ref_ids: list[str] | None = None,
 ) -> dict[str, str]:
     """
     Expand from seed rows along typed edges, returning node id → why it was reached.
 
     Edges are followed in both directions: from a scene you want the characters in it, and
     from a character you want the scenes they were in, and those are the same edge.
+    `named_ref_ids` are seeds too, ones the question named in plain words.
     """
     nodes = {n.id: n for n in db.query(CodexNode).filter(CodexNode.story_id == story_id)}
     by_ref = {n.ref_id: n for n in nodes.values()}
-    frontier = {by_ref[ref].id for ref in seed_ref_ids if ref in by_ref}
-    reached: dict[str, str] = {node_id: "you are here" for node_id in frontier}
+    named = {by_ref[ref].id for ref in named_ref_ids or [] if ref in by_ref}
+    reached: dict[str, str] = dict.fromkeys(named, "you named it")
+    reached |= {by_ref[ref].id: "you are here" for ref in seed_ref_ids if ref in by_ref}
+    frontier = set(reached)
     if not frontier:
         return reached
 
@@ -579,6 +583,7 @@ def retrieve_with_vector(
     whole_story: bool = False,
     restrict_ref_ids: list[str] | None = None,
     why: str = "",
+    named_ref_ids: list[str] | None = None,
 ) -> list[Block]:
     """
     Rank passages from the nodes the graph reached, keeping the reason with each one.
@@ -598,7 +603,7 @@ def retrieve_with_vector(
         }
         reached = dict.fromkeys(by_ref.values(), why or "you were there")
     else:
-        reached = walk(db, story_id, seed_ref_ids, kinds=kinds, hops=hops)
+        reached = walk(db, story_id, seed_ref_ids, kinds=kinds, hops=hops, named_ref_ids=named_ref_ids)
     hits = search(
         db,
         story_id,
@@ -652,6 +657,7 @@ async def retrieve_for(
         limit=limit,
         model=model,
         whole_story=whole_story,
+        named_ref_ids=named_in(story_id, question, db),
     )
 
 

@@ -5,8 +5,11 @@ import { ACTIVE_JOB_STATUSES } from "../../../api/jobs";
 import { useJobs } from "../../../hooks/useJobs";
 import { isProposal } from "../../../lib/graph/codexVocabulary";
 import { useAIAvailable } from "../../../lib/mode";
+import AIFeatureInfoTrigger from "../../ai/AIFeatureInfoTrigger";
 import CodexGraphView from "../../codex/CodexGraphView";
 import CodexNodePanel from "../../codex/CodexNodePanel";
+import GraphQuestions from "../../codex/GraphQuestions";
+import MeaningSearch from "../../codex/MeaningSearch";
 import PageHeader from "../../layout/PageHeader";
 import styles from "./Connections.module.css";
 import EmptyState from "../../common/EmptyState";
@@ -74,6 +77,7 @@ export default function ConnectionsSection({ storyId }: { storyId: string }) {
         aside={
           !empty && graph ? (
             <>
+              <AIFeatureInfoTrigger pageId="codex" size="md" />
               <BuildStatus building={building} failed={failed} />
               <button className={styles.bulkBtn} onClick={build} disabled={!!building} type="button">
                 <RefreshCw size={12} aria-hidden />
@@ -95,6 +99,8 @@ export default function ConnectionsSection({ storyId }: { storyId: string }) {
             />
           ) : (
             <>
+              <GraphQuestions storyId={storyId} nodes={graph.nodes} />
+              <MeaningSearch storyId={storyId} />
               <CodexGraphView
                 graph={graph}
                 selectedId={selectedNode}

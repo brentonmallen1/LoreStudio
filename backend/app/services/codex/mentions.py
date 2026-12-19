@@ -7,6 +7,8 @@ the author pointed at: each ref becomes a short dict the packet carries under
 story and duplicates are dropped rather than refused: a stale chip should not fail a send.
 """
 
+import re
+
 from sqlalchemy.orm import Session
 
 from ...models.character import Character
@@ -16,6 +18,7 @@ from ...models.structure import StructureNode
 from ...models.twist import Twist
 from ...schemas.mentions import MentionedRef
 from ..worldbuilding_context import _location_to_dict
+from .presence import known_as, name_patterns
 
 MENTION_PROSE_LIMIT = 600
 
@@ -160,3 +163,24 @@ def render_mentions(items: list[dict] | None) -> str:
             if value:
                 lines.append(f"{label}: {value}")
     return "\n" + "\n".join(lines)
+
+
+def named_in(story_id: str, text: str, db: Session) -> list[str]:
+    """
+    Row ids of the characters, places and threads a question names without an @.
+
+    "What does Thomas know about the Ardent?" names Thomas as surely as a chip would, so
+    the walk starts from him too. Characters match by the presence rule (a name, other name
+    or short form only they go by); a place or thread by its whole name, in any case.
+    """
+    if not text.strip():
+        return []
+    cast = db.query(Character).filter(Character.story_id == story_id).all()
+    patterns = name_patterns({c.id: known_as(c) for c in cast})
+    found = [c.id for c in cast if any(p.search(text) for p in patterns[c.id])]
+    for model in (Location, PlotThread):
+        for row in db.query(model).filter(model.story_id == story_id):
+            name = " ".join((row.name or "").split())
+            if name and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text, re.IGNORECASE):
+                found.append(row.id)
+    return found
