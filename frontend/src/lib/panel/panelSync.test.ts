@@ -53,11 +53,35 @@ describe("side panel sync", () => {
         tabs: [{ id: "page:numbers", kind: "page", routeId: "numbers", path: "/numbers" }],
         showing: "tool:dialogue",
         highlight: null,
+        lorebookKind: "all",
       },
     });
     expect(usePanelStore.getState().showing).toBe("tool:dialogue");
     expect(usePanelStore.getState().tabs.map((t) => t.id)).toEqual(["page:numbers"]);
     expect(sent.length).toBe(before);
+  });
+
+  it("shares the Lorebook's kind both ways, so the pop-out lists what the main window chose", async () => {
+    usePanelStore.getState().openLorebook("places");
+    expect(sent[sent.length - 1]).toMatchObject({ kind: "state", lorebookKind: "places" });
+    listener?.({ data: { kind: "hello", role: "window", from: "other" } });
+    expect(sent.find((m) => m.kind === "state" && m.lorebookKind === "places")).toBeTruthy();
+
+    stop();
+    const { startPanelSync } = await import("./panelSync");
+    stop = startPanelSync("window");
+    listener?.({
+      data: {
+        kind: "state",
+        from: "other",
+        storyId: "s",
+        tabs: [],
+        showing: "tool:lorebook",
+        highlight: null,
+        lorebookKind: "threads",
+      },
+    });
+    expect(usePanelStore.getState().lorebookKind).toBe("threads");
   });
 
   it("notes when the panel is popped out, and takes it back on goodbye", () => {

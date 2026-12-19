@@ -178,7 +178,12 @@ export const usePanelStore = create<PanelState>((set, get) => {
     loadForStory: (storyId) => {
       if (get().storyId === storyId) return;
       const { tabs, showing, lorebookKind: retired } = restorePanel(read<unknown>(tabsKey(storyId), null));
-      if (retired) write(lorebookKey(storyId), retired);
+      // An older panel named a list that is now a Lorebook kind: carry the kind over once and
+      // save the panel in today's form, so a kind chosen later is not undone on the next visit.
+      if (retired) {
+        write(lorebookKey(storyId), retired);
+        persist(storyId, tabs, showing);
+      }
       // The first visit lists everything, grouped by kind, so nothing needs a click to find.
       const saved = read<unknown>(lorebookKey(storyId), "all");
       const lorebookKind = KINDS.find((k) => k === saved) ?? "all";
