@@ -35,6 +35,11 @@ On a classic pattern, **Plan a scene for this moment** places the scene beside i
 - **Pointing at a character's @mention** shows their goal and conflict.
 - **The Overview** shows the next step of your method.
 
+<!-- studio -->
+
+In Studio mode, the editor's **⋯ › Plan this scene with the Assistant** (or **Plan Scene** in the command palette, {{key:palette}}) starts a Scene Planner session in the Assistant: tell it what you already know, or skip, and it suggests what happens, why the scene is here, how it starts and ends, its key events, and questions only you can answer. Notes, never prose. **Apply to the scene sheet** on a field, or **Apply all to the scene sheet**, asks first and names what it replaces; {{key:undo}} undoes it. The session is kept with your other conversations.
+<!-- /studio -->
+
 ## Ideas and the timeline
 
 Two things that used to live here are in the **Outline** now:

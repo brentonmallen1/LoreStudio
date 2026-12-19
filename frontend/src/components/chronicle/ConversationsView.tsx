@@ -7,6 +7,7 @@ import {
   Feather,
   GitBranch,
   Layers,
+  Map,
   MessageSquare,
   Square,
   Trash2,
@@ -24,12 +25,13 @@ import { toast } from "../../stores/toastStore";
 
 const CONTEXT_ICONS: Record<string, React.ReactNode> = {
   scene: <BookOpen size={12} />,
+  "scene-plan": <Map size={12} />,
   character: <Users size={12} />,
   story: <Layers size={12} />,
   panel: <GitBranch size={12} />,
 };
 
-const TYPES = ["", "scene", "character", "story", "panel"];
+const TYPES = ["", "scene", "scene-plan", "character", "story", "panel"];
 const PAGE = 20;
 
 interface Props {

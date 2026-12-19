@@ -57,7 +57,7 @@ class ChatSessionDetail(ChatSessionOut):
 
 class ChatSessionCreate(BaseModel):
     story_id: str
-    context_type: str  # "scene" | "character" | "story" | "panel"
+    context_type: str  # "scene" | "scene-plan" | "character" | "story" | "panel" | "interview"
     context_id: str | None = None
     context_label: str = ""
     title: str = ""

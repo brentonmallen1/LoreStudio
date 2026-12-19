@@ -198,11 +198,6 @@ interface UIState {
   toggleStorySummary: () => void;
   closeStorySummary: () => void;
 
-  // Scene Planner panel
-  plannerPanelOpen: boolean;
-  openPlannerPanel: () => void;
-  closePlannerPanel: () => void;
-
   // The editor's side panel: the scene's notes or the story's plan (palette → SceneEditor)
 
   // Dialogue insert trigger (command palette → SceneEditor)
@@ -491,10 +486,6 @@ export const useUIStore = create<UIState>((set, get) => ({
   storySummaryOpen: false,
   toggleStorySummary: () => set((state) => ({ storySummaryOpen: !state.storySummaryOpen })),
   closeStorySummary: () => set({ storySummaryOpen: false }),
-
-  plannerPanelOpen: false,
-  openPlannerPanel: () => set({ plannerPanelOpen: true }),
-  closePlannerPanel: () => set({ plannerPanelOpen: false }),
 
   dialogueInsertTrigger: 0,
   triggerDialogueInsert: () => set((s) => ({ dialogueInsertTrigger: s.dialogueInsertTrigger + 1 })),

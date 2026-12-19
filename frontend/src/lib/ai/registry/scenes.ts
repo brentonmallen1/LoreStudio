@@ -6,9 +6,9 @@ export const SCENES_FEATURES: Record<string, AIFeatureInfo> = {
     id: "scene-plan",
     label: "Plan Scene",
     type: "ai",
-    shortDescription: "AI-guided scene planning before you write",
+    shortDescription: "Plan this scene with the Assistant before you write",
     fullDescription:
-      "Helps you plan a scene before writing it, proposing why it's here, character goals, how it starts and ends, and key beats based on your story context.",
+      "A session in the Assistant that plans a scene before you write it: what happens, why it's here, how it starts and ends, key events and questions only you can answer, from your story so far. Apply writes a field to the scene sheet after you confirm it, and Undo takes it back. It never writes prose.",
     contextSources: [
       "Scene title & synopsis",
       "Adjacent scenes",

@@ -3,11 +3,11 @@ import { usePanelStore } from "./panelStore";
 import { create } from "zustand";
 import type { ChatMessage, LLMParams } from "../types";
 import type { SessionContext, ResolvedNames } from "../lib/ai/sessionTypes";
+import { resolveNames } from "../lib/ai/sessionNames";
 import { loadThinking, saveThinking } from "../lib/ai/conversationThinking";
 import { getSessionType } from "../lib/ai/sessionTypes";
 import { maybeAutoSummarize } from "../lib/ai/autoSummarize";
 import { conversationsApi } from "../api/conversations";
-import { useStoryStore } from "./storyStore";
 import { readEventStream } from "../lib/ai/eventStream";
 
 export interface AISession {
@@ -114,6 +114,8 @@ interface AIStore {
   // ── Messaging ────────────────────────────────────────────────────────────
   /** Add a user message and start streaming the assistant response */
   sendMessage: (sessionId: string, content: string, images?: string[], llmParams?: LLMParams) => void;
+  /** Add finished turns to a session whose type calls its own endpoint (the scene planner). */
+  appendMessages: (sessionId: string, messages: ChatMessage[]) => void;
   setMentionedRefs: (sessionId: string, refs: MentionedRef[]) => void;
   setThinking: (sessionId: string, thinking: boolean | undefined) => void;
   /** Cancel an in-progress streaming response */
@@ -166,29 +168,6 @@ interface AIStore {
 
 function makeSessionId() {
   return `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-}
-
-async function resolveNames(context: SessionContext): Promise<ResolvedNames> {
-  const { characters, stories, structure } = useStoryStore.getState();
-
-  const characterName = context.characterId
-    ? characters.find((c) => c.id === context.characterId)?.name
-    : undefined;
-
-  const storyTitle = context.storyId ? stories.find((s) => s.id === context.storyId)?.title : undefined;
-
-  function findNodeTitle(nodes: import("../types").StructureNode[], id: string): string | undefined {
-    for (const n of nodes) {
-      if (n.id === id) return n.title;
-      const found = findNodeTitle(n.children ?? [], id);
-      if (found) return found;
-    }
-    return undefined;
-  }
-
-  const nodeName = context.nodeId ? findNodeTitle(structure, context.nodeId) : undefined;
-
-  return { characterName, storyTitle, nodeName };
 }
 
 /** A resumed conversation takes back the Think first it was left with (lib/ai/conversationThinking). */
@@ -373,6 +352,20 @@ export const useAIStore = create<AIStore>((set, get) => ({
 
     return session;
   },
+
+  appendMessages: (sessionId, messages) =>
+    set((s) => ({
+      sessions: s.sessions.map((sess) =>
+        sess.id === sessionId
+          ? {
+              ...sess,
+              messages: [...sess.messages, ...messages],
+              contextLocked: true,
+              lastActiveAt: new Date().toISOString(),
+            }
+          : sess,
+      ),
+    })),
 
   setMentionedRefs: (sessionId, refs) =>
     set((s) => ({
@@ -591,6 +584,7 @@ export const useAIStore = create<AIStore>((set, get) => ({
   ) => {
     const typeMap: Record<string, string> = {
       scene: "scene-assistant",
+      "scene-plan": "scene-plan",
       story: "story-assistant",
       character: "interview",
       interview: "interview",
@@ -600,7 +594,7 @@ export const useAIStore = create<AIStore>((set, get) => ({
 
     const context: SessionContext = {
       storyId,
-      nodeId: contextType === "scene" ? (contextId ?? undefined) : undefined,
+      nodeId: contextType === "scene" || contextType === "scene-plan" ? (contextId ?? undefined) : undefined,
       characterId: contextType === "character" ? (contextId ?? undefined) : undefined,
     };
     // An interview or group interview carries on with its own record (doc 13 P1): the server
