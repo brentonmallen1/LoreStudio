@@ -169,6 +169,12 @@ export const SHORTCUTS = {
     scope: "global",
     modes: BOTH,
   },
+  // The prose's marks. TipTap binds these itself (Bold, Italic, Strike); they are listed so the
+  // `?` overlay and the selection toolbar's tooltips name them, and formatMarks.test.ts holds
+  // them to TipTap's keymap.
+  bold: { combo: "mod+b", label: "Bold", group: "Editor", scope: "editor", modes: BOTH },
+  italic: { combo: "mod+i", label: "Italic", group: "Editor", scope: "editor", modes: BOTH },
+  strike: { combo: "mod+shift+s", label: "Strikethrough", group: "Editor", scope: "editor", modes: BOTH },
   // No shortcut for Insert image (the editor's ⋯ menu) or the Writing coach (the selection
   // toolbar): ⇧⌘I and ⇧⌘R belong to browsers (developer tools, a hard reload), and so do
   // the ⌥⌘ forms.

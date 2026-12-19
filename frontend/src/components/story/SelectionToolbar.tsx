@@ -1,10 +1,25 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { CircleHelp, Diamond, Orbit, Feather, ListTodo, MessageSquare, Quote, Triangle } from "lucide-react";
+import {
+  Bold,
+  CircleHelp,
+  Diamond,
+  Orbit,
+  Feather,
+  Italic,
+  ListTodo,
+  MessageSquare,
+  Quote,
+  Strikethrough,
+  Triangle,
+} from "lucide-react";
 import { SHORTCUTS, formatCombo } from "../../lib/keyboard/shortcuts";
+import { formatTitle, type FormatMark } from "../editor/formatMarks";
 import type { NoteKind } from "../../types/notes";
 import { offerTip } from "../../stores/tipStore";
 import styles from "./SelectionToolbar.module.css";
+
+const MARK_ICONS = { bold: Bold, italic: Italic, strike: Strikethrough } as const;
 
 interface Props {
   /** DOMRect of the current text selection, or null if nothing is selected */
@@ -22,6 +37,11 @@ interface Props {
   onClicheCoach?: () => void;
   /** Writer mode renders no AI entries at all. */
   showAI?: boolean;
+  /** The marks to offer first (formatMarksFor): none in a script or with the toolbar turned off. */
+  formats?: FormatMark[];
+  /** Whether the selection already has the mark, shown as pressed. */
+  isFormatActive?: (mark: FormatMark["mark"]) => boolean;
+  onFormat?: (mark: FormatMark["mark"]) => void;
 }
 
 export default function SelectionToolbar({
@@ -35,6 +55,9 @@ export default function SelectionToolbar({
   onAnalyzeAudience,
   onClicheCoach,
   showAI = true,
+  formats = [],
+  isFormatActive,
+  onFormat,
 }: Props) {
   const toolbarRef = useRef<HTMLDivElement>(null);
 
@@ -65,6 +88,29 @@ export default function SelectionToolbar({
 
   return createPortal(
     <div ref={toolbarRef} className={styles.toolbar} role="toolbar" aria-label="Text actions">
+      {formats.length > 0 && onFormat && (
+        <>
+          {formats.map((m) => {
+            const Icon = MARK_ICONS[m.mark];
+            return (
+              <button
+                key={m.mark}
+                type="button"
+                className={`${styles.btn} ${styles.markBtn}`}
+                aria-label={m.label}
+                aria-pressed={isFormatActive?.(m.mark) ?? false}
+                title={formatTitle(m)}
+                // A press keeps the caret and the selection in the prose: the button never takes focus.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onFormat(m.mark)}
+              >
+                <Icon size={14} />
+              </button>
+            );
+          })}
+          <div className={styles.divider} />
+        </>
+      )}
       {showAI && (
         <>
           <button

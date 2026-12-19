@@ -58,6 +58,8 @@ A few keys worth learning early:
 
 **Settings › Typography** sets the **Interface size**, the **Writing size** and the **Line width**; the scene's ⋯ menu › **Type and width** changes the last two without leaving the page. Your settings follow your account to every device you sign in from.
 
+Select words in your prose and the toolbar over them starts with **Bold** ({{key:bold}}), **Italic** ({{key:italic}}) and **Strikethrough** ({{key:strike}}), the formatting your exports keep. A script has none: each element prints in its own style. Turn them off with **Formatting toolbar on selection** in the ⋯ menu › **Type and width**.
+
 LoreStudio also runs as an app on Macs with Apple silicon. **Settings › About and updates** shows your version and checks for a new one.
 
 ## The tutorial

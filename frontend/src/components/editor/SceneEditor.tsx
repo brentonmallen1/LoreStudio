@@ -34,6 +34,8 @@ import { useSceneDialogue } from "./useSceneDialogue";
 import { useSpeakerTip } from "./useSpeakerTip";
 import { usePassageJump } from "./usePassageJump";
 import { editorExtensions } from "./editorExtensions";
+import { formatMarksFor } from "./formatMarks";
+import { useWritingComfortStore } from "../../stores/writingComfortStore";
 import { blockStartPos, docBlocks, elementAt, setElement } from "./script/ScriptElementExtension";
 import { sceneLines } from "../../lib/script/syntax";
 import { useStoryFormat } from "../../lib/storyFormat";
@@ -107,6 +109,7 @@ export default function SceneEditor() {
   // A script and prose write alike; the format decides what lands (doc 25, D6).
   const format = useStoryFormat();
   const script = format !== "prose";
+  const formatToolbar = useWritingComfortStore((s) => s.formatToolbar);
   const editor = useEditor(
     {
       shouldRerenderOnTransaction: true,
@@ -459,6 +462,9 @@ export default function SceneEditor() {
         onAnalyzeAudience={() => openSelectionSession("audience-adherence")}
         onClicheCoach={() => openSelectionSession("cliche-coach")}
         showAI={aiAvailable}
+        formats={editor ? formatMarksFor(editor.schema, format, formatToolbar) : []}
+        isFormatActive={(mark) => !!editor?.isActive(mark)}
+        onFormat={(mark) => editor?.chain().focus().toggleMark(mark).run()}
       />
 
       {promisePick && activeStory && activeNode && (
