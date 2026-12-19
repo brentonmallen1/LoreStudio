@@ -50,13 +50,13 @@ describe("side panel sync", () => {
         kind: "state",
         from: "other",
         storyId: "s",
-        tabs: [{ id: "page:summaries", kind: "page", routeId: "summaries", path: "/summaries" }],
+        tabs: [{ id: "page:numbers", kind: "page", routeId: "numbers", path: "/numbers" }],
         showing: "tool:dialogue",
         highlight: null,
       },
     });
     expect(usePanelStore.getState().showing).toBe("tool:dialogue");
-    expect(usePanelStore.getState().tabs.map((t) => t.id)).toEqual(["page:summaries"]);
+    expect(usePanelStore.getState().tabs.map((t) => t.id)).toEqual(["page:numbers"]);
     expect(sent.length).toBe(before);
   });
 
@@ -84,9 +84,9 @@ describe("side panel sync", () => {
     const go = vi.fn();
     setNavigator(go);
     stop = startPanelSync("window");
-    navigateMain("/stories/s/summaries");
+    navigateMain("/stories/s/numbers");
     expect(go).not.toHaveBeenCalled();
-    expect(sent[sent.length - 1]).toMatchObject({ kind: "navigate", to: "/stories/s/summaries" });
+    expect(sent[sent.length - 1]).toMatchObject({ kind: "navigate", to: "/stories/s/numbers" });
     setNavigator(null);
   });
 

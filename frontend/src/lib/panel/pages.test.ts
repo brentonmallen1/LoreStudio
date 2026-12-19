@@ -16,7 +16,7 @@ describe("pages beside the prose", () => {
     const studio = besideRoutes("studio", true).map((r) => r.id);
     expect(writer).not.toContain("write");
     expect(writer).toContain("freewrite"); // the rail opens it as a tab
-    expect(writer).toContain("summaries");
+    expect(writer).not.toContain("summaries"); // an Outline view now
     expect(writer).toContain("outline"); // the same lines, narrow, with the scene being written marked
     expect(writer).toContain("manuscript");
     expect(studio).toContain("manuscript");

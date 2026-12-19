@@ -43,7 +43,7 @@ Discoveries offers something new to add. **Findings** asks you to look again at 
 - **Who is in a scene**: someone it reads as present in a scene. **Yes, they're here** records it.
 - **What the reader learns**: a fact the reader learns, or a clue or misdirection. **The reader knows this** or **Add to what the reader knows** adds it to Promises › **What the reader knows**.
 - **Between characters**: a relationship it suggests. **Add the relationship** keeps it on the characters' **Relationships**.
-- New characters and places it finds in a scene. With discovery switched on, the Scene sheet's **Assistant** page has **Analyze for discoveries**.
+- New characters and places it finds in a scene. With discovery switched on, the Scene sheet's **Who, where, when** page has **Analyze for discoveries**, under **Who is here**.
 
 The page's ⋯ › **What the Assistant looks for…** sets how it looks for new things in your prose: **Enable discovery features**, **Auto-analyze on save** (it reads each scene again after you save), what to **Look for** (characters, places, relationships, themes, objects) and a **Minimum confidence**. These change only what the Assistant does; the names found on your own machine always come in.
 

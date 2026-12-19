@@ -153,12 +153,12 @@ describe("launchers and tabs", () => {
   });
 
   it("opens a page beside the prose as a tab, one per page", () => {
-    usePanelStore.getState().openPage("summaries");
+    usePanelStore.getState().openPage("numbers");
     usePanelStore.getState().openPage("lorebook", "places");
     usePanelStore.getState().openPage("lorebook", "characters");
     const s = usePanelStore.getState();
     expect(s.tabs).toEqual([
-      { id: "page:summaries", kind: "page", routeId: "summaries", path: "/summaries" },
+      { id: "page:numbers", kind: "page", routeId: "numbers", path: "/numbers" },
       { id: "page:lorebook", kind: "page", routeId: "lorebook", path: "/lorebook/characters" },
     ]);
     expect(s.showing).toBe("page:lorebook");
@@ -171,10 +171,10 @@ describe("launchers and tabs", () => {
 
   it("a page opened from another page is open waiting at the prose", () => {
     usePanelStore.setState({ side: "pages" });
-    usePanelStore.getState().openPage("summaries");
+    usePanelStore.getState().openPage("numbers");
     usePanelStore.getState().setSide("writing");
     expect(usePanelStore.getState().open).toBe(true);
-    expect(usePanelStore.getState().showing).toBe("page:summaries");
+    expect(usePanelStore.getState().showing).toBe("page:numbers");
   });
 
   it("remembers where a page tab moved to, and saves it with the story", () => {

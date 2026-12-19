@@ -21,6 +21,8 @@ describe("how the Outline is looked at, per device", () => {
 
   it("reads only the views and orders there are", () => {
     expect(asView("board")).toBeNull();
+    // The old Summaries page's address asks for this view.
+    expect(asView("summaries")).toBe("summaries");
     expect(asOrder("reader")).toBe("reader");
     localStorage.setItem("ls_outline_view", "board");
     expect(loadView()).toBe("list");
