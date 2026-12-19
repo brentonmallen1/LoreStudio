@@ -13,13 +13,13 @@ export interface KindOption {
 
 /**
  * One row of chips that narrows a section to one kind, All first. The pressed chip is the
- * kind shown; picking it again changes nothing (All is its own chip).
+ * kind shown. Every click reaches `onChange`, the pressed chip's too, so the page returns early
+ * when the kind is already shown (and keeps the open entry).
  */
 export default function KindFilter({
   kinds,
   value,
   onChange,
-  allLabel = "All",
   allCount,
   label = "Show",
 }: {
@@ -27,7 +27,6 @@ export default function KindFilter({
   /** The kind shown, null for All. */
   value: string | null;
   onChange: (kind: string | null) => void;
-  allLabel?: string;
   allCount?: number;
   label?: string;
 }) {
@@ -39,7 +38,7 @@ export default function KindFilter({
         aria-pressed={value === null}
         onClick={() => onChange(null)}
       >
-        {allLabel}
+        All
         {allCount !== undefined && <span>{allCount}</span>}
       </button>
       {kinds.map(({ id, label: name, icon: Icon, count, purpose }) => (

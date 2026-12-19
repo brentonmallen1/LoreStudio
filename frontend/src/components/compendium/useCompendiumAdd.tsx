@@ -14,13 +14,15 @@ export type AddKind = ResearchType | "image" | "diagram";
 /**
  * The Compendium's one Add (places audit, idea 3): a research note, link or document, an
  * image or a diagram, each made the way its old section made it. `onAdded` gets the address
- * to show next: the new entry, or the images just uploaded.
+ * to show next: the new entry, or the images just uploaded. `uploading` is true while images
+ * are going up, and Image waits until they have.
  */
 export function useCompendiumAdd(storyId: string, onAdded: (to: string) => void) {
   const [research, setResearch] = useState<ResearchType | null>(null);
   const [diagram, setDiagram] = useState(false);
   const [diagramType, setDiagramType] = useState<"mindmap" | "flowchart">("mindmap");
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
   function add(kind: AddKind) {
@@ -31,6 +33,7 @@ export function useCompendiumAdd(storyId: string, onAdded: (to: string) => void)
 
   async function upload(files: File[]) {
     let failed = 0;
+    setUploading(true);
     for (const f of files) {
       try {
         await api.uploadAsset(storyId, f);
@@ -38,6 +41,7 @@ export function useCompendiumAdd(storyId: string, onAdded: (to: string) => void)
         failed += 1;
       }
     }
+    setUploading(false);
     if (failed) toast.error(`${failed} of ${files.length} files could not be uploaded.`);
     onAdded(sectionPath(storyId, "compendium", "images"));
   }
@@ -59,7 +63,13 @@ export function useCompendiumAdd(storyId: string, onAdded: (to: string) => void)
     { label: "Research note", icon: FileText, group: "Research", onSelect: () => add("note") },
     { label: "Link", icon: LinkIcon, group: "Research", onSelect: () => add("url") },
     { label: "Document", icon: FileIcon, group: "Research", onSelect: () => add("document") },
-    { label: "Image", icon: ImageIcon, group: "Images and diagrams", onSelect: () => add("image") },
+    {
+      label: "Image",
+      icon: ImageIcon,
+      group: "Images and diagrams",
+      onSelect: () => add("image"),
+      disabled: uploading,
+    },
     { label: "Diagram", icon: Network, group: "Images and diagrams", onSelect: () => add("diagram") },
   ];
 
@@ -125,5 +135,5 @@ export function useCompendiumAdd(storyId: string, onAdded: (to: string) => void)
     </>
   );
 
-  return { add, items, dialogs };
+  return { add, items, uploading, dialogs };
 }

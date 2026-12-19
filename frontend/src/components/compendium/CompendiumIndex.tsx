@@ -43,7 +43,7 @@ export default function CompendiumIndex({ storyId }: PageProps) {
   const [q, setQ] = useState("");
   // Bumped after an Add, so the kind's own list reads again with the new thing in it.
   const [version, setVersion] = useState(0);
-  const { add, items, dialogs } = useCompendiumAdd(storyId, (to) => {
+  const { add, items, uploading, dialogs } = useCompendiumAdd(storyId, (to) => {
     setVersion((v) => v + 1);
     navigate(to);
   });
@@ -52,9 +52,11 @@ export default function CompendiumIndex({ storyId }: PageProps) {
     Promise.all([api.listCompendiumEntries(storyId, {}), api.listAssets(storyId), api.listDiagrams(storyId)])
       .then(([e, a, d]) => setRows(indexRows(e, a, d)))
       .catch(() => setRows([]));
+  // Read again on every kind and entry change too: this page stays mounted across them, and a
+  // delete, rename or upload made in a kind's own view must reach All and the counts.
   useEffect(() => {
     void load();
-  }, [storyId, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [storyId, version, kind, entryId]); // eslint-disable-line react-hooks/exhaustive-deps
   useReloadOnUndo(
     ["compendium_entry", "compendium_attachment", "story_asset", "diagram", "series_element_member"],
     () => void load(),
@@ -80,15 +82,21 @@ export default function CompendiumIndex({ storyId }: PageProps) {
   }, [found, storyId, navigate]);
 
   function choose(next: string | null) {
+    if (next === kind) return;
     saveKind("compendium", storyId, next);
     navigate(sectionPath(storyId, "compendium", next ?? "everything"));
   }
 
   const body =
     kind === "research" ? (
-      <CompendiumPanel key={version} storyId={storyId} onAdd={() => add("note")} />
+      <CompendiumPanel
+        key={version}
+        storyId={storyId}
+        onAdd={() => add("note")}
+        onChanged={() => void load()}
+      />
     ) : kind === "images" || kind === "diagrams" ? (
-      <MediaPage key={`${kind}:${version}`} kind={kind} />
+      <MediaPage key={`${kind}:${version}`} kind={kind} onChanged={() => void load()} />
     ) : null;
 
   // An open entry is its own page, with its own way back.
@@ -107,6 +115,7 @@ export default function CompendiumIndex({ storyId }: PageProps) {
         label: first.label,
         icon: Plus,
         onClick: () => add(first.kind),
+        disabled: first.kind === "image" && uploading,
         menu: items,
         menuLabel: "Other things to add",
       }
@@ -123,18 +132,21 @@ export default function CompendiumIndex({ storyId }: PageProps) {
         }
         primary={primary}
         aside={
-          !kind && (
-            <label className={styles.search}>
-              <Search size={13} aria-hidden />
-              <input
-                type="search"
-                placeholder="Search the Compendium…"
-                aria-label="Search the Compendium"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-            </label>
-          )
+          <>
+            {uploading && <span className={styles.uploading}>Uploading…</span>}
+            {!kind && (
+              <label className={styles.search}>
+                <Search size={13} aria-hidden />
+                <input
+                  type="search"
+                  placeholder="Search the Compendium…"
+                  aria-label="Search the Compendium"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </label>
+            )}
+          </>
         }
         chips={
           <KindFilter

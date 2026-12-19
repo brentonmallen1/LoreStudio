@@ -18,13 +18,26 @@ type Tab = "media" | "diagrams";
 /**
  * The Compendium's images and diagrams (Everything filtered to Images or Diagrams; doc 12 P1,
  * places audit idea 3), and an image's sheet or a diagram's editor when one is open. The
- * Compendium's header, filter and Add sit above the list.
+ * Compendium's header, filter and Add sit above the list. `onChanged` hears of every upload,
+ * edit and delete of an image and every diagram deleted from the list, so the Compendium's All
+ * and counts read again (a diagram renamed in its editor reaches them when the editor closes).
  */
-export default function MediaPage({ kind }: { kind: "images" | "diagrams" }) {
+export default function MediaPage({
+  kind,
+  onChanged,
+}: {
+  kind: "images" | "diagrams";
+  onChanged: () => void;
+}) {
   const { storyId, entryId } = useParams<{ storyId: string; entryId?: string }>();
   const navigate = useNavigate();
   const tab: Tab = kind === "diagrams" ? "diagrams" : "media";
-  const [assets, setAssets] = useState<StoryAsset[] | null>(null);
+  const [assets, setLoadedAssets] = useState<StoryAsset[] | null>(null);
+  // Changes made here (not reads) go through this, and the Compendium hears of them.
+  const setAssets = (next: StoryAsset[] | ((prev: StoryAsset[] | null) => StoryAsset[])) => {
+    setLoadedAssets(next);
+    onChanged();
+  };
   const [diagrams, setDiagrams] = useState<DiagramSummary[]>([]);
   const [loadedDiagram, setLoadedDiagram] = useState<Diagram | null>(null);
   const activeDiagram = tab === "diagrams" && entryId && loadedDiagram?.id === entryId ? loadedDiagram : null;
@@ -36,15 +49,15 @@ export default function MediaPage({ kind }: { kind: "images" | "diagrams" }) {
     if (!storyId) return;
     api
       .listAssets(storyId)
-      .then(setAssets)
-      .catch(() => setAssets([]));
+      .then(setLoadedAssets)
+      .catch(() => setLoadedAssets([]));
     loadDiagrams();
   }, [storyId]);
 
   // Undo reaches images and diagrams, and what a series shares (v1.5): read them again.
   useReloadOnUndo(["story_asset", "asset_attachment", "diagram", "series_element_member"], () => {
     if (!storyId) return;
-    void api.listAssets(storyId).then(setAssets, () => {});
+    void api.listAssets(storyId).then(setLoadedAssets, () => {});
     void loadDiagrams();
   });
 
@@ -73,6 +86,7 @@ export default function MediaPage({ kind }: { kind: "images" | "diagrams" }) {
     await api.deleteDiagram(id);
     said();
     setDiagrams((prev) => prev.filter((d) => d.id !== id));
+    onChanged();
     if (activeDiagram?.id === id) closeDiagram();
     setConfirmDelete(null);
   }
