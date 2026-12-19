@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 import { writeProgress } from "../../lib/firstStory/progress";
+import { useSeriesStore } from "../../stores/seriesStore";
+import { useStoryStore } from "../../stores/storyStore";
+import type { Story } from "../../types";
 import FirstStoryWayIn from "./FirstStoryWayIn";
 
 function draw() {
@@ -12,7 +15,11 @@ function draw() {
   );
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  useStoryStore.setState({ activeStory: { id: "s1", story_format: "prose" } as Story });
+  useSeriesStore.setState({ storyId: null, series: null, position: null });
+});
 
 describe("the First story guide's way in on Plan with questions", () => {
   it("offers to start the guide, prominently, when it was never opened", () => {
@@ -70,5 +77,34 @@ describe("the First story guide's way in on Plan with questions", () => {
       "/stories/s1/first-story",
       "/stories/s2/first-story",
     ]);
+  });
+
+  it("is only the quiet line for a script, which the guide is not written for", () => {
+    // Given a screenplay whose guide was never opened
+    useStoryStore.setState({ activeStory: { id: "s1", story_format: "screenplay" } as Story });
+    // When Plan with questions opens
+    draw();
+    // Then there is no box, only the quiet line with the way in
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.getByRole("link", { name: "Start it" }).getAttribute("href")).toBe(
+      "/stories/s1/first-story",
+    );
+  });
+
+  it("is only the quiet line for a later book in a series", () => {
+    // Given the second book of a series
+    useSeriesStore.setState({ storyId: "s1", position: 1 });
+    draw();
+    // Then there is no box
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.getByRole("link", { name: "Start it" })).toBeTruthy();
+  });
+
+  it("still offers the box for the first book of a series", () => {
+    // Given the first book of a series
+    useSeriesStore.setState({ storyId: "s1", position: 0 });
+    draw();
+    // Then the box stands out as for any book of its own
+    expect(screen.getByRole("region", { name: "New to this? Start the First story guide" })).toBeTruthy();
   });
 });

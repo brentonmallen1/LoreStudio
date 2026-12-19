@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -6,8 +6,9 @@ import type { AIJob } from "../../api/jobs";
 import { server } from "../../test/mocks/server";
 import { JOB_FINISHED_EVENT, useJobsStore } from "../../stores/jobsStore";
 import { useStoryStore } from "../../stores/storyStore";
-import type { StructureNode } from "../../types";
+import type { Story, StructureNode } from "../../types";
 import SummaryOverviewView from "./SummaryOverviewView";
+import { useReloadOnSummaries } from "./useSummaryBatch";
 
 const scene = {
   id: "a",
@@ -57,7 +58,7 @@ function draw() {
 
 beforeEach(() => {
   useJobsStore.setState({ jobs: [], live: [], loaded: false });
-  useStoryStore.setState({ structure: [scene] });
+  useStoryStore.setState({ structure: [scene], activeStory: { id: "s1" } as Story });
 });
 
 describe("Outline › Summaries and the batch started from the header's ⋯", () => {
@@ -83,9 +84,41 @@ describe("Outline › Summaries and the batch started from the header's ⋯", ()
         }),
       );
     });
-    // Then it says so, and the summaries are read again
+    // Then it says so; the story's workspace reads the summaries again, not this view
     expect(await screen.findByText("Generated 4 of 5 scenes.")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(loads()).toBe(0);
+  });
+
+  it("shows the new summaries of a batch that ended while Summaries was closed", async () => {
+    // Given the story open (its workspace listening) and Summaries not on screen
+    const loads = serve([]);
+    renderHook(() => useReloadOnSummaries("s1"));
+    // When this story's batch finishes
+    act(() => {
+      window.dispatchEvent(new CustomEvent(JOB_FINISHED_EVENT, { detail: job({ status: "done" }) }));
+    });
     await waitFor(() => expect(loads()).toBe(1));
+    // Then Summaries, opened afterwards, shows the new summary
+    draw();
+    fireEvent.click(screen.getByRole("button", { name: /The storm/ }));
+    expect(screen.getByText("Eleanor tends the light.")).toBeTruthy();
+  });
+
+  it("does not read the tree again for another story's batch or a stopped one", async () => {
+    // Given the story open
+    const loads = serve([]);
+    renderHook(() => useReloadOnSummaries("s1"));
+    // When another story's batch finishes, and this story's is stopped
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(JOB_FINISHED_EVENT, { detail: job({ status: "done", story_id: "s2" }) }),
+      );
+      window.dispatchEvent(new CustomEvent(JOB_FINISHED_EVENT, { detail: job({ status: "cancelled" }) }));
+    });
+    // Then the tree is not read again
+    await new Promise((r) => setTimeout(r, 20));
+    expect(loads()).toBe(0);
   });
 
   it("ignores a batch that ends for another story", async () => {

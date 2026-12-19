@@ -31,7 +31,7 @@ function flattenNodes(nodes: StructureNode[]): StructureNode[] {
  * Writer mode, each one's line of what happens.
  */
 export default function SummaryOverviewView({ storyId }: { storyId: string }) {
-  const { structure, setStructure } = useStoryStore();
+  const structure = useStoryStore((s) => s.structure);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const [streamText, setStreamText] = useState("");
@@ -97,9 +97,10 @@ export default function SummaryOverviewView({ storyId }: { storyId: string }) {
     abortRef.current?.abort();
   }
 
-  // The batch ended, wherever it was started: say how it went and show the new summaries.
+  // The batch ended, wherever it was started: say how it went. The story's workspace reads the
+  // tree again (useReloadOnSummaries), so the new summaries show even if this view was closed.
   const batchDone = useCallback(
-    async (job: AIJob) => {
+    (job: AIJob) => {
       if (job.story_id !== storyId || job.status === "cancelled") return;
       const result = (job.result ?? {}) as { summarized_count?: number; total_scenes?: number };
       setBatchResult(
@@ -107,9 +108,8 @@ export default function SummaryOverviewView({ storyId }: { storyId: string }) {
           ? `Generated ${result.summarized_count ?? 0} of ${result.total_scenes ?? 0} scenes.`
           : "Batch generation failed.",
       );
-      setStructure(await api.getStructure(storyId));
     },
-    [storyId, setStructure],
+    [storyId],
   );
   useOnJobFinished([SUMMARY_JOB], batchDone);
 

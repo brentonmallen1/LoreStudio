@@ -9,6 +9,7 @@ import CarryOverStep from "../series/CarryOverStep";
 import { carryItem, carryKey } from "../../lib/series/carry";
 import { sequelCandidates } from "../../lib/series/sequelOf";
 import { DEFAULT_TEMPLATE, formatOf, templatesFor } from "../../lib/storyFormat";
+import { offersFirstStory } from "../../lib/firstStory/progress";
 import { landingPath, styleOf } from "../../lib/workingStyle";
 import type { StoryFormat, StoryStructureTemplate, WorkingStyle } from "../../types";
 import TemplateManagerDialog from "../templates/TemplateManagerDialog";
@@ -132,8 +133,7 @@ export default function CreateStoryDialog({ onClose, sequelTo }: Props) {
   }
 
   const offered = templatesFor(templates, format);
-  // The First story guide is written for prose, and for a book of its own.
-  const offerFirst = !previous && format === "prose";
+  const offerFirst = offersFirstStory(format, previous !== null);
 
   const carrying = previous !== null && step === "carry";
   const footer = (

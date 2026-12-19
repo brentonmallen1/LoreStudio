@@ -4,7 +4,7 @@ Work out what your story is, one small question at a time. Nothing here is requi
 
 ## Pick a way in
 
-New to writing a long story? **New to this? Start the First story guide**, at the top of the page, opens seven short steps from an idea to a first scene, and says how far you have got ("Not started", "Step 3 of 7"). **Not now** turns it into one quiet line, **First story guide · Start it**, in this browser for every story; once the guide is done it is one quiet line too, with **Open it again**.
+New to writing a long story? **New to this? Start the First story guide**, at the top of the page, opens seven short steps from an idea to a first scene, and says how far you have got ("Not started", "Step 3 of 7"). **Not now** turns it into one quiet line, **First story guide · Start it**, in this browser for every story; once the guide is done it is one quiet line too, with **Open it again**. A screenplay, a stage play or a later book in a series, which the guide is not written for, only shows the quiet line.
 
 Open logo menu › **Plan with questions** and choose a way in. Each says roughly how long it takes:
 
