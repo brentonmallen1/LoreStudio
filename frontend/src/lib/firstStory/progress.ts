@@ -35,16 +35,37 @@ export function writeProgress(storyId: string, p: Progress) {
 }
 
 /**
- * The guide's place for the logo menu (A2): "Done" once the first scene is written, "3 of 7"
- * while on the way, nothing when it was never opened in this browser.
+ * How far the author has got, for the guide's way in on Plan with questions: "Done" once the
+ * first scene is written, "Step 3 of 7" while on the way, "Not started" when it was never
+ * opened in this browser.
  */
-export function guideStatus(storyId: string): string | null {
+export function guideStatus(storyId: string): string {
   try {
-    if (localStorage.getItem(key(storyId)) === null) return null;
+    if (localStorage.getItem(key(storyId)) === null) return "Not started";
   } catch {
-    return null;
+    return "Not started";
   }
   const p = readProgress(storyId);
   if (p.done.includes("write")) return "Done";
-  return `${Math.min(p.step, STEPS.length - 1) + 1} of ${STEPS.length}`;
+  return `Step ${Math.min(p.step, STEPS.length - 1) + 1} of ${STEPS.length}`;
+}
+
+const QUIET_KEY = "ls_first_story_quiet";
+
+/** Whether "Not now" put the guide's way in on Plan with questions to one quiet line, in this
+ *  browser, for every story. */
+export function guideQuiet(): boolean {
+  try {
+    return localStorage.getItem(QUIET_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function quietGuide() {
+  try {
+    localStorage.setItem(QUIET_KEY, "1");
+  } catch {
+    /* private window: quiet for this visit only */
+  }
 }

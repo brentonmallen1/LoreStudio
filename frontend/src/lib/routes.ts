@@ -47,6 +47,9 @@ export interface StoryRoute {
   purpose?: string;
   /** The guide its header's "How this page works" opens (an id in `guides/index.ts`). */
   guide?: string;
+  /** Not a row in the logo menu or the book's menu: reached from another page's way in (the
+   *  First story guide, from Plan with questions), the palette and its address. */
+  menu?: false;
 }
 
 /**
@@ -94,8 +97,9 @@ export function storyPath(storyId: string, route: StoryRoute): string {
   return `/stories/${storyId}${route.path}`;
 }
 
+/** The pages the logo menu lists in a mode. */
 export function routesFor(mode: UIMode): StoryRoute[] {
-  return STORY_ROUTES.filter((r) => r.modes.includes(mode));
+  return STORY_ROUTES.filter((r) => r.menu !== false && r.modes.includes(mode));
 }
 
 export function findRoute(id: string): StoryRoute | undefined {

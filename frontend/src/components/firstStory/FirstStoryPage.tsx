@@ -10,8 +10,8 @@ import styles from "./FirstStory.module.css";
 /**
  * The First story guide (doc 18 C10): seven short steps for a new writer, from an idea in a
  * sentence to the first scene, each saying what it becomes. Every answer is real story data the
- * moment it is saved; skip any step, leave at any point, come back from the logo menu or the
- * palette. In a narrow container (beside the prose) the steps are one dropdown (A2).
+ * moment it is saved; skip any step, leave at any point, come back from the way in at the top of
+ * Plan with questions or the palette. In a narrow container (beside the prose) the steps are one dropdown (A2).
  */
 export default function FirstStoryPage({ storyId }: { storyId: string }) {
   const [progress, setProgress] = useState<Progress>(() => readProgress(storyId));

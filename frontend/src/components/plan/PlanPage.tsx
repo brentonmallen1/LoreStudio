@@ -9,6 +9,7 @@ import AIFeatureInfoTrigger from "../ai/AIFeatureInfoTrigger";
 import TermText from "../common/TermText";
 import PageHeader from "../layout/PageHeader";
 import BookInSeriesLine from "../series/plan/BookInSeriesLine";
+import FirstStoryWayIn from "./FirstStoryWayIn";
 import MethodSteps from "./MethodSteps";
 import styles from "./Plan.module.css";
 
@@ -19,7 +20,7 @@ import styles from "./Plan.module.css";
  * the Outline's scenes), so nothing is written twice and switching ways loses nothing. Each
  * way has a plain name; the name it is known by is small print. The beat boards and the
  * Timeline that once sat here are the Outline's tray and its "As it happens" now; their old
- * addresses go there.
+ * addresses go there. The First story guide's way in opens the page.
  */
 export default function PlanPage({ storyId }: { storyId: string }) {
   const [params, setParams] = useSearchParams();
@@ -65,6 +66,7 @@ export default function PlanPage({ storyId }: { storyId: string }) {
       />
       <BookInSeriesLine storyId={storyId} />
       <div className={styles.body}>
+        <FirstStoryWayIn storyId={storyId} />
         {!method || choosing ? (
           <WayPicker
             storyId={storyId}

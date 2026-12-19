@@ -29,6 +29,66 @@
   padding: 1.5rem max(1rem, calc((100% - var(--page-measure)) / 2)) 4rem;
 }
 
+/* ── The First story guide's way in (places audit, idea 5) ── */
+
+.guideWayIn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  max-width: var(--page-width-form);
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-tone);
+}
+
+.guideIcon {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.guideText {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.guideTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.guideWhat {
+  margin: 0.15rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.guideStatus {
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.guideGo {
+  composes: btn-secondary from global;
+  text-decoration: none;
+}
+
+/* Done, or put off with Not now: one quiet line, the way in still there. */
+.guideDone {
+  margin: 0 0 1rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+}
+
+.guideDone a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
 /* ── Method picker ── */
 
 .picker {

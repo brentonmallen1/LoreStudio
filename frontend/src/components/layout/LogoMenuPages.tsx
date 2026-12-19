@@ -11,7 +11,6 @@ import {
   type RouteSection,
 } from "../../lib/routes";
 import { useAIAvailable, useMode } from "../../lib/mode";
-import { guideStatus } from "../../lib/firstStory/progress";
 import { useStoryStore } from "../../stores/storyStore";
 import { openBesideTheProse } from "../../lib/panel/openBeside";
 import { canOpenBeside } from "../../lib/panel/pages";
@@ -141,10 +140,8 @@ export default function LogoMenuPages({
               const sections = visible(r);
               const fanned = fan?.id === r.id;
               const current = here ? sections.find((sec) => sec.path !== "" && sectionOn(r, sec)) : undefined;
-              const status = r.id === "first-story" ? guideStatus(storyId) : null;
-              // The First story guide says what it is under its name (A2); every other page says
-              // it in a tooltip, on hover and on focus (doc 30 D2b), and to a screen reader.
-              const purposeShown = r.id === "first-story";
+              // A page says what it is for in a tooltip, on hover and on focus (doc 30 D2b), and
+              // to a screen reader.
               return (
                 <div
                   key={r.id}
@@ -163,7 +160,7 @@ export default function LogoMenuPages({
                     className={`${styles.row} ${here ? styles.rowOn : ""}`}
                     aria-current={here ? "page" : undefined}
                     aria-describedby={r.purpose ? `purpose-${r.id}` : undefined}
-                    {...tip.bind(purposeShown ? undefined : r.purpose)}
+                    {...tip.bind(r.purpose)}
                     onKeyDown={(e) => {
                       if (e.key === "ArrowRight" && sections.length) {
                         e.preventDefault();
@@ -173,24 +170,13 @@ export default function LogoMenuPages({
                     }}
                   >
                     <Icon size={16} className={styles.rowIcon} aria-hidden />
-                    {r.purpose && !purposeShown && (
+                    {r.purpose && (
                       <span id={`purpose-${r.id}`} hidden>
                         {r.purpose}
                       </span>
                     )}
-                    {r.purpose && purposeShown ? (
-                      <span className={styles.rowText}>
-                        <span className={styles.rowLabel}>{r.label}</span>
-                        <span className={styles.purpose} id={`purpose-${r.id}`}>
-                          {r.purpose}
-                        </span>
-                      </span>
-                    ) : (
-                      <span className={styles.rowLabel}>{r.label}</span>
-                    )}
-                    {status ? (
-                      <span className={styles.hint}>{status}</span>
-                    ) : count ? (
+                    <span className={styles.rowLabel}>{r.label}</span>
+                    {count ? (
                       <span className={styles.count} aria-label={`${count} open`}>
                         {count}
                       </span>
