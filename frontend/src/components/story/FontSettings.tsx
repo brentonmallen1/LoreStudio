@@ -31,7 +31,8 @@ export default function FontSettings() {
     setElementGuides,
   } = useUIStore();
   const currentFont = FONT_OPTIONS.find((f) => f.value === editorFontFamily);
-  const { lineSpacing, setLineSpacing, typewriter, setTypewriter } = useWritingComfortStore();
+  const { lineSpacing, setLineSpacing, typewriter, setTypewriter, formatToolbar, setFormatToolbar } =
+    useWritingComfortStore();
 
   return (
     <div className={styles.picker}>
@@ -115,6 +116,13 @@ export default function FontSettings() {
           <span className={styles.toggleHint}>
             Keep the line you are writing at the same height on screen
           </span>
+        </span>
+      </label>
+      <label className={styles.toggleRow}>
+        <input type="checkbox" checked={formatToolbar} onChange={(e) => setFormatToolbar(e.target.checked)} />
+        <span>
+          Formatting toolbar on selection
+          <span className={styles.toggleHint}>Bold, italic and strikethrough over selected prose</span>
         </span>
       </label>
       <label className={styles.toggleRow}>

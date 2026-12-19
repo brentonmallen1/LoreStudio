@@ -49,6 +49,19 @@
   color: var(--color-text);
 }
 
+/* A mark: a named 24px square, deep vellum while the selection has it (DESIGN.md, Buttons). */
+.markBtn {
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+}
+
+.markBtn[aria-pressed="true"] {
+  background: var(--color-button-hover);
+  color: var(--color-text);
+}
+
 .coachBtn {
   color: var(--color-ai-coach);
 }

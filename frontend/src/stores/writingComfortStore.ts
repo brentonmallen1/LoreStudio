@@ -7,6 +7,8 @@ import { PREFS_ADOPTED_EVENT, rememberPref } from "../lib/preferences/accountPre
  * - **Line spacing:** the prose's line height, set as `--editor-line-height` (SceneEditor.module.css).
  * - **Typewriter scrolling:** the line being written stays at the same height on screen, the
  *   page moving under it (components/editor/TypewriterExtension.ts). Off by default.
+ * - **Formatting toolbar on selection:** bold, italic and strikethrough in the selection
+ *   toolbar over selected prose (components/editor/formatMarks.ts). On by default.
  */
 export type LineSpacing = "snug" | "normal" | "airy" | "double";
 
@@ -22,17 +24,22 @@ interface WritingComfortState {
   setLineSpacing: (spacing: LineSpacing) => void;
   typewriter: boolean;
   setTypewriter: (on: boolean) => void;
+  formatToolbar: boolean;
+  setFormatToolbar: (on: boolean) => void;
 }
 
-function readSaved(): { lineSpacing: LineSpacing; typewriter: boolean } {
+type Saved = Pick<WritingComfortState, "lineSpacing" | "typewriter" | "formatToolbar">;
+
+function readSaved(): Saved {
   try {
     const spacing = localStorage.getItem("ls_line_spacing");
     return {
       lineSpacing: (LINE_SPACINGS.some((s) => s.value === spacing) ? spacing : "normal") as LineSpacing,
       typewriter: localStorage.getItem("ls_typewriter") === "on",
+      formatToolbar: localStorage.getItem("ls_format_toolbar") !== "off",
     };
   } catch {
-    return { lineSpacing: "normal", typewriter: false };
+    return { lineSpacing: "normal", typewriter: false, formatToolbar: true };
   }
 }
 
@@ -57,6 +64,10 @@ export const useWritingComfortStore = create<WritingComfortState>((set, get) => 
     rememberPref("ls_typewriter", typewriter ? "on" : "off");
     apply(get().lineSpacing, typewriter);
     set({ typewriter });
+  },
+  setFormatToolbar: (formatToolbar) => {
+    rememberPref("ls_format_toolbar", formatToolbar ? "on" : "off");
+    set({ formatToolbar });
   },
 }));
 
