@@ -22,7 +22,7 @@ In Studio mode, the Snowflake steps offer **Get guidance on this answer**: the A
 
 ## The scene list becomes the book
 
-Each line of the scene list is a real scene in your **Outline**, marked **planned** until it has words. Press **Enter** at the end of the last line to add the next one. **In your Outline now**, under the list, says how many there are and opens the Outline.
+The scene list is your **Outline**'s list itself, with the same keys: each line is a real scene, marked **planned** until it has words, so a change here is a change there. Press **Enter** to add the next line, **Tab** to tuck it under the one above, and drag ⋮⋮ to reorder. **This list is your Outline**, under it, says how many scenes there are and opens the Outline for its Cards and its tray of ideas.
 
 On a classic pattern, **Plan a scene for this moment** places the scene beside its neighbouring moments, so you can plan in any order.
 

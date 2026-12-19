@@ -16,17 +16,21 @@ import styles from "./Outline.module.css";
  * The Outline with nothing in it yet, by how the writer works (doc 29 D2): a planner gets a
  * line ready to type into, with the keys explained; a discovery writer is told it fills in
  * as they write, and the way to the first scene. `onStarted` gets the first line's scene.
+ * Inside Plan with questions (`inPlan`) it is always the line to type, without the ways to
+ * the page it is already on.
  */
 export default function OutlineEmpty({
   storyId,
   style,
   onStarted,
+  inPlan = false,
 }: {
   storyId: string;
   style: WorkingStyle;
   onStarted: (sceneId: string) => void;
+  inPlan?: boolean;
 }) {
-  if (style === "discover")
+  if (style === "discover" && !inPlan)
     return (
       <div className={styles.empty}>
         <EmptyState
@@ -35,10 +39,18 @@ export default function OutlineEmpty({
         />
       </div>
     );
-  return <FirstLine storyId={storyId} onStarted={onStarted} />;
+  return <FirstLine storyId={storyId} onStarted={onStarted} inPlan={inPlan} />;
 }
 
-function FirstLine({ storyId, onStarted }: { storyId: string; onStarted: (sceneId: string) => void }) {
+function FirstLine({
+  storyId,
+  onStarted,
+  inPlan,
+}: {
+  storyId: string;
+  onStarted: (sceneId: string) => void;
+  inPlan: boolean;
+}) {
   const template = useStoryStore((s) => s.activeTemplate);
   const shape = shapeOf(template);
   const { save, reload } = useOutlineActions(storyId);
@@ -96,17 +108,19 @@ function FirstLine({ storyId, onStarted }: { storyId: string; onStarted: (sceneI
           )}
           <li>Each line becomes a {levelWord(shape, leaf)} you can write when you're ready.</li>
         </ul>
-        <div className={styles.emptyMore}>
-          <span className={styles.emptyAsk}>Not sure what happens yet?</span>
-          <div className={styles.emptyButtons}>
-            <Link to={`/stories/${storyId}/plan`} className={styles.secondary}>
-              Plan with questions
-            </Link>
-            <Link to={`/stories/${storyId}/plan`} className={styles.secondary}>
-              Start from a classic pattern
-            </Link>
+        {!inPlan && (
+          <div className={styles.emptyMore}>
+            <span className={styles.emptyAsk}>Not sure what happens yet?</span>
+            <div className={styles.emptyButtons}>
+              <Link to={`/stories/${storyId}/plan`} className={styles.secondary}>
+                Plan with questions
+              </Link>
+              <Link to={`/stories/${storyId}/plan`} className={styles.secondary}>
+                Start from a classic pattern
+              </Link>
+            </div>
           </div>
-        </div>
+        )}
         <div className={styles.emptyExample}>
           <span className={styles.exampleLabel}>For example, from The Last Lighthouse</span>
           <span>
