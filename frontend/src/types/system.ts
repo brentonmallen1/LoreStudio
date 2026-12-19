@@ -5,6 +5,12 @@ export interface DbBackupInfo {
   size_bytes: number;
 }
 
+/** A copy in the backups folder that Settings can restore: a backup, or the database as it was
+ * before a restore or an upgrade. */
+export interface RestorableBackup extends DbBackupInfo {
+  kind: "backup" | "before-restore" | "before-upgrade";
+}
+
 export interface SystemStatus {
   version: string;
   env: string;
@@ -20,6 +26,8 @@ export interface SystemStatus {
     /** A second place each backup is copied to (BACKUPS_COPY_PATH), or null. */
     copy_path?: string | null;
     copy_count?: number;
+    /** Every copy that can be restored, newest first. */
+    restorable?: RestorableBackup[];
   };
   insecure_defaults: string[];
 }

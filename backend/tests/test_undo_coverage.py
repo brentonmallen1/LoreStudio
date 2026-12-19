@@ -283,6 +283,13 @@ WHOLE_STORIES = (
     "POST /api/system/tutorial/restart",
 )
 
+WHOLE_DATABASE = (
+    # Restoring a backup replaces the whole database, the change log with it, for every
+    # account: there is no history left to step back through. The database as it was is kept
+    # first as a before-restore backup, which the same restore brings back.
+    "POST /api/system/backups/restore",
+)
+
 NOT_UNDOABLE_GROUPS: dict[str, tuple[str, ...]] = {
     "AI calls and analyses": AI_CALLS,
     "conversations": CONVERSATIONS,
@@ -297,6 +304,7 @@ NOT_UNDOABLE_GROUPS: dict[str, tuple[str, ...]] = {
     "media files": MEDIA_FILES,
     "freewrite": FREEWRITE,
     "whole stories": WHOLE_STORIES,
+    "the whole database": WHOLE_DATABASE,
 }
 
 NOT_UNDOABLE: dict[str, str] = {route: group for group, routes in NOT_UNDOABLE_GROUPS.items() for route in routes}
