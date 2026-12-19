@@ -8,7 +8,9 @@
 # or let a published release run it: the installers are then attached to that release, with
 # latest.json, which the installed apps read to offer Install and restart. Updates are signed
 # with the TAURI_SIGNING_PRIVATE_KEY secret (its public key is in desktop/src-tauri/tauri.conf.json).
-# No installer is signed with an Apple Developer ID or a Windows certificate: see desktop/README.md.
+# The macOS app is signed with an Apple Developer ID and notarized when the APPLE_* secrets exist
+# (the "Apple certificate" and "Build" steps); without them it is signed ad hoc, as before. No
+# Windows certificate is used. See desktop/README.md.
 # Every build runs the frozen backend with no window first (desktop/smoke.py).
 name: Desktop apps
 
@@ -74,6 +76,10 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
+    env:
+      # A secret cannot be tested in an `if:`, so its presence is mapped to a plain value here.
+      HAVE_APPLE_CERT: ${{ secrets.APPLE_CERTIFICATE != '' }}
+      HAVE_APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_CONTENT != '' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -122,9 +128,43 @@ jobs:
         working-directory: frontend
         run: npm ci --no-audit --no-fund
 
+      # Developer ID signing, only on macOS and only when the certificate secret exists: the
+      # certificate goes into a throwaway keychain that build.py's codesign calls find.
+      - name: Apple certificate
+        if: runner.os == 'macOS' && env.HAVE_APPLE_CERT == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(uuidgen)
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$APPLE_CERTIFICATE_PASSWORD" \
+            -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain"
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/certificate.p12"
+
+      # Notarization, when the App Store Connect key secret exists too (the certificate alone
+      # signs, but Gatekeeper's warning goes away only once the app is notarized).
+      - name: App Store Connect key
+        if: runner.os == 'macOS' && env.HAVE_APPLE_CERT == 'true' && env.HAVE_APPLE_API_KEY == 'true'
+        env:
+          APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
+        run: |
+          echo "$APPLE_API_KEY_CONTENT" > "$RUNNER_TEMP/AuthKey.p8"
+          echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+
       - name: Build
         shell: bash
         env:
+          # desktop/macsign.py reads these; empty (no secret) means the ad-hoc signature.
+          APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && env.HAVE_APPLE_CERT == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_API_KEY: ${{ env.HAVE_APPLE_API_KEY == 'true' && secrets.APPLE_API_KEY || '' }}
+          APPLE_API_ISSUER: ${{ env.HAVE_APPLE_API_KEY == 'true' && secrets.APPLE_API_ISSUER || '' }}
           # A release builds as its version (v2026.10.3 → 2026.10.3); a run by hand as dev.
           LORESTUDIO_VERSION: ${{ github.event_name == 'release' && github.ref_name || 'dev' }}
           LORESTUDIO_LIBS: ${{ runner.os == 'Windows' && format('{0}\ucrt64\bin', steps.msys2.outputs.msys2-location) || '' }}

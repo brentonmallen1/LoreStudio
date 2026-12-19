@@ -8,6 +8,8 @@
 4. The Tauri app around it, and this platform's installers, gathered in build/desktop/out/:
    macOS a .dmg (the backend copied in with ditto, which keeps its symlinks), Windows an
    NSIS setup .exe, Linux an AppImage and a .deb.
+   With APPLE_SIGNING_IDENTITY set the app is signed with a Developer ID and the hardened
+   runtime (desktop/macsign.py), and notarized too with an App Store Connect key.
 5. With TAURI_SIGNING_PRIVATE_KEY set (a release), what the app's updater installs: on macOS
    LoreStudio.app as a .app.tar.gz, elsewhere the setup .exe or the AppImage, each signed; and
    build/desktop/update/<target>.json, this platform's entry in the release's latest.json
@@ -31,6 +33,8 @@ import tarfile
 import urllib.request
 import zipfile
 from pathlib import Path
+
+import macsign
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "desktop"
@@ -157,7 +161,11 @@ def build_app(version: str) -> None:
     # A file, not JSON on the command line: on Windows that passes through cmd.exe's quoting.
     override = BUILD / "tauri.override.json"
     override.write_text(json.dumps(config))
-    run(["npx", "tauri", "build", "--bundles", bundles, "--config", str(override)], cwd=ROOT / "desktop")
+    run(
+        ["npx", "tauri", "build", "--bundles", bundles, "--config", str(override)],
+        cwd=ROOT / "desktop",
+        env=macsign.without_apple() if MACOS else None,
+    )
 
     bundle = CARGO_TARGET / "release" / "bundle"
     OUT.mkdir(parents=True, exist_ok=True)
@@ -167,7 +175,13 @@ def build_app(version: str) -> None:
         backend = app / "Contents" / "Resources" / "backend"
         shutil.rmtree(backend, ignore_errors=True)
         run(["ditto", str(BACKEND_DIST), str(backend)])
-        run(["codesign", "--force", "--deep", "--sign", "-", str(app)])
+        if macsign.identity():
+            # A Developer ID, hardened runtime and (with an App Store Connect key) notarization.
+            macsign.sign_app(app)
+            if macsign.can_notarize():
+                macsign.notarize(app)
+        else:
+            run(["codesign", "--force", "--deep", "--sign", "-", str(app)])
         stage = BUILD / "dmg"
         shutil.rmtree(stage, ignore_errors=True)
         stage.mkdir(parents=True)
@@ -189,6 +203,10 @@ def build_app(version: str) -> None:
                 str(dmg),
             ]
         )
+        if macsign.identity():
+            macsign.sign_dmg(dmg)
+            if macsign.can_notarize():
+                macsign.notarize(dmg)
         if SIGNING and version != "dev":
             archive = OUT / f"{stem}.app.tar.gz"
             # No ._ AppleDouble files for extended attributes: the updater will not unpack them.

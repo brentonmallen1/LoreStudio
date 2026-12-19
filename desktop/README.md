@@ -49,6 +49,69 @@ They're in `~/Library/Application Support/app.lorestudio.desktop` on macOS,
 `%APPDATA%\app.lorestudio.desktop` on Windows, and `~/.local/share/app.lorestudio.desktop`
 on Linux.
 
+## Signing and notarizing the macOS app
+
+`desktop.yml` signs the macOS app with an Apple Developer ID and notarizes it when the
+secrets below exist, and builds the ad-hoc-signed app described above when they don't: one
+workflow, the secrets decide. You need a paid Apple Developer Program membership.
+
+**What it does** (`desktop/macsign.py`, called by `build.py` after the backend is copied in):
+every binary in the app (the frozen backend's libraries, Python, pandoc) is signed with the
+hardened runtime and the entitlements in `src-tauri/entitlements.plist`
+(`allow-unsigned-executable-memory` and `disable-library-validation`, which the frozen Python
+needs), then the app, then it is notarized and stapled; the `.dmg` is signed, notarized and
+stapled too. Tauri's own signing is switched off for this build, because the backend is added
+after Tauri finishes and would break its signature.
+
+**Repository secrets** (Settings › Secrets and variables › Actions):
+
+| Secret | What |
+|---|---|
+| `APPLE_CERTIFICATE` | The Developer ID Application certificate and its private key, as a base64 `.p12` |
+| `APPLE_CERTIFICATE_PASSWORD` | The password you gave the `.p12` when exporting it |
+| `APPLE_SIGNING_IDENTITY` | The certificate's name, e.g. `Developer ID Application: Your Name (TEAMID)` |
+| `APPLE_API_KEY_CONTENT` | The whole text of the App Store Connect `.p8` key file |
+| `APPLE_API_KEY` | That key's Key ID |
+| `APPLE_API_ISSUER` | Your Issuer ID |
+
+With the first three the app is signed; with all six it is notarized as well (and Gatekeeper
+stops warning). Without `APPLE_CERTIFICATE` nothing changes.
+
+**The certificate as base64 `.p12`:**
+
+1. In developer.apple.com › Certificates, create a **Developer ID Application** certificate
+   (upload a certificate signing request from Keychain Access › Certificate Assistant) and
+   install the downloaded `.cer` by double-clicking it.
+2. In Keychain Access › My Certificates, select the certificate (with its private key under
+   it) and **File › Export Items…** as a `.p12`, with a password.
+3. `base64 -i certificate.p12 | pbcopy` and paste it as `APPLE_CERTIFICATE`.
+   `security find-identity -v -p codesigning` prints the name for `APPLE_SIGNING_IDENTITY`.
+
+**The App Store Connect API key:** in appstoreconnect.apple.com › Users and Access ›
+Integrations › App Store Connect API, create a key with the **Developer** role. Note the
+**Issuer ID** (top of the page) and the **Key ID**, and download the `.p8` (once only).
+`APPLE_API_KEY_CONTENT` is the file's text, including its `BEGIN`/`END PRIVATE KEY` lines.
+
+**Verify a build** (unzip the `.app.tar.gz`, or mount the `.dmg`):
+
+```bash
+codesign --verify --deep --strict --verbose=2 LoreStudio.app   # silent or "valid on disk"
+codesign -dv --entitlements - LoreStudio.app                    # Authority = Developer ID, flags=runtime
+spctl -a -vv LoreStudio.app                                     # accepted, source=Notarized Developer ID
+xcrun stapler validate LoreStudio.app                           # The validate action worked!
+xcrun stapler validate LoreStudio_*.dmg
+```
+
+If notarization fails, the workflow log has the submission id: run
+`xcrun notarytool log <id> --key AuthKey.p8 --key-id <key id> --issuer <issuer id>` to see
+which file Apple rejected (usually a binary the signing missed).
+
+**Windows** has no signing step. When one is added it needs a code-signing certificate (an
+OV/EV certificate, or Azure Trusted Signing), its secrets mapped to env in the same way
+(`HAVE_…` flag, then an `if:` on it), and Tauri's `bundle.windows.signCommand` (or
+`certificateThumbprint`) in the build config so the setup `.exe` is signed before the updater
+signature is made.
+
 ## Updating
 
 When a new release is out, **Settings › About and updates** (and a line in the logo menu) says
@@ -168,7 +231,7 @@ On each, check:
 
 ## Not done yet
 
-- **No Developer ID, by choice.** The app is signed ad hoc, so a downloaded copy is approved once in Privacy & Security (above). The signature must stay valid, which is why the build re-signs the app after copying the backend in: a broken one reads "damaged", with no Open Anyway. A Developer ID and notarisation can be added in CI later without changing the build.
+- **No Developer ID yet.** Until the signing secrets exist (above), the app is signed ad hoc, so a downloaded copy is approved once in Privacy & Security (above). The signature must stay valid, which is why the build re-signs the app after copying the backend in: a broken one reads "damaged", with no Open Anyway. With the secrets, the same workflow signs and notarizes it.
 - **Tested so far:** macOS on Apple silicon and Windows 11 x64, the whole app by hand. Linux x64: built and smoke-tested in CI; the window is untested (the WSL steps above). Linux arm64: built in Docker, with the backend from inside the AppImage run on a bare Ubuntu 22.04. Intel Macs: untested.
 - **Start-up problems** show in `shell.log` (the shell's steps) and `backend.log` (the backend's output) in the data folder.
 - **No menu bar items** beyond Tauri's defaults.
