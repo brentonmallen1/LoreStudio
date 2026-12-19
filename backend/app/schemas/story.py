@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 from ..services.story_format import StoryFormat
 
@@ -66,6 +66,16 @@ class StoryUpdate(BaseModel):
     synopsis: str | None = None
     planning_method: str | None = None
     working_style: WorkingStyle | None = None
+    #: The writer's word target and when they mean to reach it; null clears either.
+    word_target: int | None = Field(default=None, ge=1, le=10_000_000)
+    deadline: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+    @field_validator("deadline")
+    @classmethod
+    def _real_day(cls, v: str | None) -> str | None:
+        if v is not None:
+            date.fromisoformat(v)  # 2027-02-30 is refused, not stored
+        return v
 
 
 class StoryOut(BaseModel):
@@ -101,6 +111,8 @@ class StoryOut(BaseModel):
     synopsis: str
     planning_method: str
     working_style: str = ""
+    word_target: int | None = None
+    deadline: str | None = None
     created_at: datetime
     updated_at: datetime
 

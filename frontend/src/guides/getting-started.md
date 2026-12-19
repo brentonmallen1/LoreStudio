@@ -39,7 +39,7 @@ Already have a draft? **Import** on your stories page brings it in. See [Import 
 - **The strip** (down the left): your book's scenes as stops on a line, so you always know where you are. {{key:cycleStrip}} widens it to name every act, chapter and scene. **Key**, under its color picker, says what its colors and shapes mean.
 - **Side panel** (on the right): a rail of buttons for **This scene**, **Characters**, **Places**, **Threads**, **Notes**, **Freewrite** and **Dialogue**. Choose the one already showing to fold the panel away. {{key:togglePanel}} shows or hides it. The first time, each button wears its name; point at one, or reach it with Tab, to see it again, or choose **Show what the side panel's buttons do** in the palette.
 - **Tabs** in the side panel: whatever you opened beside your prose, such as a character or a place. Choose **Open beside the prose** on any page's ⋯ menu to keep that page in a tab while you write.
-- **Status corner** (bottom right): the save light (green saved, yellow saving, red offline or a conflict) and the scene's word count. Click it for the chapter, the book, today and your goal.
+- **Status corner** (bottom right): the save light (green saved, yellow saving, red offline or a conflict) and the scene's word count, with the words you aim for in the scene if you set them. Click it for the chapter, the book, today and your goals.
 - **The scene's ⋯ menu**: type and width, notes in the margin, a writing sprint, images and the scene's tools, among them **Try another version**, which keeps the scene as it is and gives you a copy, a second **take**, to change (see [Structure](/guides/structure)).
 
 <!-- studio -->
@@ -53,6 +53,16 @@ A few keys worth learning early:
 - {{key:prevScene}} and {{key:nextScene}} step through the book's scenes in order.
 - {{key:focusMode}} hides everything but the page.
 - {{key:help}} lists every shortcut.
+
+## Goals and today's words
+
+Goals are figures to read, never a nag: no streaks, and nothing turns red.
+
+- **Today**: LoreStudio counts the words you write each day from your scene saves, so it is the same on every device. A day's figure is net: cut 300 words and add 100, and the day says −200. An import, a restored version, an undo and a find and replace never count as writing. If the server can't be reached, the corner shows the last count it had, marked _last known_.
+- **A daily goal**: set one in **Settings › Writing**. It counts the words you write that day in all your stories, and the status corner shows how far along you are.
+- **A word target and a deadline**: set them under **Form** on **Story identity**. The target measures the book in place of the upper end of its intended length. With a deadline too, the Overview and the status corner say about how many words a day it asks. That figure is an estimate: the words left, spread evenly over the days to the deadline, today included.
+- **A scene's target**: in the status corner, type the words to aim for in **Aim for … words in this scene**. The word count then reads _420 of 1,200 words_.
+- **Your writing** on the Overview shows today, the pace and the last 30 days as bars. Point at a bar for that day's words. A day spent cutting shows as a dashed outline instead of a filled bar.
 
 ## Make it comfortable
 

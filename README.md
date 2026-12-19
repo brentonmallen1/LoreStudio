@@ -95,7 +95,8 @@ who they are. The words, and every choice behind them, are yours.
 
 ### Write
 
-- **A quiet editor** with focus mode, sprints, notes in the margin and a scratch pad.
+- **A quiet editor** with focus mode, sprints, notes in the margin and a scratch pad, and goals
+  that stay quiet: a daily word goal, a target and deadline for the book, and a target per scene.
 - **`@Character`, `[[Place]]` and `"…"<Speaker>`** in the prose itself: mentions with hover
   cards, dialogue attributed to whoever says it.
 - **The story strip**: the whole book as a line of stops down the side, coloured by status,

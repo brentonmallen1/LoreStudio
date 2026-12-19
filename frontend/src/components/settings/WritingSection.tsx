@@ -1,13 +1,14 @@
 import { Link } from "react-router-dom";
 import { useTipStore } from "../../stores/tipStore";
 import { useProseViewStore } from "../../stores/proseViewStore";
+import DailyGoalField from "./DailyGoalField";
 import styles from "../../pages/Settings.module.css";
 
 /**
  * Help while writing (doc 26, P4): the tips by the status corner that name a quicker way when
  * something was done the long way, two a session at most. On until the writer turns them off.
  * And how the prose shows its dialogue (2026-10-16): colored by speaker, and its tags hidden
- * until the caret is in the line, both off until chosen.
+ * until the caret is in the line, both off until chosen. And a daily word goal, on the account.
  */
 export default function WritingSection() {
   const on = useTipStore((s) => s.on);
@@ -18,6 +19,7 @@ export default function WritingSection() {
   const setHideSpeakerTags = useProseViewStore((s) => s.setHideSpeakerTags);
   return (
     <div className={styles.card}>
+      <DailyGoalField />
       <label className={styles.toggleRow}>
         <div className={styles.toggleLabel}>
           <span className={styles.label}>Typing tips</span>

@@ -558,3 +558,10 @@
     opacity: 1;
   }
 }
+
+/* The word target and its deadline, side by side. */
+.targetRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+}

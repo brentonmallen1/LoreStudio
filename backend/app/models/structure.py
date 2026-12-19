@@ -60,6 +60,8 @@ class StructureNode(Base):
     #: In a script adapted from a novel, the novel's scene this one tells (doc 25, P10).
     adapted_from_id: Mapped[str | None] = mapped_column(String, nullable=True, default=None)
     status: Mapped[str] = mapped_column(String, default="draft")  # draft, revised, final
+    #: The words the writer aims for in this scene, or None (shown in the status corner).
+    target_words: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     entry_state: Mapped[str] = mapped_column(Text, default="")
     exit_state: Mapped[str] = mapped_column(Text, default="")
     key_events: Mapped[str] = mapped_column(Text, default="")

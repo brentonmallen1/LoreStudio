@@ -1,11 +1,10 @@
 /**
- * Today's writing, per story: minutes spent actually writing and the net words added.
+ * Today's writing time, per story: the minutes spent actually writing.
  *
  * Time counts only while the author is typing: each tick adds its seconds if there was
  * writing activity within the idle window, so leaving the tab open over lunch adds
- * nothing. Words are net per scene (its count now minus its count when first opened
- * today), so deleting a paragraph shows as fewer words, not more. Kept in localStorage
- * per story and day — a quiet personal record, not something the server needs.
+ * nothing. Kept in localStorage per story and day, a quiet record of this device. The day's
+ * words are the server's (lib/writingGoals.ts), counted from every save on every device.
  */
 
 export const TICK_SECONDS = 15;
@@ -14,9 +13,6 @@ export const IDLE_SECONDS = 120;
 export interface Today {
   day: string;
   activeSeconds: number;
-  /** Scene word counts when first seen today, and now. */
-  baselines: Record<string, number>;
-  current: Record<string, number>;
 }
 
 export function localDay(now: number): string {
@@ -26,29 +22,13 @@ export function localDay(now: number): string {
 }
 
 export function emptyToday(day: string): Today {
-  return { day, activeSeconds: 0, baselines: {}, current: {} };
-}
-
-/** Record a scene's word count; the first count seen today is its baseline. */
-export function withWordCount(t: Today, nodeId: string, words: number): Today {
-  return {
-    ...t,
-    baselines: nodeId in t.baselines ? t.baselines : { ...t.baselines, [nodeId]: words },
-    current: { ...t.current, [nodeId]: words },
-  };
+  return { day, activeSeconds: 0 };
 }
 
 /** One tick of the clock: counts only when there was writing within the idle window. */
 export function withTick(t: Today, now: number, lastActivity: number | null): Today {
   if (lastActivity === null || now - lastActivity > IDLE_SECONDS * 1000) return t;
   return { ...t, activeSeconds: t.activeSeconds + TICK_SECONDS };
-}
-
-export function netWords(t: Today): number {
-  return Object.keys(t.current).reduce(
-    (sum, id) => sum + t.current[id] - (t.baselines[id] ?? t.current[id]),
-    0,
-  );
 }
 
 export function formatMinutes(seconds: number): string {
@@ -89,7 +69,7 @@ export function lastWritingActivity(): number | null {
   return lastActivity;
 }
 
-// ── A small store the topbar subscribes to ───────────────────────────────
+// ── A small store the status corner subscribes to ───────────────────────────────
 
 let current: { storyId: string; today: Today } | null = null;
 const listeners = new Set<() => void>();
@@ -107,11 +87,10 @@ function ensure(storyId: string, now: number): Today {
   return current.today;
 }
 
-/** Note a scene's word count in the open story (its saved count, so always its own). */
-export function trackScene(storyId: string, nodeId: string, words: number, now: number = Date.now()): void {
-  const next = withWordCount(ensure(storyId, now), nodeId, words);
-  current = { storyId, today: next };
-  saveToday(storyId, next);
+/** The story being written in: the clock ticks for it. */
+export function trackStory(storyId: string, now: number = Date.now()): void {
+  if (current?.storyId === storyId && current.today.day === localDay(now)) return;
+  ensure(storyId, now);
   emit();
 }
 

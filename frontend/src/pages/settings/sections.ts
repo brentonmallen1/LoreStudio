@@ -59,7 +59,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     label: "Writing",
     icon: PenLine,
     modes: BOTH,
-    keywords: ["tips", "hints", "typing help", "what you can type"],
+    keywords: ["tips", "hints", "typing help", "what you can type", "daily goal", "word goal", "words a day"],
   },
   { id: "shortcuts", label: "Shortcuts", icon: Keyboard, modes: BOTH, keywords: ["keyboard", "keys"] },
   { id: "ai", label: "AI / LLM", icon: Cpu, modes: ["studio"], keywords: ["ollama", "model", "assistant"] },

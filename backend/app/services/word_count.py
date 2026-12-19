@@ -98,13 +98,30 @@ def story_pages(story, db) -> int:
     return pages_in([s.content for s in sections if s.is_leaf], story_format(story), acts)
 
 
+def own_target(target: int | None, current: int) -> dict | None:
+    """The writer's own target in the shape ``length_status`` gives, never as a warning:
+    passing your own number is not a problem to flag."""
+    if not target:
+        return None
+    pct = round(current / target * 100, 1)
+    return {
+        "min": None,
+        "max": target,
+        "soft_warning_at": None,
+        "current": current,
+        "pct": pct,
+        "warning_level": "normal",
+        "unit": "words",
+    }
+
+
 def story_target(story, db, words: int) -> dict | None:
     """`length_status` for a story: a script in the pages it prints, prose in `words`."""
     from .story_format import is_script, story_format
 
     if is_script(story):
         return length_status(story_format(story), story.intended_length or "", story_pages(story, db))
-    return length_status("prose", story.intended_length or "", words)
+    return own_target(story.word_target, words) or length_status("prose", story.intended_length or "", words)
 
 
 def length_line(story, db, words: int) -> str:

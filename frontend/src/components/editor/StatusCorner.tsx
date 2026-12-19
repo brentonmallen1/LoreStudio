@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { StructureNode } from "../../types";
-import { formatMinutes } from "../../lib/writingToday";
 import { useHostFocusExit } from "../../lib/focusExit";
 import { useStoryStore } from "../../stores/storyStore";
 import { useUIStore } from "../../stores/uiStore";
@@ -13,7 +12,8 @@ import SprintTimer from "../story/SprintTimer";
 import type { AutosaveState } from "./useSceneAutosave";
 import { goalFor, ledFor, statusFigures } from "./statusFigures";
 import ConflictCompareDialog from "./ConflictCompareDialog";
-import { useTodayWords } from "./useTodayWords";
+import { useTodayWords, type TodayWords } from "./useTodayWords";
+import { Goals, SceneTarget, TodayRow } from "./GoalFigures";
 import { eighths, elementLabel, formatEighths, type ScriptElement } from "../../lib/script/syntax";
 import { useStoryFormat } from "../../lib/storyFormat";
 import styles from "./StatusCorner.module.css";
@@ -50,7 +50,7 @@ export default function StatusCorner({ node, autosave, wordCount, script, contex
   const intended = useStoryStore((s) => s.activeStory?.intended_length);
   const focused = useUIStore((s) => s.viewState === "focus");
   const sprintActive = useUIStore((s) => s.sprintActive);
-  const today = useTodayWords(node.story_id, node.id, node.word_count ?? 0);
+  const today = useTodayWords(node.story_id, node.word_count ?? 0);
   useHostFocusExit();
 
   const { led, label } = ledFor(saveState, !!conflict?.take, autosave.refusal);
@@ -77,7 +77,9 @@ export default function StatusCorner({ node, autosave, wordCount, script, contex
   const words = wordCount.toLocaleString();
   // A script shows where the cursor is and how long the scene runs; the words are a click away.
   const length = script ? formatEighths(eighths(script.lines)) || "no pages yet" : "";
-  const chipText = script ? `${elementLabel(script.element, format)} · ${length}` : `${words} words`;
+  // A scene's own target sits beside its count: "820 of 1,500 words".
+  const aim = node.target_words ? ` of ${node.target_words.toLocaleString()}` : "";
+  const chipText = script ? `${elementLabel(script.element, format)} · ${length}` : `${words}${aim} words`;
   return (
     <div
       className={styles.corner}
@@ -116,6 +118,7 @@ export default function StatusCorner({ node, autosave, wordCount, script, contex
           levelName={activeTemplate?.levels}
           goal={goalFor(intended)}
           today={today}
+          prose={!script}
           keys={script ? <KeysCard element={script.element} format={format} /> : null}
           typing={<TypeHere format={format} contexts={contexts} />}
           onCompare={() => setComparing(true)}
@@ -141,6 +144,7 @@ function Figures({
   levelName,
   goal,
   today,
+  prose,
   keys,
   typing,
   onCompare,
@@ -153,7 +157,9 @@ function Figures({
   structure: StructureNode[];
   levelName: { name: string }[] | undefined;
   goal: number | null;
-  today: ReturnType<typeof useTodayWords>;
+  today: TodayWords;
+  /** Prose has a scene target; a script is measured in pages. */
+  prose: boolean;
   /** In a script, the keys from the line being written (doc 25, P3½). */
   keys: ReactNode;
   /** What you can type where the cursor is (doc 26, P3). */
@@ -163,7 +169,6 @@ function Figures({
 }) {
   const f = statusFigures(structure, node.id, wordCount);
   const parentKind = f.parent ? (levelName?.[f.parent.node.level]?.name ?? f.parent.node.level_type) : "";
-  const pct = goal ? Math.min(100, Math.round((f.book / goal) * 100)) : 0;
   return (
     <div className={styles.pop} role="dialog" aria-label="Words and saving">
       {keys}
@@ -212,27 +217,10 @@ function Figures({
         )}
         <dt>The book</dt>
         <dd>{f.book.toLocaleString()}</dd>
-        {today && (
-          <>
-            <dt title={`${formatMinutes(today.seconds)} writing today, in this story`}>Today</dt>
-            <dd className={styles.today}>
-              {today.words >= 0 ? "+" : "−"}
-              {Math.abs(today.words).toLocaleString()}
-            </dd>
-          </>
-        )}
+        {today.writing && <TodayRow today={today} />}
       </dl>
-      {goal && (
-        <div className={styles.goal}>
-          <div className={styles.goalLine}>
-            <span>Toward {goal.toLocaleString()}</span>
-            <span>{pct}%</span>
-          </div>
-          <div className={styles.bar} aria-hidden>
-            <div className={styles.barFill} style={{ width: `${pct}%` }} />
-          </div>
-        </div>
-      )}
+      {prose && <SceneTarget key={node.id} node={node} />}
+      <Goals today={today} book={f.book} formGoal={goal} />
       {typing}
     </div>
   );
