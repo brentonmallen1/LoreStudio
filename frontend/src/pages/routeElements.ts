@@ -27,10 +27,6 @@ export const ROUTE_ELEMENTS: Record<StoryRoute["id"], Page> = {
   numbers: lazy(() => import("./NumbersPage")),
 };
 
-const world = () => import("../components/lorebook/sections/WorldSections");
-/** One named export of the world sections, as a lazy page. */
-const worldSection = (name: "SystemsSection" | "CulturesSection" | "CalendarsSection" | "TravelSection") =>
-  lazy<ComponentType<PageProps>>(() => world().then((m) => ({ default: m[name] })));
 const MediaPage = lazy(() => import("./MediaPage"));
 const ChroniclePage = lazy(() => import("./ChroniclePage"));
 
@@ -39,11 +35,7 @@ export const SECTION_ELEMENTS: Record<string, Page> = {
   "lorebook.identity": lazy(() => import("../components/story/StoryIdentityPanel")),
   "lorebook.characters": lazy(() => import("../components/lorebook/sections/CharactersSection")),
   "lorebook.places": lazy(() => import("../components/lorebook/sections/PlacesSection")),
-  "lorebook.systems": worldSection("SystemsSection"),
-  "lorebook.cultures": worldSection("CulturesSection"),
-  "lorebook.history": lazy(() => import("../components/lorebook/sections/HistorySection")),
-  "lorebook.calendars": worldSection("CalendarsSection"),
-  "lorebook.travel": worldSection("TravelSection"),
+  "lorebook.world": lazy(() => import("../components/lorebook/sections/WorldSection")),
   "lorebook.connections": lazy(() => import("../components/lorebook/sections/ConnectionsSection")),
   "lorebook.series": lazy(() => import("../components/lorebook/sections/SeriesSection")),
   "promises.tapestry": lazy(() => import("../components/promises/TapestryPage")),

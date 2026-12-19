@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import { useReloadOnUndo } from "../../../hooks/useUndoRedo";
 import { KINDS, type FieldSpec, type LoreKind } from "../../../lib/lorebook/kinds";
 import { loreKind, seriesKindsOf } from "../../../lib/series/kinds";
@@ -65,14 +66,27 @@ export interface SimpleSectionConfig<T extends Named> {
  * A Lorebook section for a kind with no overview of its own (systems, cultures, calendars,
  * travel, history): the list, the first entry open, one sheet. New entries arrive named
  * "New system" with the name ready to type over.
+ *
+ * `asGroup` draws the list alone, as one heading of Lorebook › World's All: a click opens the
+ * entry under its own kind, and Add opens the new one there with its name ready to type over.
  */
-export default function SimpleSection<T extends Named>({ config }: { config: SimpleSectionConfig<T> }) {
+export default function SimpleSection<T extends Named>({
+  config,
+  asGroup = false,
+}: {
+  config: SimpleSectionConfig<T>;
+  asGroup?: boolean;
+}) {
+  const location = useLocation();
   const [items, setItems] = useState<T[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [renaming, setRenaming] = useState<string | null>(null);
+  // An entry added from World's All arrives here to be named.
+  const [renaming, setRenaming] = useState<string | null>(
+    () => (location.state as { renaming?: string } | null)?.renaming ?? null,
+  );
   const [deleting, setDeleting] = useState<T | null>(null);
   const ids = items.map((i) => i.id);
-  const { storyId, selectedId, select } = useLoreSelection(config.section, ids, true);
+  const { storyId, selectedId, select } = useLoreSelection(config.section, ids, !asGroup);
   const spec = KINDS[config.kind];
 
   const { load } = config;
@@ -88,6 +102,11 @@ export default function SimpleSection<T extends Named>({ config }: { config: Sim
     void reload();
   }, [reload]);
   useReloadOnUndo(config.undoTypes, () => void reload());
+  // As a group of All, an address naming one of these entries without its kind opens it there.
+  const linked = asGroup && selectedId && ids.includes(selectedId) ? selectedId : null;
+  useEffect(() => {
+    if (linked) select(linked, { replace: true });
+  }, [linked, select]);
 
   const selected = items.find((i) => i.id === selectedId) ?? null;
   // In a book of a series: which series kinds this list holds, and which one the open entry is.
@@ -104,6 +123,7 @@ export default function SimpleSection<T extends Named>({ config }: { config: Sim
   }
 
   async function finishAdd(created: T) {
+    if (asGroup) return select(created.id, { state: { renaming: created.id } });
     setItems((prev) => [...prev, created]);
     setRenaming(created.id);
     select(created.id);
@@ -130,26 +150,31 @@ export default function SimpleSection<T extends Named>({ config }: { config: Sim
       ]
     : [];
 
+  const list = (
+    <LorebookList
+      title={config.listTitle ?? spec.plural}
+      items={listItems}
+      selectedId={asGroup ? null : selectedId}
+      onSelect={(id) => select(id)}
+      onAdd={blocked ? undefined : add}
+      addLabel={config.addLabel}
+      secondaryAdd={
+        config.secondaryAdd && {
+          label: config.secondaryAdd.label,
+          onClick: async () => finishAdd(await config.secondaryAdd!.create(storyId, items)),
+        }
+      }
+      empty={<p className={styles.listEmpty}>{blocked ?? config.empty}</p>}
+      pageEmpty={!asGroup && loaded && !selected && Boolean(config.emptyState)}
+      seriesKinds={seriesKinds.length ? seriesKinds : undefined}
+      onFromSeries={(id) => void reload().then(() => select(id))}
+    />
+  );
+  if (asGroup) return <div className={styles.group}>{list}</div>;
+
   return (
     <div className={styles.section}>
-      <LorebookList
-        title={config.listTitle ?? spec.plural}
-        items={listItems}
-        selectedId={selectedId}
-        onSelect={(id) => select(id)}
-        onAdd={blocked ? undefined : add}
-        addLabel={config.addLabel}
-        secondaryAdd={
-          config.secondaryAdd && {
-            label: config.secondaryAdd.label,
-            onClick: async () => finishAdd(await config.secondaryAdd!.create(storyId, items)),
-          }
-        }
-        empty={<p className={styles.listEmpty}>{blocked ?? config.empty}</p>}
-        pageEmpty={loaded && !selected && Boolean(config.emptyState)}
-        seriesKinds={seriesKinds.length ? seriesKinds : undefined}
-        onFromSeries={(id) => void reload().then(() => select(id))}
-      />
+      {list}
       <div className={styles.sheetScroll}>
         {selected ? (
           <EntitySheet

@@ -28,6 +28,19 @@ export interface RouteSection {
   purpose?: string;
   /** The guide its header's "How this page works" opens (an id in `guides/index.ts`). */
   guide?: string;
+  /** Kinds the section holds behind one filter (Lorebook › World: systems, cultures…), each
+   *  opened as `?kind=` on the section's address. `sectionPath` takes a kind's id as a section's,
+   *  so links to "systems" still land, and each keeps a palette command of its own. */
+  kinds?: RouteKind[];
+}
+
+/** One kind behind a section's filter: once a section of its own, now `?kind=` on its host's. */
+export interface RouteKind {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  purpose: string;
+  keywords?: string[];
 }
 
 export interface StoryRoute {
@@ -72,6 +85,12 @@ export const STORY_REDIRECTS: Record<string, string> = {
   "/publish": "/manuscript",
   // Summaries was the Outline's tree with one line each: it is the Outline's third view now.
   "/summaries": "/outline?view=summaries",
+  // The Lorebook's world was five sections: one World section now, the kind as its filter.
+  "/lorebook/systems": "/lorebook/world?kind=systems",
+  "/lorebook/cultures": "/lorebook/world?kind=cultures",
+  "/lorebook/history": "/lorebook/world?kind=history",
+  "/lorebook/calendars": "/lorebook/world?kind=calendars",
+  "/lorebook/travel": "/lorebook/world?kind=travel",
 };
 
 /**
@@ -113,9 +132,20 @@ export function findRoute(id: string): StoryRoute | undefined {
 export function sectionPath(storyId: string, routeId: string, sectionId: string, entryId?: string): string {
   const route = findRoute(routeId);
   const section = route?.sections?.find((s) => s.id === sectionId);
-  if (!route || !section) throw new Error(`Unknown section ${routeId}.${sectionId}`);
-  const base = `/stories/${storyId}${route.path}${section.path}`;
-  return entryId ? `${base}/${entryId}` : base;
+  if (route && section) {
+    const base = `/stories/${storyId}${route.path}${section.path}`;
+    return entryId ? `${base}/${entryId}` : base;
+  }
+  // A kind behind a section's filter: its host's address, the kind named in the query.
+  const host = kindHost(routeId, sectionId);
+  if (!route || !host) throw new Error(`Unknown section ${routeId}.${sectionId}`);
+  const base = `/stories/${storyId}${route.path}${host.path}`;
+  return `${entryId ? `${base}/${entryId}` : base}?kind=${sectionId}`;
+}
+
+/** The section that holds a kind behind its filter (`world` for "systems"), if any. */
+export function kindHost(routeId: string, kindId: string): RouteSection | undefined {
+  return findRoute(routeId)?.sections?.find((s) => s.kinds?.some((k) => k.id === kindId));
 }
 
 /** A section's own modes and AI flag, falling back to its page's. */

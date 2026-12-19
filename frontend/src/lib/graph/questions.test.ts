@@ -9,7 +9,9 @@ describe("thingPath", () => {
     expect(thingPath("s1", { kind: "location", ref_id: "l1" })).toBe("/stories/s1/lorebook/places/l1");
     expect(thingPath("s1", { kind: "thread", ref_id: "t1" })).toBe("/stories/s1/promises/threads/t1");
     expect(thingPath("s1", { kind: "research", ref_id: "r1" })).toBe("/stories/s1/compendium/research/r1");
-    expect(thingPath("s1", { kind: "event", ref_id: "e1" })).toBe("/stories/s1/lorebook/history/e1");
+    expect(thingPath("s1", { kind: "event", ref_id: "e1" })).toBe(
+      "/stories/s1/lorebook/world/e1?kind=history",
+    );
   });
 
   it("opens a note's scene, or the Notes page when it has none", () => {

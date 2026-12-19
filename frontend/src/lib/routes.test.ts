@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { STORY_REDIRECTS, STORY_ROUTES, findRoute, flatRoutes, movedTo, routesFor } from "./routes";
+import {
+  STORY_REDIRECTS,
+  STORY_ROUTES,
+  findRoute,
+  flatRoutes,
+  kindHost,
+  movedTo,
+  routesFor,
+  sectionPath,
+} from "./routes";
 import { routeAt } from "./panel/pages";
 import type { UIMode } from "./mode";
 
@@ -23,8 +32,8 @@ describe("how many places a story has", () => {
   });
 
   it("keeps the destinations to their count in each mode", () => {
-    expect(destinations("studio")).toHaveLength(34);
-    expect(destinations("writer")).toHaveLength(33);
+    expect(destinations("studio")).toHaveLength(30);
+    expect(destinations("writer")).toHaveLength(29);
   });
 
   it("has the First story guide as a way in on Plan with questions, not a menu row", () => {
@@ -33,6 +42,27 @@ describe("how many places a story has", () => {
     expect(findRoute("first-story")?.path).toBe("/first-story");
     expect(routesFor("studio").map((r) => r.id)).not.toContain("first-story");
     expect(routesFor("writer").map((r) => r.id)).not.toContain("first-story");
+  });
+
+  it("has the Lorebook's world as one World section, its five kinds behind a filter", () => {
+    // Given the Lorebook
+    const lorebook = STORY_ROUTES.find((r) => r.id === "lorebook");
+    // Then it has six sections, and Systems to Travel are kinds of World, not sections
+    expect(lorebook?.sections?.map((s) => s.id)).toEqual([
+      "identity",
+      "characters",
+      "places",
+      "world",
+      "connections",
+      "series",
+    ]);
+    expect(kindHost("lorebook", "travel")?.kinds?.map((k) => k.id)).toEqual([
+      "systems",
+      "cultures",
+      "history",
+      "calendars",
+      "travel",
+    ]);
   });
 
   it("has Summaries as an Outline view, not a page", () => {
@@ -63,6 +93,11 @@ describe("addresses that moved", () => {
     ["/storyboard", "/stories/s1/outline?view=cards"],
     ["/publish", "/stories/s1/manuscript"],
     ["/summaries", "/stories/s1/outline?view=summaries"],
+    ["/lorebook/systems", "/stories/s1/lorebook/world?kind=systems"],
+    ["/lorebook/cultures", "/stories/s1/lorebook/world?kind=cultures"],
+    ["/lorebook/history", "/stories/s1/lorebook/world?kind=history"],
+    ["/lorebook/calendars", "/stories/s1/lorebook/world?kind=calendars"],
+    ["/lorebook/travel", "/stories/s1/lorebook/world?kind=travel"],
   ])("sends %s to %s", (from, to) => {
     // Given an old address with nothing after it
     // When it is followed
@@ -73,11 +108,39 @@ describe("addresses that moved", () => {
   it("carries an entry over, before the query the new home names", () => {
     expect(movedTo("s1", STORY_REDIRECTS["/lorebook/threads"], "t1")).toBe("/stories/s1/promises/threads/t1");
     expect(movedTo("s1", "/outline?view=summaries", "x")).toBe("/stories/s1/outline/x?view=summaries");
+    expect(movedTo("s1", STORY_REDIRECTS["/lorebook/history"], "e1")).toBe(
+      "/stories/s1/lorebook/world/e1?kind=history",
+    );
   });
 
   it("covers every redirect with a case above", () => {
     expect(Object.keys(STORY_REDIRECTS).sort()).toEqual(
-      ["/lorebook/threads", "/lorebook/twists", "/proposals", "/storyboard", "/publish", "/summaries"].sort(),
+      [
+        "/lorebook/threads",
+        "/lorebook/twists",
+        "/proposals",
+        "/storyboard",
+        "/publish",
+        "/summaries",
+        "/lorebook/systems",
+        "/lorebook/cultures",
+        "/lorebook/history",
+        "/lorebook/calendars",
+        "/lorebook/travel",
+      ].sort(),
     );
+  });
+});
+
+describe("a kind behind a section's filter", () => {
+  it("is linked to as its section was, landing on the host with the kind named", () => {
+    // Given a link to a kind that was once a section, with and without an entry
+    // Then it opens its host section with the kind in the query, the entry before it
+    expect(sectionPath("s1", "lorebook", "systems")).toBe("/stories/s1/lorebook/world?kind=systems");
+    expect(sectionPath("s1", "lorebook", "systems", "w1")).toBe("/stories/s1/lorebook/world/w1?kind=systems");
+  });
+
+  it("still fails loudly on a name that is neither a section nor a kind", () => {
+    expect(() => sectionPath("s1", "lorebook", "nowhere")).toThrow("Unknown section lorebook.nowhere");
   });
 });
