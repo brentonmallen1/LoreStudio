@@ -13,6 +13,7 @@ import PatternStrip from "../components/outliner/PatternStrip";
 import Tray from "../components/outliner/Tray";
 import { TrayContext, useTray } from "../components/outliner/useTray";
 import { useInPanelPage } from "../components/panel/inPanelPage";
+import { useSummaryBatch } from "../components/story/useSummaryBatch";
 import { useAIAvailable } from "../lib/mode";
 import {
   OUTLINE_ORDERS,
@@ -65,6 +66,7 @@ function OutlineFull({ storyId }: { storyId: string }) {
   const story = useStoryStore((s) => s.activeStory);
   const ai = useAIAvailable();
   const tray = useTray(storyId);
+  const batch = useSummaryBatch(storyId);
   const shape = shapeOf(template);
   const view = askedView ?? chosen;
   const order = askedOrder ?? orderChosen;
@@ -103,7 +105,7 @@ function OutlineFull({ storyId }: { storyId: string }) {
     <OutlineEmpty storyId={storyId} style={styleOf(story)} onStarted={setStarted} />
   ) : summaries ? (
     <Suspense fallback={null}>
-      <SummaryOverviewView />
+      <SummaryOverviewView storyId={storyId} />
     </Suspense>
   ) : view === "cards" ? (
     order === "time" ? (
@@ -142,6 +144,17 @@ function OutlineFull({ storyId }: { storyId: string }) {
                     icon: Orbit,
                     ai: true,
                     onSelect: () => setFilling(true),
+                  },
+                  {
+                    // Its progress shows in the Summaries view, so that view opens with it.
+                    label: batch.running ? "Generating summaries…" : "Generate all missing summaries",
+                    icon: Orbit,
+                    ai: true,
+                    disabled: batch.running || blank,
+                    onSelect: () => {
+                      setView("summaries");
+                      void batch.start();
+                    },
                   },
                 ]
               : []

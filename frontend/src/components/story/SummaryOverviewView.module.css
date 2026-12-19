@@ -48,15 +48,6 @@
   cursor: default;
 }
 
-.toolbarBtnAi {
-  color: var(--color-ai);
-}
-
-.toolbarBtnAi:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-ai) 10%, transparent);
-  color: var(--color-ai);
-}
-
 .batchNotice {
   font-size: 0.75rem;
   color: var(--color-text-muted);

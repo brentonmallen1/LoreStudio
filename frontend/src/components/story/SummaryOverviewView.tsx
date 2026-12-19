@@ -1,7 +1,6 @@
-import { jobsApi, waitForJob } from "../../api/jobs";
+import type { AIJob } from "../../api/jobs";
 import { streamAnswer } from "../../lib/ai/eventStream";
-import React, { useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import React, { useCallback, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Orbit, Square, ListTree } from "lucide-react";
 import { api } from "../../api/client";
 import { useStoryStore } from "../../stores/storyStore";
@@ -12,6 +11,8 @@ import AIOnly from "../ai/AIOnly";
 import { useAIAvailable, useMode } from "../../lib/mode";
 import EmptyState from "../common/EmptyState";
 import { EMPTY } from "../../lib/emptyStates";
+import { useOnJobFinished } from "../../hooks/useJobs";
+import { SUMMARY_JOB, useSummaryBatch } from "./useSummaryBatch";
 
 function flattenNodes(nodes: StructureNode[]): StructureNode[] {
   const result: StructureNode[] = [];
@@ -25,11 +26,11 @@ function flattenNodes(nodes: StructureNode[]): StructureNode[] {
 
 /**
  * The Outline's Summaries view (once a page of its own): every act, chapter and scene in a few
- * lines. In Studio, the Assistant's summary of the prose, written one at a time or all the
- * missing at once; in Writer mode, each one's line of what happens.
+ * lines. In Studio, the Assistant's summary of the prose, written one at a time here, or all the
+ * missing at once from the Outline header's ⋯ (`useSummaryBatch`), whose progress shows here; in
+ * Writer mode, each one's line of what happens.
  */
-export default function SummaryOverviewView() {
-  const { storyId } = useParams<{ storyId: string }>();
+export default function SummaryOverviewView({ storyId }: { storyId: string }) {
   const { structure, setStructure } = useStoryStore();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [generatingId, setGeneratingId] = useState<string | null>(null);
@@ -37,7 +38,7 @@ export default function SummaryOverviewView() {
   const [localUpdates, setLocalUpdates] = useState<
     Record<string, { summary: string; stale: boolean; updatedAt: string | null }>
   >({});
-  const [batchRunning, setBatchRunning] = useState(false);
+  const { job: batch } = useSummaryBatch(storyId);
   const [batchResult, setBatchResult] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   // Without the Assistant a summary is never drafted, so a row shows the writer's own words.
@@ -96,23 +97,21 @@ export default function SummaryOverviewView() {
     abortRef.current?.abort();
   }
 
-  async function generateAllMissing() {
-    if (!storyId) return;
-    setBatchRunning(true);
-    setBatchResult(null);
-    try {
-      // The job queue rather than one long request: progress here and in the Chronicle.
-      const job = await waitForJob((await jobsApi.sceneSummaries(storyId)).id);
+  // The batch ended, wherever it was started: say how it went and show the new summaries.
+  const batchDone = useCallback(
+    async (job: AIJob) => {
+      if (job.story_id !== storyId || job.status === "cancelled") return;
       const result = (job.result ?? {}) as { summarized_count?: number; total_scenes?: number };
-      setBatchResult(`Generated ${result.summarized_count ?? 0} of ${result.total_scenes ?? 0} scenes.`);
-      const updated = await api.getStructure(storyId);
-      setStructure(updated);
-    } catch {
-      setBatchResult("Batch generation failed.");
-    } finally {
-      setBatchRunning(false);
-    }
-  }
+      setBatchResult(
+        job.status === "done"
+          ? `Generated ${result.summarized_count ?? 0} of ${result.total_scenes ?? 0} scenes.`
+          : "Batch generation failed.",
+      );
+      setStructure(await api.getStructure(storyId));
+    },
+    [storyId, setStructure],
+  );
+  useOnJobFinished([SUMMARY_JOB], batchDone);
 
   function nodeHasContent(node: StructureNode): boolean {
     if (node.content?.trim()) return true;
@@ -237,20 +236,18 @@ export default function SummaryOverviewView() {
           <button className={styles.toolbarBtn} onClick={collapseAll}>
             Collapse all
           </button>
-          <AIOnly>
-            <button
-              className={`${styles.toolbarBtn} ${styles.toolbarBtnAi}`}
-              onClick={generateAllMissing}
-              disabled={batchRunning}
-            >
-              <Orbit size={11} />
-              {batchRunning ? "Generating…" : "Generate all missing"}
-            </button>
-          </AIOnly>
         </div>
       </div>
 
-      {batchResult && <div className={styles.batchNotice}>{batchResult}</div>}
+      {batch ? (
+        <div className={styles.batchNotice} role="status">
+          {batch.total > 0
+            ? `Generating summaries: ${Math.min(batch.progress + 1, batch.total)} of ${batch.total}…`
+            : "Generating summaries…"}
+        </div>
+      ) : (
+        batchResult && <div className={styles.batchNotice}>{batchResult}</div>
+      )}
       {writerMode && (
         <p className={styles.batchNotice}>
           Each row shows what happens, in your words from its Scene sheet. Summaries drawn from the prose come

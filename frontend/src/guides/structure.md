@@ -31,7 +31,7 @@ In Writer mode, **Summaries** shows each part's line of what happens.
 
 <!-- studio -->
 
-In Studio mode, **Summaries** shows the Assistant's summary of what is on the page instead, with **Generate** on each and **Generate all missing** at the top.
+In Studio mode, **Summaries** shows the Assistant's summary of what is on the page instead, with **Generate** on each. **Generate all missing summaries**, under the Outline's ⋯, writes every missing or out-of-date one in a single run and opens Summaries, which says how far it has got; **Numbers › Scene summaries** starts the same run.
 <!-- /studio -->
 
 Beside the prose, **Open beside the prose** under the page's ⋯ shows the same lines narrow, with the scene you are writing marked; click a line to go there. The strip on the writing page still widens with {{key:cycleStrip}}.
