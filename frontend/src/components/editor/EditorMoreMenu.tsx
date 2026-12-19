@@ -6,6 +6,7 @@ import {
   Columns2,
   CopyPlus,
   Cpu,
+  Feather,
   EyeOff,
   Highlighter,
   ImageIcon,
@@ -41,6 +42,8 @@ import { useEditorBridge } from "../../stores/editorBridge";
 import { useTakesStore } from "../../stores/takesStore";
 import type { WritingGuideTab } from "../help/WritingGuidesModal";
 import AIFeatureInfoModal from "../ai/AIFeatureInfoModal";
+import AIOnly from "../ai/AIOnly";
+import { planActiveScene } from "../../lib/ai/planScene";
 import FontSettings from "../story/FontSettings";
 import { SprintSetup } from "../story/SprintTimer";
 import type { NotesView } from "../../lib/notes/view";
@@ -166,6 +169,14 @@ export default function EditorMoreMenu(p: Props) {
               if (activeStory && activeNode) navigateTo(sceneSheetPath(activeStory.id, activeNode.id));
             })}
           />
+          <AIOnly>
+            <Item
+              label="Plan this scene with the Assistant"
+              icon={Feather}
+              title="A plan for this scene in the Assistant, with an Apply to the scene sheet"
+              onSelect={then(planActiveScene)}
+            />
+          </AIOnly>
           {!script && (
             <Item
               label="Tag the dialogue"

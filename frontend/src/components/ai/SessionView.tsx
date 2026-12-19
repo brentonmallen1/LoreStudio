@@ -2,6 +2,7 @@ import type { AISession } from "../../stores/aiStore";
 import AssistantMode from "./modes/AssistantMode";
 import InterviewMode from "./modes/InterviewMode";
 import SceneAssistantMode from "./modes/SceneAssistantMode";
+import ScenePlanMode from "./modes/ScenePlanMode";
 import StoryAssistantMode from "./modes/StoryAssistantMode";
 import WritingCoachMode from "./modes/WritingCoachMode";
 import WhatIfMode from "./modes/WhatIfMode";
@@ -32,6 +33,8 @@ export default function SessionView({ session }: Props) {
       return <InterviewMode session={session} />;
     case "scene-assistant":
       return <SceneAssistantMode session={session} />;
+    case "scene-plan":
+      return <ScenePlanMode session={session} />;
     case "story-assistant":
       return <StoryAssistantMode session={session} />;
     case "writing-coach":

@@ -2,7 +2,7 @@
  * Explore — short labelled options and consequences, never prose.
  * Registered on import; see ./index.ts.
  */
-import { Shuffle, Images } from "lucide-react";
+import { Shuffle, Images, Map } from "lucide-react";
 import { registerSessionType } from "../sessionTypes";
 import { api } from "../../../api/client";
 import { useStoryStore } from "../../../stores/storyStore";
@@ -73,6 +73,42 @@ registerSessionType({
   // Not used — the mode component calls api.analyzeSceneAtmosphere() directly
   sendMessage: () => {
     throw new Error("Scene Atmosphere uses direct API call, not sendMessage");
+  },
+
+  persistsInBackend: false,
+  allowContextSwitch: false,
+});
+
+// ── Scene Planner ─────────────────────────────────────────────────────────────
+// A plan for the open scene, its follow-ups, and an Apply to the scene sheet (places idea 6):
+// once its own window beside the editor, now a conversation kept with the rest.
+
+registerSessionType({
+  id: "scene-plan",
+  label: "Scene Planner",
+  contextTitle: (_ctx, names) => (names.nodeName ? `Plan: ${names.nodeName}` : "Scene Planner"),
+  contextItemLabel: (_, names) => names.nodeName ?? "Scene",
+  icon: Map,
+  accentVar: "--color-ai",
+  backendFeatureId: "scene-plan",
+
+  requiresStory: true,
+  requiresCharacter: false,
+  requiresNode: true,
+
+  getDefaultContext: (currentView) => ({
+    storyId: currentView.storyId,
+    nodeId: currentView.nodeId,
+  }),
+
+  getContextItems: () => [],
+
+  initSession: async (_ctx) => ({}),
+
+  // Not used — the mode calls api.sendScenePlanMessage() and adds the turns itself (a plan is
+  // structured, not streamed).
+  sendMessage: () => {
+    throw new Error("The scene planner uses a direct API call, not sendMessage");
   },
 
   persistsInBackend: false,

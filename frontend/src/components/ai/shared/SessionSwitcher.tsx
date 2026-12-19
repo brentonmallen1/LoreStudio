@@ -26,7 +26,14 @@ export default function SessionSwitcher({ session, onClose }: Props) {
   const { resumeFromChronicle } = useAIStore();
 
   const storyId = session.context.storyId;
-  const contextType = session.context.nodeId ? "scene" : session.context.characterId ? "character" : "story";
+  const contextType =
+    session.type === "scene-plan"
+      ? "scene-plan"
+      : session.context.nodeId
+        ? "scene"
+        : session.context.characterId
+          ? "character"
+          : "story";
   const contextId = session.context.nodeId ?? session.context.characterId ?? null;
 
   useEffect(() => {

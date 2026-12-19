@@ -5,6 +5,7 @@ import type { ChronicleSession } from "../../types";
 
 export const CONTEXT_LABELS: Record<string, string> = {
   scene: "Scene",
+  "scene-plan": "Scene plan",
   character: "Character",
   story: "Story",
   panel: "Group Interview",

@@ -49,6 +49,7 @@ import { useUIStore } from "../../stores/uiStore";
 import { useAuthStore } from "../../stores/authStore";
 import { useStoryStore } from "../../stores/storyStore";
 import { useAIStore } from "../../stores/aiStore";
+import { planActiveScene } from "../ai/planScene";
 import { usePanelStore } from "../../stores/panelStore";
 
 // ── Manuscript tools (non-AI) ─────────────────────────────────────────────────
@@ -382,13 +383,11 @@ commandRegistry.register({
 commandRegistry.register({
   id: "editor-plan-scene",
   label: "Plan Scene",
-  keywords: ["plan", "scene", "outline", "structure"],
-  icon: Orbit,
+  keywords: ["plan", "scene", "outline", "structure", "scene planner", "plan this scene with the assistant"],
+  icon: Feather,
   group: "AI",
   when: () => !!useStoryStore.getState().activeNode,
-  action: () => {
-    useUIStore.getState().openPlannerPanel();
-  },
+  action: planActiveScene,
 });
 
 commandRegistry.register({

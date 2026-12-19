@@ -18,7 +18,6 @@ import AutoLinkEntitiesPanel from "../story/AutoLinkEntitiesPanel";
 import SceneHistoryDialog from "./history/SceneHistoryDialog";
 import StorySummaryPanel from "../story/StorySummaryPanel";
 import BrainstormPanel from "../layout/BrainstormPanel";
-import ScenePlannerPanel from "../layout/ScenePlannerPanel";
 import SelectionToolbar from "../story/SelectionToolbar";
 import PromisePicker from "../promises/PromisePicker";
 import EditorSearchBar from "../story/EditorSearchBar";
@@ -76,7 +75,6 @@ export default function SceneEditor() {
   const { activeNode, setActiveNode, activeStory, characters, setCharacters } = useStoryStore();
   const {
     brainstormPanelOpen,
-    plannerPanelOpen,
     sceneSearchOpen,
     openSceneSearch,
     closeSceneSearch,
@@ -401,9 +399,6 @@ export default function SceneEditor() {
             <MentionGutter scrollAreaRef={scrollAreaRef} />
           </div>
         </div>
-        {plannerPanelOpen && activeStory && (
-          <ScenePlannerPanel storyId={activeStory.id} nodeId={activeNode.id} />
-        )}
         {aiAvailable && brainstormPanelOpen && activeStory && (
           <BrainstormPanel storyId={activeStory.id} nodeId={activeNode.id} />
         )}

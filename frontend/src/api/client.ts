@@ -534,24 +534,6 @@ export const api = {
 
   // Cliche Coach
 
-  // Scene Planner
-  sendScenePlanMessage: (
-    storyId: string,
-    nodeId: string,
-    messages: import("../types").ChatMessage[],
-    initialNotes?: string,
-    llmParams?: import("../types").LLMParams,
-  ) =>
-    request<import("../types").StructuredResult>(`/stories/${storyId}/scene-plan`, {
-      method: "POST",
-      body: JSON.stringify({
-        node_id: nodeId,
-        messages,
-        initial_notes: initialNotes ?? null,
-        llm_params: llmParams ?? null,
-      }),
-    }),
-
   // Brainstorm ("What's Next?")
 
   sendBrainstormMessage: (

@@ -181,6 +181,20 @@ async def get_prompt_preview(  # noqa: C901, PLR0912, PLR0915
         # the two used to be maintained separately and could disagree (doc 07 §5).
         sources = _sources_from(assembled)
 
+    elif body.context_type == "scene-plan":
+        if not body.story_id or not body.node_id:
+            raise HTTPException(status_code=400, detail="story_id and node_id required")
+        from ..services.llm.prompts.scene_planner import build_scene_planner_system_prompt
+
+        story = _get_story(body.story_id)
+        node = db.get(StructureNode, body.node_id)
+        if not node or node.story_id != body.story_id:
+            raise HTTPException(status_code=404, detail="Scene not found")
+        assembled = assemble_scene(story, node, db)
+        system_prompt = build_scene_planner_system_prompt(assembled.packet, None)
+        user_message = user_message or "Help me plan this scene."
+        sources = _sources_from(assembled)
+
     elif body.context_type == "interview":
         if not body.interview_id:
             raise HTTPException(status_code=400, detail="interview_id required")
