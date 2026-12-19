@@ -5,7 +5,7 @@ import { api } from "../../api/client";
 import { useStoryStore } from "../../stores/storyStore";
 import { sceneLeaves } from "../../lib/planning/methods";
 import { addPlannedScene } from "../../lib/planning/plannedScene";
-import { SceneRow } from "./SceneListStep";
+import { SceneRow } from "./SceneRow";
 import styles from "./Plan.module.css";
 
 /**

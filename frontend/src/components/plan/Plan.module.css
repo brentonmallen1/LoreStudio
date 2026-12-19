@@ -588,16 +588,6 @@
   flex-direction: column;
 }
 
-.sceneGroup {
-  margin: 0.9rem 0 0.3rem;
-  font-size: var(--text-xs);
-  color: var(--color-section-title);
-}
-
-.sceneItem:first-child .sceneGroup {
-  margin-top: 0;
-}
-
 .sceneRow {
   display: flex;
   align-items: flex-start;

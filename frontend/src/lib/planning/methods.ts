@@ -95,7 +95,7 @@ const SCENE_LIST: PlanStep = {
   id: "scenes",
   label: "Scene list",
   why: "The plan becomes the book: every line here is a scene you can open and write.",
-  how: "One line per scene: what happens in it. Add them in reading order; you can rearrange later.",
+  how: "One line per scene: what happens in it. These are your Outline's lines, so add them in reading order and drag one to rearrange.",
   example: "Eleanor notices six months of entries missing. The Visitor is not surprised.",
   target: { kind: "scenes" },
 };
