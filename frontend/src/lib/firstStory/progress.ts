@@ -1,3 +1,4 @@
+import type { StoryFormat } from "../../types";
 import { STEPS, type StepId } from "./steps";
 
 /**
@@ -48,6 +49,12 @@ export function guideStatus(storyId: string): string {
   const p = readProgress(storyId);
   if (p.done.includes("write")) return "Done";
   return `Step ${Math.min(p.step, STEPS.length - 1) + 1} of ${STEPS.length}`;
+}
+
+/** The guide is written for prose, and for a book of its own: a new story's dialog offers it, and
+ *  Plan with questions makes its way in stand out, only then. */
+export function offersFirstStory(format: StoryFormat, laterBook: boolean): boolean {
+  return !laterBook && format === "prose";
 }
 
 const QUIET_KEY = "ls_first_story_quiet";

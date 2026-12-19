@@ -19,6 +19,7 @@ import StoryStrip from "../components/strip/StoryStrip";
 import StoryPanel from "../components/panel/StoryPanel";
 import StorySearchPanel from "../components/story/StorySearchPanel";
 import ExportDialog from "../components/manuscript/ExportDialog";
+import { useReloadOnSummaries } from "../components/story/useSummaryBatch";
 import StoryRoutes from "./storyRoutes";
 import styles from "./StoryWorkspace.module.css";
 
@@ -32,6 +33,8 @@ export default function StoryWorkspacePage() {
   const [stripRevealed, setStripRevealed] = useState(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useFeedSync(storyId);
+  // A batch of scene summaries can end on any page: the tree has its new summaries.
+  useReloadOnSummaries(storyId);
   // Undo can take an element back out of this book, or put it back.
   useReloadOnUndo(SERIES_UNDO_TYPES, () => useSeriesStore.getState().refetch());
 

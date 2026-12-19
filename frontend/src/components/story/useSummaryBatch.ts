@@ -1,6 +1,8 @@
-import { useState } from "react";
-import { jobsApi } from "../../api/jobs";
-import { useJobs } from "../../hooks/useJobs";
+import { useCallback, useState } from "react";
+import { api } from "../../api/client";
+import { jobsApi, type AIJob } from "../../api/jobs";
+import { useJobs, useOnJobFinished } from "../../hooks/useJobs";
+import { useStoryStore } from "../../stores/storyStore";
 import { toast } from "../../stores/toastStore";
 
 /** The job that writes every missing and out-of-date scene summary (Numbers starts it too). */
@@ -27,4 +29,23 @@ export function useSummaryBatch(storyId: string) {
     }
   }
   return { job, running: starting || !!job, start };
+}
+
+/**
+ * Read the open story's tree again when its batch ends, wherever the writer is, so a run that
+ * finishes while Summaries (or the Outline) is closed is not shown as missing. The story's
+ * workspace mounts this; the header's jobs list keeps the jobs store looking meanwhile.
+ */
+export function useReloadOnSummaries(storyId: string | undefined) {
+  const reload = useCallback(
+    async (job: AIJob) => {
+      if (!storyId || job.story_id !== storyId || job.status === "cancelled") return;
+      const structure = await api.getStructure(storyId);
+      // The writer may have opened another story meanwhile.
+      const store = useStoryStore.getState();
+      if (store.activeStory?.id === storyId) store.setStructure(structure);
+    },
+    [storyId],
+  );
+  useOnJobFinished([SUMMARY_JOB], reload);
 }

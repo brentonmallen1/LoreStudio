@@ -9,8 +9,9 @@ import OutlineList from "../outliner/OutlineList";
 import styles from "./Plan.module.css";
 
 /**
- * The scene list: the Outline's own list, so a scene's title and line of what happens have one
- * editor wherever they appear. Every line is a real scene in the structure tree, marked planned
+ * The scene list: the Outline's own list, so in this step a scene's title and line of what
+ * happens are edited as they are in the Outline (the beat step still edits them in its own
+ * rows). Every line is a real scene in the structure tree, marked planned
  * until it has prose, so the plan becomes the book. An empty story starts with the Outline's
  * first line, as the Outline does.
  */
