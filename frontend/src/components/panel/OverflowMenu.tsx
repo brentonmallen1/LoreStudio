@@ -5,6 +5,7 @@ import { useAIAvailable } from "../../lib/mode";
 import { useAIStore } from "../../stores/aiStore";
 import { usePanelStore } from "../../stores/panelStore";
 import { sessionLabel } from "../../lib/ai/sessionLabel";
+import { closeAsking } from "../../lib/ai/closeSession";
 import { tabLabel } from "../../lib/panel/tabLabel";
 import styles from "./Panel.module.css";
 
@@ -21,7 +22,6 @@ export default function OverflowMenu({ hidden, onPick, onClose, onDismiss }: Pro
   const aiAvailable = useAIAvailable();
   const sessions = useAIStore((s) => s.sessions);
   const setActiveSession = useAIStore((s) => s.setActiveSession);
-  const closeSession = useAIStore((s) => s.closeSession);
   const openAssistant = usePanelStore((s) => s.openAssistant);
   useEffect(() => {
     function onDown(e: MouseEvent) {
@@ -79,7 +79,7 @@ export default function OverflowMenu({ hidden, onPick, onClose, onDismiss }: Pro
               <button
                 className={styles.tabClose}
                 aria-label={`Close ${sessionLabel(session)}`}
-                onClick={() => closeSession(session.id)}
+                onClick={() => closeAsking(session)}
               >
                 <X size={12} />
               </button>

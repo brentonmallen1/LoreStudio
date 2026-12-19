@@ -929,6 +929,8 @@ export interface PromptPreviewRequest {
   character_id?: string;
   attribute_type?: string;
   user_message?: string;
+  /** What the author already knew about the scene, sent with a scene plan's first call. */
+  initial_notes?: string;
   context_options?: ContextOptions;
   /** Summary style, so previewing a detailed summary does not show the brief one. */
   style?: string;

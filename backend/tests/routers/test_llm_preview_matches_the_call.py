@@ -95,3 +95,23 @@ def test_a_mention_shows_in_the_preview_the_way_the_call_sends_it(client, db_ses
     )
     assert scene_preview.status_code == 200
     assert "### Mara (character)" in scene_preview.json()["system_prompt"]
+
+
+def test_the_scene_plan_preview_carries_what_the_author_already_knows(client, db_session, test_user):
+    from app.services.codex.context import assemble_scene
+    from app.services.llm.prompts.scene_planner import build_scene_planner_system_prompt
+
+    # Given a scene and the notes the author sent with the first plan
+    story, _, _ = _cast(db_session, test_user)
+    node = db_session.query(StructureNode).filter_by(story_id=story.id).one()
+
+    # When the plan's call is inspected with those notes
+    body = client.post(
+        "/api/llm/prompt-preview",
+        json={"context_type": "scene-plan", "story_id": story.id, "node_id": node.id, "initial_notes": "A storm"},
+    ).json()
+
+    # Then the preview is the prompt the planner sent, notes and all
+    sent = build_scene_planner_system_prompt(assemble_scene(story, node, db_session).packet, "A storm")
+    assert body["system_prompt"] == sent
+    assert "What the author already knows about this scene" in body["system_prompt"]

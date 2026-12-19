@@ -13,12 +13,11 @@ import {
   Users,
 } from "lucide-react";
 import type { AISession } from "../../../stores/aiStore";
-import { useAIStore } from "../../../stores/aiStore";
 import { useStoryStore } from "../../../stores/storyStore";
 import { toast } from "../../../stores/toastStore";
 import { useAIModeState } from "../../../hooks/useAIModeState";
 import { api } from "../../../api/client";
-import { scenePlanApi } from "../../../api/scenePlan";
+import { askScenePlan, setPlanNotes } from "../../../lib/ai/scenePlanTurn";
 import type { ChatMessage, StructuredResult } from "../../../types";
 import {
   PLAN_FIELDS,
@@ -119,48 +118,27 @@ interface SelectedImage {
  */
 export default function ScenePlanMode({ session }: Props) {
   const state = useAIModeState(session);
-  const { appendMessages, _setChronicleSessionId } = useAIStore();
   const { activeNode, setActiveNode, structure } = useStoryStore();
-  const [notes, setNotes] = useState("");
-  const [pending, setPending] = useState<ChatMessage | null>(null);
   const [image, setImage] = useState<SelectedImage | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-  // What was last asked and answered, for the call's transparency view.
-  const lastAsked = useRef("");
-  const lastAnswer = useRef("");
   const storyId = session.context.storyId ?? "";
   const nodeId = session.context.nodeId ?? "";
+  const notes = session.planNotes ?? "";
+  const pending = session.pendingTurn ?? null;
   const busy = pending !== null;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ behavior: "smooth" });
   }, [session.messages.length, busy]);
 
-  async function ask(content: string, initialNotes?: string, images?: string[]) {
-    if (busy || !storyId || !nodeId) return;
+  function ask(content: string, initialNotes?: string, images?: string[]) {
     const userMsg: ChatMessage = { role: "user", content, ...(images?.length ? { images } : {}) };
-    setPending(userMsg);
-    lastAsked.current = content;
-    let answer: string;
-    try {
-      const result = await scenePlanApi.send(storyId, nodeId, [...session.messages, userMsg], {
-        initialNotes,
-        llmParams: state.sessionParams,
-        chronicleSessionId: session.chronicleSessionId,
-      });
-      if (result.chronicle_session_id) _setChronicleSessionId(session.id, result.chronicle_session_id);
-      answer = result.success && result.data ? JSON.stringify(result.data) : (result.raw_text ?? "");
-    } catch {
-      answer = "⚠ Error reaching the model.";
-    }
-    lastAnswer.current = answer;
-    appendMessages(session.id, [userMsg, { role: "assistant", content: answer }]);
-    setPending(null);
+    void askScenePlan(session.id, userMsg, { initialNotes, llmParams: state.sessionParams });
   }
 
   function start() {
     const known = notes.trim();
-    void ask(
+    ask(
       known ? `Help me plan this scene. Here's what I know so far: ${known}` : "Help me plan this scene.",
       known || undefined,
     );
@@ -172,7 +150,7 @@ export default function ScenePlanMode({ session }: Props) {
     state.setInput("");
     const images = image ? [image.base64] : undefined;
     setImage(null);
-    void ask(content, undefined, images);
+    ask(content, undefined, images);
   }
 
   /** Every Apply asks first, naming what it replaces; the update is an ordinary undoable save. */
@@ -189,17 +167,21 @@ export default function ScenePlanMode({ session }: Props) {
     }
   }
 
-  const transparency = () =>
+  // The last call, as it was sent: the author's notes went with the first plan only.
+  const transparency = () => {
+    const lastUser = session.messages.map((m) => m.role).lastIndexOf("user");
     state.transparency.open(
       {
         context_type: "scene-plan",
         story_id: storyId,
         node_id: nodeId,
-        user_message: lastAsked.current,
+        user_message: session.messages[lastUser]?.content ?? "",
+        initial_notes: lastUser === 0 ? notes.trim() || undefined : undefined,
       },
-      lastAnswer.current,
+      session.messages.at(-1)?.content ?? "",
       state.callLookup,
     );
+  };
 
   const wrap = (body: React.ReactNode) => (
     <AIModeWrapper
@@ -229,7 +211,7 @@ export default function ScenePlanMode({ session }: Props) {
           <textarea
             className={styles.textarea}
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) => setPlanNotes(session.id, e.target.value)}
             placeholder="Optional: a character moment you have in mind, a plot point that needs to happen, the general vibe…"
             rows={4}
             autoFocus

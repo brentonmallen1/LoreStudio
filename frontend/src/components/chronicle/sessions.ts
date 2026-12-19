@@ -1,5 +1,6 @@
 import { api } from "../../api/client";
-import { useAIStore } from "../../stores/aiStore";
+import { sessionLabel } from "../../lib/ai/sessionLabel";
+import { useAIStore, type AISession } from "../../stores/aiStore";
 import { usePanelStore } from "../../stores/panelStore";
 import { toast } from "../../stores/toastStore";
 import type { ChronicleSession } from "../../types";
@@ -42,9 +43,25 @@ export async function resumeConversation(s: ChronicleSession): Promise<void> {
       s.story_id,
       s.context_label,
       messages,
+      s.title || undefined,
     );
   } catch {
     // A conversation that cannot be reopened stays readable in the Chronicle.
     toast.error("That conversation could not be opened in the Assistant.");
   }
+}
+
+/**
+ * A name typed in the Assistant's header, kept with the session and, one history, with its
+ * conversation in the Chronicle. Leaving the field as it was, or empty, changes nothing, so
+ * opening the field and clicking away never overwrites a name with the derived label.
+ */
+export function renameConversation(session: AISession, typed: string): void {
+  const name = typed.trim();
+  if (!name || name === sessionLabel(session)) return;
+  useAIStore.getState().renameSession(session.id, name);
+  if (session.chronicleSessionId)
+    api
+      .updateChronicleSession(session.chronicleSessionId, { title: name })
+      .catch(() => toast.error("The new name could not be kept with the conversation."));
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAIStore, type AISession } from "../../../stores/aiStore";
 import { useStoryStore } from "../../../stores/storyStore";
@@ -124,5 +124,52 @@ describe("Scene Planner as an Assistant session", () => {
         key_events: "Lamp fails\nKeeper climbs",
       }),
     );
+  });
+
+  it("keeps a plan being asked for when the session is put away and opened again", async () => {
+    // Given a plan asked for that has not come back yet
+    seed();
+    let answer: (v: unknown) => void = () => {};
+    sendScenePlanMessage.mockReturnValue(new Promise((r) => (answer = r)));
+    const first = render(<Mode />);
+    fireEvent.click(screen.getByRole("button", { name: /Plan this scene/ }));
+    await screen.findByText("Planning…");
+
+    // When the panel is closed and opened again while it is still planning
+    first.unmount();
+    render(<Mode />);
+
+    // Then it is still planning, with no form to send a second request from
+    expect(screen.getByText("Planning…")).toBeTruthy();
+    expect(screen.queryByLabelText(/What do you already know/)).toBeNull();
+
+    // And the plan lands in the session once, kept with its Chronicle id
+    answer({ success: true, data: PLAN, chronicle_session_id: "c1" });
+    await screen.findByText("The lamp fails.");
+    expect(sendScenePlanMessage).toHaveBeenCalledTimes(1);
+    const kept = useAIStore.getState().sessions[0];
+    expect(kept.chronicleSessionId).toBe("c1");
+    expect(kept.messages.map((m) => m.role)).toEqual(["user", "assistant"]);
+  });
+
+  it("keeps each scene's notes to its own planner session", () => {
+    // Given two planner sessions, for two scenes
+    const a = seed();
+    const b = { ...a, id: "sess2", context: { storyId: "s1", nodeId: "n2" } };
+    useAIStore.setState({ sessions: [a, b], activeSessionId: a.id });
+    function Active() {
+      const session = useAIStore((s) => s.sessions.find((x) => x.id === s.activeSessionId)!);
+      return <ScenePlanMode session={session} />;
+    }
+    render(<Active />);
+
+    // When the author writes notes in the first, then switches to the second
+    fireEvent.change(screen.getByLabelText(/What do you already know/), { target: { value: "A storm" } });
+    act(() => useAIStore.getState().setActiveSession("sess2"));
+
+    // Then the second starts empty, and the first still has its notes
+    expect((screen.getByLabelText(/What do you already know/) as HTMLTextAreaElement).value).toBe("");
+    act(() => useAIStore.getState().setActiveSession("sess1"));
+    expect((screen.getByLabelText(/What do you already know/) as HTMLTextAreaElement).value).toBe("A storm");
   });
 });
