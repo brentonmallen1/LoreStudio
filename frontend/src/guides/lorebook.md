@@ -9,11 +9,12 @@ Open logo menu › **Lorebook** and pick a section:
 - **Story Identity**: what the story is, in five groups (**Foundation**, **Voice**, **Form**, **Substance** and **Compass**), from the logline and premise to the point of view, the structure, the themes, the tropes in play and your goals. A rail beside it follows your place; in a narrow window, use **Jump to**.
 - **Characters**: who is in the story. A character's sheet has **Overview**, **Who are they**, **Dialogue**, **Arc journey** and **Relationships**. See [Who are they: writing people](/guides/who-are-they).
 - **Places**: where it happens. A place can sit inside another: in _The Last Lighthouse_, Harrow Island holds The Lighthouse, Keeper's Cottage, The Shoals and The Village. **Add a place inside**, on a place's sheet, makes one there.
-- **Systems**: the rules the world runs on, such as its technology, its faith or its trade. _The Light_ is one: it must be on by dusk and must not go out before dawn.
-- **Cultures**: the peoples of the world, what they value and what they never do. The Islanders leave food on doorsteps during illness, and no one knocks.
-- **History**: eras, and the events in each. _The Keeper's Era_ holds _The Great Storm_ and _Thomas Vance Becomes Keeper_.
-- **Calendars**: how the people of your story count their days: months, days of the week and special days.
-- **Travel**: routes between two places, how long they take and how. From Harrow Island to The Lighthouse is 20 minutes on foot, along the cliff edge.
+- **World**: how the world works, in five kinds. A row of chips at the top picks one: **All**, **Systems**, **Cultures**, **History**, **Calendars** or **Travel**. **All**, the first time, shows every kind under its own heading with its own **Add**; click an entry to open it among its kind. A kind shows its list and the open entry's sheet. World remembers the kind you picked last in each story, and **Go to Systems** (or any kind) in the command palette opens it.
+  - **Systems**: the rules the world runs on, such as its technology, its faith or its trade. _The Light_ is one: it must be on by dusk and must not go out before dawn.
+  - **Cultures**: the peoples of the world, what they value and what they never do. The Islanders leave food on doorsteps during illness, and no one knocks.
+  - **History**: eras, and the events in each. _The Keeper's Era_ holds _The Great Storm_ and _Thomas Vance Becomes Keeper_.
+  - **Calendars**: how the people of your story count their days: months, days of the week and special days.
+  - **Travel**: routes between two places, how long they take and how. From Harrow Island to The Lighthouse is 20 minutes on foot, along the cliff edge.
 - **Connections**: a map of how the story's people, places and scenes connect, built from what you have written. See [Connections](/guides/connections).
 - **Series**: what this book shares with the other books of its series. See [Writing a series](/guides/writing-a-series).
 
@@ -23,7 +24,7 @@ While you write, **Lorebook** on the side panel's rail lists your characters, pl
 
 ## Sheets
 
-Characters, Places, Systems, Cultures, History, Calendars and Travel are each a list with a sheet beside it. **Add** at the top of the list (on History, **Era** or **Event**) makes a new entry, named and ready to type over; **Find in…** narrows the list.
+Characters, Places and each kind in World are a list with a sheet beside it. **Add** at the top of the list (on History, **Era** or **Event**) makes a new entry, named and ready to type over; **Find in…** narrows the list.
 
 Click the name at the top of a sheet to rename it; a route takes its name from the two places it joins. A character's or a place's sheet has more:
 

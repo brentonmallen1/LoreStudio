@@ -12,10 +12,15 @@ import styles from "../Lorebook.module.css";
 import { useNavigate } from "react-router-dom";
 
 /**
- * The world's sections of the Lorebook (doc 12 P2): systems, cultures, calendars and routes,
- * each one configuration of the shared section. History has eras and events in one list, so
- * it has its own file.
+ * The world's kinds in the Lorebook (doc 12 P2): systems, cultures, calendars and routes,
+ * each one configuration of the shared section, shown by Lorebook › World (`WorldSection`).
+ * History has eras and events in one list, so it has its own file.
  */
+
+/** As a kind chosen in World, the list and its sheet; as a group of World's All, the list alone. */
+export interface WorldKindProps {
+  asGroup?: boolean;
+}
 
 const SYSTEMS: SimpleSectionConfig<WorldSystem> = {
   kind: "system",
@@ -137,23 +142,23 @@ const CALENDARS: SimpleSectionConfig<Calendar> = {
   newName: "New calendar",
 };
 
-export function SystemsSection() {
-  return <SimpleSection config={SYSTEMS} />;
+export function SystemsSection({ asGroup }: WorldKindProps) {
+  return <SimpleSection config={SYSTEMS} asGroup={asGroup} />;
 }
 
-export function CulturesSection() {
-  return <SimpleSection config={CULTURES} />;
+export function CulturesSection({ asGroup }: WorldKindProps) {
+  return <SimpleSection config={CULTURES} asGroup={asGroup} />;
 }
 
-export function CalendarsSection() {
-  return <SimpleSection config={CALENDARS} />;
+export function CalendarsSection({ asGroup }: WorldKindProps) {
+  return <SimpleSection config={CALENDARS} asGroup={asGroup} />;
 }
 
 // Module-level so the section's reload does not change identity on every render.
 const loadTravel = (storyId: string) => api.listLocationTravel(storyId);
 
 /** Routes between places: named for their two ends, which are picked rather than typed. */
-export function TravelSection() {
+export function TravelSection({ asGroup }: WorldKindProps) {
   const locations = useStoryStore((s) => s.locations);
   const activeStory = useStoryStore((s) => s.activeStory);
   const navigate = useNavigate();
@@ -235,5 +240,5 @@ export function TravelSection() {
     empty: "No routes yet. How long it takes to get from one place to another, and what can stop you.",
     newName: "",
   };
-  return <SimpleSection config={config} />;
+  return <SimpleSection config={config} asGroup={asGroup} />;
 }

@@ -8,6 +8,7 @@ import { Badge, CardRow, SheetCard } from "../EntitySheet";
 import RowsEditor from "../RowsEditor";
 import { historyRows, type HistoryEntry } from "../../../lib/lorebook/rows";
 import SimpleSection, { type SimpleSectionConfig } from "./SimpleSection";
+import type { WorldKindProps } from "./WorldSections";
 import { EMPTY } from "../../../lib/emptyStates";
 import styles from "../Lorebook.module.css";
 
@@ -21,7 +22,7 @@ async function loadHistory(storyId: string): Promise<HistoryEntry[]> {
 
 const asPatch = <T,>(p: Partial<T>) => p as unknown as Partial<HistoryEntry>;
 
-export default function HistorySection() {
+export default function HistorySection({ asGroup }: WorldKindProps) {
   const navigate = useNavigate();
   const storyId = useStoryStore((s) => s.activeStory?.id);
   const open = (id: string) => storyId && navigate(sectionPath(storyId, "lorebook", "history", id));
@@ -147,5 +148,5 @@ export default function HistorySection() {
         ? "Its events stay, under “Not in an era”. You can bring it back with Undo."
         : undefined,
   };
-  return <SimpleSection config={config} />;
+  return <SimpleSection config={config} asGroup={asGroup} />;
 }

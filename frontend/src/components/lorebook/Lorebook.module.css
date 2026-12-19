@@ -1197,3 +1197,37 @@ button.cardRow:hover {
     box-shadow: none;
   }
 }
+
+/* ── Lorebook › World: the kind filter over one kind's list and sheet, or All ── */
+.world {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.worldBar {
+  padding: 0.75rem 0.9rem 0.25rem;
+}
+
+/* All: each kind's list in a tone box of its own, side by side while there is room. */
+.worldAll {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  align-content: start;
+  gap: 0.75rem;
+  padding: 0.5rem 0.9rem 1.5rem;
+}
+
+.group {
+  border-radius: 10px;
+  background: var(--color-tone);
+}
+
+.group > .list {
+  width: auto;
+  background: transparent;
+}

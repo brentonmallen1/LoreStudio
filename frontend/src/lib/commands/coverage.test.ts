@@ -48,6 +48,15 @@ describe("command palette coverage", () => {
     expect(missing).toEqual([]);
   });
 
+  it("has a navigation command for every kind behind a section's filter, as it had as a section", () => {
+    const missing = STORY_ROUTES.flatMap((r) =>
+      (r.sections ?? []).flatMap((s) =>
+        (s.kinds ?? []).filter((k) => !ids.has(`nav-${r.id}-${k.id}`)).map((k) => `${r.id}.${s.id}.${k.id}`),
+      ),
+    );
+    expect(missing).toEqual([]);
+  });
+
   // Doc 12 D6: merging pages must not hide them. Each old page name (and the words people
   // reach for) still finds its new home among the first navigation results.
   it.each([
@@ -62,6 +71,11 @@ describe("command palette coverage", () => {
     ["dramatic irony", "nav-promises-reader"],
     ["thread map", "nav-promises-tapestry"],
     ["story identity", "nav-lorebook-identity"],
+    ["systems", "nav-lorebook-systems"],
+    ["magic", "nav-lorebook-systems"],
+    ["calendars", "nav-lorebook-calendars"],
+    ["travel", "nav-lorebook-travel"],
+    ["world", "nav-lorebook-world"],
     ["media", "nav-compendium-images"],
     ["diagrams", "nav-compendium-diagrams"],
     ["versions", "nav-chronicle-versions"],

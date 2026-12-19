@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../../api/client";
 import { useReloadOnUndo } from "../../../hooks/useUndoRedo";
+import { sectionPath } from "../../../lib/routes";
 import type { Era, StructureNode } from "../../../types";
 import styles from "../SceneEditor.module.css";
 
@@ -58,8 +59,9 @@ export default function SceneWhenField({
         </select>
       ) : (
         <p className={styles.overviewHint}>
-          Eras live in the Lorebook's <Link to={`/stories/${storyId}/lorebook/history`}>History</Link>; once
-          there is one, a scene can be placed in it.
+          Eras live in the Lorebook's World, under{" "}
+          <Link to={sectionPath(storyId, "lorebook", "history")}>History</Link>; once there is one, a scene
+          can be placed in it.
         </p>
       )}
       <p className={styles.overviewHint}>
