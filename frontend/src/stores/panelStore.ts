@@ -41,7 +41,7 @@ interface PanelState {
   storyId: string | null;
   /** What the author opened: entities and pages, never This scene or a tool. */
   tabs: PanelTab[];
-  /** What the panel shows: a launcher ("scene", "assistant", "tool:notes") or one of `tabs`. */
+  /** What the panel shows: a launcher ("scene", "assistant", "tool:dialogue") or one of `tabs`. */
   showing: string;
   /** Open or collapsed, the same on every page until the author changes it. */
   open: boolean;

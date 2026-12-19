@@ -145,8 +145,8 @@ describe("launchers and tabs", () => {
   });
 
   it("closing a tool leaves it for This scene, and This scene does not close", () => {
-    usePanelStore.getState().launch("notes");
-    usePanelStore.getState().close("tool:notes");
+    usePanelStore.getState().launch("dialogue");
+    usePanelStore.getState().close("tool:dialogue");
     expect(usePanelStore.getState().showing).toBe("scene");
     usePanelStore.getState().close("scene");
     expect(usePanelStore.getState().showing).toBe("scene");

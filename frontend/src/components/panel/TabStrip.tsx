@@ -3,7 +3,6 @@ import { ArrowUpRight, Menu, X } from "lucide-react";
 import { STRIP_PX, fitTabs, stripBudget, tabMinWidth } from "../../lib/panel/overflow";
 import { pageTabLabel } from "../../lib/panel/pages";
 import { tabLabel } from "../../lib/panel/tabLabel";
-import { findRoute } from "../../lib/routes";
 import { navigateMain } from "../../lib/panel/panelSync";
 import { usePanelStore } from "../../stores/panelStore";
 import { useStoryStore } from "../../stores/storyStore";
@@ -76,8 +75,9 @@ export default function TabStrip() {
       {visible.map((tab) => {
         const selected = tab.id === showing;
         const min = tabMinWidth(selected, px);
-        const Icon = tab.kind === "page" ? findRoute(tab.routeId)?.icon : undefined;
-        const title = tab.kind === "page" ? pageTabLabel(tab.routeId, tab.path).title : tab.label;
+        const named = tab.kind === "page" ? pageTabLabel(tab.routeId, tab.path) : undefined;
+        const Icon = named?.icon;
+        const title = tab.kind === "page" ? named?.title : tab.label;
         return (
           <div
             key={tab.id}

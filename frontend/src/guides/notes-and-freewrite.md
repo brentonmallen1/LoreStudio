@@ -23,7 +23,7 @@ Type `/note` or `/todo` for a note or a to-do on the current sentence. {{key:nex
 
 ## Every note in one place
 
-Logo menu › **Compendium** › **Notes** lists them all in story order. **Tie to…** gives a loose note a scene, character or place. You also find notes under **Notes** on the side panel's rail, on the Scene sheet, and on each character's and place's sheet.
+Logo menu › **Compendium** › **Notes** lists them all in story order. **Tie to…** gives a loose note a scene, character or place. **Notes** on the side panel's rail opens the same list as a tab beside your prose, with the scene you are writing first; the tab's **Full page** switches to the whole page. You also find a scene's notes on its Scene sheet, and each character's and place's on their sheet.
 
 ## Freewrite
 

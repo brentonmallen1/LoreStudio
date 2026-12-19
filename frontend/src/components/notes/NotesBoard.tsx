@@ -20,6 +20,7 @@ import NoteComposer from "./NoteComposer";
 import NoteItem from "./NoteItem";
 import { useStoryNotes } from "./useStoryNotes";
 import styles from "./Notes.module.css";
+import { useInPanelPage } from "../panel/inPanelPage";
 import EmptyState from "../common/EmptyState";
 import { EMPTY } from "../../lib/emptyStates";
 
@@ -39,10 +40,11 @@ const STATUSES: { id: NoteStatus; label: string }[] = [
 /**
  * Every note in the story in one list (doc 15 N2): what is not tied anywhere yet, then each
  * scene in reading order, then the people and places they are about. The Compendium's
- * Notes section, and in compact form the side panel's Notes tab (the scene you are in first).
+ * Notes section, which the rail's Notes opens beside the prose, the scene you are in first.
  */
-export default function NotesBoard({ compact = false }: { compact?: boolean }) {
+export default function NotesBoard() {
   const { activeStory, structure, activeTemplate, characters, locations, activeNode } = useStoryStore();
+  const beside = useInPanelPage() !== null;
   const storyId = activeStory?.id;
   const notes = useStoryNotes(storyId);
   const navigate = useNavigate();
@@ -70,7 +72,7 @@ export default function NotesBoard({ compact = false }: { compact?: boolean }) {
   const counts = countByKind(inStatus);
   let groups = groupNotes(filterNotes(all, kind ? [kind] : null, status), ctx);
   // Beside the prose, the scene you are in comes first.
-  if (compact && activeNode) {
+  if (beside && activeNode) {
     const here = groups.find((g) => g.key === activeNode.id);
     if (here) groups = [{ ...here, meta: "This scene" }, ...groups.filter((g) => g !== here)];
   }
@@ -168,7 +170,7 @@ export default function NotesBoard({ compact = false }: { compact?: boolean }) {
       )}
 
       {notes.notes === null ? null : all.length === 0 ? (
-        <EmptyState copy={EMPTY.notes} size={compact ? "small" : "page"} />
+        <EmptyState copy={EMPTY.notes} size={beside ? "small" : "page"} />
       ) : groups.length === 0 ? (
         <p className={styles.empty}>
           Nothing {status === "done" ? "resolved" : "open"}
@@ -208,16 +210,6 @@ export default function NotesBoard({ compact = false }: { compact?: boolean }) {
     </>
   );
 
-  if (compact)
-    return (
-      <div className={styles.board} data-compact>
-        <div className={styles.filters}>
-          {chips}
-          {statusPick}
-        </div>
-        {body}
-      </div>
-    );
   return (
     <div className={styles.page}>
       <PageHeader

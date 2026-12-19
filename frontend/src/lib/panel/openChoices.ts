@@ -8,7 +8,7 @@ import type { EntityKind, ToolId } from "../../types/panel";
 export type OpenChoice =
   | { type: "entity"; kind: EntityKind; id: string; label: string; meta?: string }
   | { type: "tool"; tool: ToolId; label: string; meta?: string }
-  | { type: "page"; routeId: string; label: string; meta?: string };
+  | { type: "page"; routeId: string; sectionId?: string; label: string; meta?: string };
 
 export interface OpenGroup {
   name: string;

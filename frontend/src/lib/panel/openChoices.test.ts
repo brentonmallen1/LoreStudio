@@ -10,7 +10,7 @@ const groups: OpenGroup[] = [
     ],
   },
   { name: "Places", choices: [{ type: "entity", kind: "location", id: "3", label: "Harrow Island" }] },
-  { name: "Lists and tools", choices: [{ type: "tool", tool: "notes", label: "Notes" }] },
+  { name: "Lists and tools", choices: [{ type: "tool", tool: "dialogue", label: "Dialogue" }] },
 ];
 
 describe("+ Open… in the side panel", () => {

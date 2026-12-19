@@ -1,4 +1,4 @@
-/* Notes of every kind (doc 15 N2): the Notes page, the panel's Notes tab, a sheet's notes. */
+/* Notes of every kind (doc 15 N2): the Notes page (also beside the prose), a sheet's notes. */
 
 [data-kind="note"] {
   --kind-color: var(--note-kind-note);
@@ -44,20 +44,7 @@
   max-width: 52rem;
 }
 
-.board[data-compact] {
-  gap: 0.8rem;
-  padding: 0.9rem 1rem 1.5rem;
-}
-
 /* ── Filters ── */
-
-.filters {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
 
 .chips {
   display: flex;
@@ -100,12 +87,6 @@
 
 .count {
   font-variant-numeric: tabular-nums;
-}
-
-.board[data-compact] .filter {
-  min-height: 1.733rem;
-  padding: 0 0.55rem;
-  font-size: var(--text-xs);
 }
 
 .status {
@@ -360,19 +341,6 @@
 .remove:hover {
   background: var(--color-surface-2);
   color: var(--color-danger);
-}
-
-.board[data-compact] .item {
-  gap: 0.45rem;
-}
-
-.board[data-compact] .text {
-  font-size: var(--text-sm);
-}
-
-.board[data-compact] .itemActions {
-  flex-direction: column;
-  align-items: flex-end;
 }
 
 /* ── Tie to… ── */

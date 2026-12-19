@@ -19,10 +19,24 @@ describe("restorePanel", () => {
 
   it("reads the shape from before: drops the scene and tool tabs, keeps a tool showing", () => {
     const raw = {
-      tabs: [{ id: "tool:notes", kind: "tool", tool: "notes" }, eleanor],
-      activeTabId: "tool:notes",
+      tabs: [{ id: "tool:dialogue", kind: "tool", tool: "dialogue" }, eleanor],
+      activeTabId: "tool:dialogue",
     };
-    expect(restorePanel(raw)).toEqual({ tabs: [eleanor], showing: "tool:notes" });
+    expect(restorePanel(raw)).toEqual({ tabs: [eleanor], showing: "tool:dialogue" });
+  });
+
+  it("brings the rail's old Notes tool back as the Compendium's Notes page tab", () => {
+    const notes = { id: "page:compendium", kind: "page", routeId: "compendium", path: "/compendium/notes" };
+    expect(restorePanel({ tabs: [eleanor], showing: "tool:notes" })).toEqual({
+      tabs: [eleanor, notes],
+      showing: "page:compendium",
+    });
+    // A Compendium tab already open moves to Notes, as the rail's Notes moves it.
+    const images = { ...notes, path: "/compendium/images" };
+    expect(restorePanel({ tabs: [images, eleanor], showing: "tool:notes" })).toEqual({
+      tabs: [notes, eleanor],
+      showing: "page:compendium",
+    });
   });
 
   it("falls back to This scene for a tool since renamed, or a tab no longer there", () => {

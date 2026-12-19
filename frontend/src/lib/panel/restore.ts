@@ -1,13 +1,14 @@
 import { findRoute } from "../routes";
-import { canOpenBeside } from "./pages";
-import { launcherOf, type EntityKind, type PanelTab } from "../../types/panel";
+import { besidePath, canOpenBeside } from "./pages";
+import { launcherOf, pageTabId, type EntityKind, type PanelTab } from "../../types/panel";
 
 /**
  * What comes back of a story's panel from `ls_panel:<storyId>` (doc 24 D11). Anything can
  * be in there: the shape from before the rail launched and the tabs held (`activeTabId`, a
  * "scene" tab, "tool:…" tabs, a tool since renamed), a hand-edited value, or nothing. Tools are
  * not tabs any more, so a tool tab is dropped, and a tool that was showing comes back showing,
- * from the rail. Whatever cannot be read falls back to This scene.
+ * from the rail. The rail's Notes was a tool and is the Compendium's Notes page now, so a saved
+ * "tool:notes" comes back as that page's tab. Whatever cannot be read falls back to This scene.
  */
 export interface RestoredPanel {
   tabs: PanelTab[];
@@ -61,6 +62,19 @@ export function restorePanel(raw: unknown): RestoredPanel {
       : typeof saved.activeTabId === "string"
         ? saved.activeTabId
         : "scene";
+  if (wanted === "tool:notes") return { tabs: withNotesPage(tabs), showing: pageTabId("compendium") };
   const showing = launcherOf(wanted) || seen.has(wanted) ? wanted : "scene";
   return { tabs, showing };
+}
+
+/** The Compendium's tab, opened on (or moved to) its Notes section, as the rail's Notes opens it. */
+function withNotesPage(tabs: PanelTab[]): PanelTab[] {
+  const id = pageTabId("compendium");
+  const notes: PanelTab = {
+    id,
+    kind: "page",
+    routeId: "compendium",
+    path: besidePath("compendium", "notes")!,
+  };
+  return tabs.some((t) => t.id === id) ? tabs.map((t) => (t.id === id ? notes : t)) : [...tabs, notes];
 }

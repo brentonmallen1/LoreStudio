@@ -20,8 +20,9 @@ export interface SceneCast {
 
 export type EntityKind = "character" | "location" | "thread" | "twist" | "compendium";
 
-// Freewrite is not a tool: the rail opens its page as a tab (doc 24, 2026-10-09).
-export type ToolId = "characters" | "places" | "threads" | "notes" | "dialogue" | "novel";
+// Freewrite and Notes are not tools: the rail opens their pages as tabs (doc 24, 2026-10-09;
+// Notes is the Compendium's Notes section since the places audit, 2026-12).
+export type ToolId = "characters" | "places" | "threads" | "dialogue" | "novel";
 
 /**
  * What the rail launches (doc 24 D11): This scene, each tool and the Assistant. A launcher
@@ -42,13 +43,12 @@ export const TOOL_LABELS: Record<ToolId, string> = {
   characters: "Characters",
   places: "Places",
   threads: "Threads",
-  notes: "Notes",
   dialogue: "Dialogue",
   novel: "The novel",
 };
 
 /** The tools down the rail, in order. */
-export const TOOLS: ToolId[] = ["characters", "places", "threads", "notes", "dialogue", "novel"];
+export const TOOLS: ToolId[] = ["characters", "places", "threads", "dialogue", "novel"];
 
 /** The tools a story has: "The novel" only in a script adapted from one (doc 25, P10). */
 export function toolsFor(story: { adapted_from_id?: string | null } | null | undefined): ToolId[] {

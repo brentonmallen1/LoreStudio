@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import { STORY_ROUTES, findRoute, type RouteSection, type StoryRoute } from "../routes";
 import type { UIMode } from "../mode";
 
@@ -60,13 +61,21 @@ export function staysInPage(routeId: string, path: string): boolean {
   return routeAt(path)?.id === routeId;
 }
 
-/** A page tab's name, the page; and its tooltip, which adds the section it is on. */
-export function pageTabLabel(routeId: string, path: string): { label: string; title: string } {
+/**
+ * A page tab's name and icon: the section it is on (Compendium › Notes is "Notes"), or the page
+ * on its first section, which is the page's own address (the Lorebook on Story Identity is
+ * "Lorebook"). The tooltip names both, so a section's tab still says which page it is in.
+ */
+export function pageTabLabel(
+  routeId: string,
+  path: string,
+): { label: string; title: string; icon?: LucideIcon } {
   const route = findRoute(routeId);
   if (!route) return { label: routeId, title: routeId };
   const section = sectionAt(route, path);
   const title = section && section.label !== route.label ? `${route.label} › ${section.label}` : route.label;
-  return { label: route.label, title };
+  if (section && section.path !== "") return { label: section.label, title, icon: section.icon };
+  return { label: route.label, title, icon: route.icon };
 }
 
 /** The path a page opens at: its own, or one of its sections'. */
