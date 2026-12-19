@@ -63,6 +63,19 @@ def test_rows_are_complete(feature):
     assert 1024 <= feature.budget <= 131072
 
 
+#: What a feature may do for the author (CLAUDE.md: a writer support platform, not an AI content
+#: generator). Each reads, asks about, offers one-line options on, voices a character from, or
+#: compresses the author's own material. A class that writes for them (a blurb, a query, names,
+#: prose) does not belong here: reframe the feature to read the author's draft instead.
+SUPPORTIVE_CLASSES = {"reflect", "analyse", "option", "persona", "summarise"}
+
+
+def test_no_feature_class_writes_for_the_author():
+    """Adding a generating class means editing this set, in review, with the principle beside it."""
+    assert set(CLASS_LABELS) == SUPPORTIVE_CLASSES
+    assert {f.classification for f in AI_FEATURES} <= SUPPORTIVE_CLASSES
+
+
 def test_feature_labels_mapping_matches_the_table():
     assert FEATURE_LABELS == {f.id: f.label for f in AI_FEATURES}
 

@@ -95,6 +95,12 @@ BANNED = (
     "in the style and voice of the original prose",
     "write generously",
     "showing alternative (1-3 sentences)",
+    "write copy, not analysis",
+    "draft query letters",
+    "draft book jacket descriptions",
+    "how to revise the line",
+    "offer a concrete 'showing' alternative",
+    "be evocative",
 )
 
 
@@ -115,3 +121,21 @@ def test_no_prompt_asks_the_model_to_write_the_authors_prose():
         text = _prompt_strings(path)
         offenders += [f"{path.name}: {phrase}" for phrase in BANNED if phrase in text]
     assert offenders == []
+
+
+@pytest.mark.parametrize("script", [False, True])
+def test_the_submission_readers_read_the_authors_draft_and_never_rewrite_it(script):
+    """Book description and query letter used to draft the copy; now the author pastes theirs."""
+    # Given a story with an identity the draft can be read against
+    from app.services.llm.prompts.publication import (
+        build_book_description_system_prompt,
+        build_query_letter_system_prompt,
+    )
+
+    ctx = {"story": {"title": "Light", "premise": "A keeper stays."}, "characters": [], "script": script}
+    for prompt in (build_book_description_system_prompt(ctx), build_query_letter_system_prompt(ctx)):
+        # When the prompt is built, Then it asks for the author's draft and forbids a rewrite
+        assert "paste" in prompt.lower()
+        assert "Never return a rewritten version" in prompt
+        assert "Premise: A keeper stays." in prompt
+        assert "draft text they can actually use" not in prompt.lower()

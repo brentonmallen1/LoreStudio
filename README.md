@@ -162,6 +162,8 @@ One switch turns it off, and Writer mode removes it entirely.
 - **Ask about the story** with `@mentions` for what you mean; a writing coach on a passage,
   "what if" explorations, scene planning, and pacing, continuity and plot-hole checks that land
   in the same findings feed.
+- **A reader for your submission pages**: it reads the book description and query letter you
+  wrote against your story and what agents expect, and never rewrites them.
 - **The Codex**: the story's knowledge graph and semantic index, so the Assistant reads the right
   passages, not the whole book.
 - **Nothing hidden**: every call shows what was sent to the model, and the Chronicle keeps it.

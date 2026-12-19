@@ -117,9 +117,9 @@ export const SCENES_FEATURES: Record<string, AIFeatureInfo> = {
     id: "image-analysis",
     label: "Image Analysis",
     type: "ai",
-    shortDescription: "Describe what is visible in an attached image",
+    shortDescription: "Note what is visible in an attached image",
     fullDescription:
-      "Describes an image you attached to the story so it can be searched and captioned. Requires a vision-capable model.",
+      "Notes the mood, light, color and setting of an image you attached, in short phrases rather than description to paste, with questions about how the place should feel. Requires a vision-capable model.",
     contextSources: ["The image", "Its caption and attachment context"],
     backendFeatureId: "image-analysis",
   },

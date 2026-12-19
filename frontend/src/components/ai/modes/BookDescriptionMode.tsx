@@ -8,20 +8,16 @@ import MentionComposer from "../shared/MentionComposer";
 import { useStoryFormat } from "../../../lib/storyFormat";
 import styles from "./AssistantMode.module.css";
 
+/** The author writes the description; these ask about it rather than for one. */
 const STARTERS = [
-  "Draft a dramatic, high-stakes description",
-  "Write a literary, character-focused description",
-  "Make it feel mysterious and intriguing",
-  "Write something short and punchy, under 100 words",
-  "Focus on the central conflict and stakes",
+  "What does a book description in my genre need to do?",
+  "What questions should my description answer for a reader?",
 ];
 
 /** A script sells on a logline and a synopsis rather than jacket copy (doc 25, P7). */
 const SCRIPT_STARTERS = [
-  "Draft a logline",
-  "Give me three logline variations",
-  "Draft a one-page synopsis",
-  "Tighten the logline to under 30 words",
+  "What does a logline need to name?",
+  "What does a reader at a company expect from a synopsis?",
 ];
 
 interface Props {
@@ -48,18 +44,20 @@ export default function BookDescriptionMode({ session }: Props) {
       session={session}
       state={state}
       icon={Feather}
-      title={script ? "Logline & Synopsis" : "Book Description"}
+      title={script ? "Read My Logline & Synopsis" : "Read My Book Description"}
     >
       {session.messages.length === 0 && !session.isStreaming ? (
         <div className={styles.empty}>
           <Feather size={22} className={styles.emptyIcon} />
-          <p className={styles.emptyTitle}>{script ? "Logline & Synopsis" : "Book Jacket Copy"}</p>
+          <p className={styles.emptyTitle}>
+            {script ? "Your logline and synopsis" : "Your book description"}
+          </p>
           <p className={styles.emptyHint}>
             {!storyId
-              ? "Add a story to context to draft book jacket copy."
+              ? "Add a story to context to have your description read."
               : script
-                ? "Draft and refine the pages that sell a script: a one-sentence logline and a one-page synopsis, ending included."
-                : "Draft and refine back-cover copy: hook, body paragraph, and tagline. Tell me what tone you're going for, or pick a style below."}
+                ? "Paste the logline or synopsis you wrote. It is read against your script and what a reader at a company expects, and you get what works, what is missing and questions to answer. It is never rewritten for you."
+                : "Paste the back-cover copy you wrote. It is read against what your story says it is and what your genre expects, and you get what works, what is missing and questions to answer. It is never rewritten for you."}
           </p>
           {storyId && (
             <div className={styles.starters}>
@@ -82,7 +80,7 @@ export default function BookDescriptionMode({ session }: Props) {
           streamingText={session.streamingText}
           streamingThinking={session.streamingThinking}
           isStreaming={session.isStreaming}
-          emptyText="Tell me what tone you want for the description."
+          emptyText="Paste your description to have it read."
         />
       )}
 
@@ -93,7 +91,11 @@ export default function BookDescriptionMode({ session }: Props) {
         onSend={() => handleSend()}
         onCancel={() => cancelStreaming(session.id)}
         disabled={session.isStreaming || !storyId}
-        placeholder={session.messages.length > 0 ? "Refine the copy…" : "Describe the tone you want…"}
+        placeholder={
+          session.messages.length > 0
+            ? "Paste your next draft, or ask about a point…"
+            : "Paste your description…"
+        }
       />
     </AIModeWrapper>
   );

@@ -112,6 +112,7 @@ def test_a_script_sells_on_a_logline_and_its_pages():
     assert "logline" in pitch and "one-page synopsis" in pitch and "back-cover" not in pitch
     query = build_query_letter_system_prompt(ctx)
     assert "screenwriting manager" in query and "Pages: 104" in query and "literary agent" not in query
+    assert "what managers and producers expect" in query and "page count" in query
     prose_ctx = {"story": story, "characters": [], "word_count": 80_000}
     assert "back-cover" in build_book_description_system_prompt(prose_ctx)
     assert "Word count: ~80,000" in build_query_letter_system_prompt(prose_ctx)

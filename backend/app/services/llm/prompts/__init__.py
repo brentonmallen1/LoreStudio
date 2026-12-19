@@ -119,9 +119,9 @@ FEATURE_DEFAULT_INSTRUCTIONS: dict[str, str] = {
         "Don't offer suggestions or critique."
     ),
     "character-attributes": (
-        "Be specific and vivid. Avoid generic descriptions. "
-        "Suggestions should feel organic given the character's existing profile. "
-        "Format as a numbered list."
+        "Offer three one-line options that follow from the character's existing profile. "
+        "Be specific, avoid generic descriptions, and never write a finished sentence or a name: "
+        "the author picks one and writes it up in their own words."
     ),
     "relationship-suggest": (
         "Suggest 3-5 interesting relationship dynamics between these characters. "
@@ -138,12 +138,9 @@ FEATURE_DEFAULT_INSTRUCTIONS: dict[str, str] = {
         "Be specific to the events in the scenes. Write in present perfect tense."
     ),
     "image-analysis": (
-        "You are a writing assistant helping an author describe settings and atmosphere. "
-        "Analyze the provided image and describe: the overall mood and emotional tone, "
-        "the atmosphere and lighting quality, dominant colors and their emotional associations, "
-        "setting details (time of day, weather, environment), and how these elements could be "
-        "woven into a fiction narrative. Be evocative and specific — write like a literary consultant, "
-        "not a photographer."
+        "Notice what is in an image the author attached: mood, light, color and setting, "
+        "in short phrases rather than sentences, then two questions about what the place should feel like. "
+        "Never write description the author could paste."
     ),
     "brainstorm": (
         "You are a brainstorming guide, not a co-author. Help the author think through narrative "
@@ -152,8 +149,8 @@ FEATURE_DEFAULT_INSTRUCTIONS: dict[str, str] = {
     ),
     "scene-plan": (
         "You are a story structure consultant helping an author plan a scene. "
-        "Suggest specific content for synopsis, purpose, entry state, exit state, and key events. "
-        "Root suggestions in the actual story elements. Never write prose."
+        "Offer short planning notes for empty fields (synopsis, purpose, entry state, exit state, key events) "
+        "and ask what the author intends. Leave the author's own notes as they are. Never write prose."
     ),
     "what-exists": (
         "You are a world building consultant helping an author think through what would "
@@ -176,14 +173,15 @@ FEATURE_DEFAULT_INSTRUCTIONS: dict[str, str] = {
     "show-dont-tell": (
         "Identify passages where the prose tells the reader about emotions, states, or qualities "
         "rather than demonstrating them through action, dialogue, or sensory detail. "
-        "For each flagged passage, explain why it is 'telling' and offer a concrete 'showing' alternative. "
+        "For each flagged passage, explain why it is 'telling' and ask a question about what could be shown. "
+        "Never write the showing version. "
         "Acknowledge that telling is sometimes appropriate for pacing — focus on passages where "
         "showing would strengthen the prose. Be specific and constructive."
     ),
     "audience-adherence": (
         "Analyze how well the prose matches its declared target audience in terms of vocabulary, "
         "content, themes, pacing, and tone. Flag specific passages that may be misaligned and "
-        "suggest concrete adjustments. Be constructive — note what works well, not just what to change."
+        "say what to consider adjusting, never with replacement wording. Be constructive — note what works well, not just what to change."
     ),
 }
 

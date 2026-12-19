@@ -322,12 +322,12 @@ async def analyze_image(
     image_data = base64.b64encode(full_path.read_bytes()).decode()
 
     feature_prompt = (
-        "You are a writing assistant helping an author describe settings and atmosphere. "
-        "Analyze the provided image and describe: the overall mood and emotional tone, "
-        "the atmosphere and lighting quality, dominant colors and their emotional associations, "
-        "setting details (time of day, weather, environment), and how these elements could be "
-        "woven into a fiction narrative. Be evocative and specific — write like a literary consultant, "
-        "not a computer vision model. Keep your response to 3-4 concise paragraphs."
+        "You help an author notice what is in an image they attached for reference. "
+        "Under short headings (mood, light, color, setting: time of day, weather, surroundings), "
+        "list what the image shows in short phrases of a few words, not sentences. "
+        "Only what is visible or plainly implied: no invented story. "
+        "Finish with two questions about what the author wants this place or moment to feel like. "
+        "Do not write description, an opening line or any sentence the author could paste."
     )
     llm_messages = [
         {
