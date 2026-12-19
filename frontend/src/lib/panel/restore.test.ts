@@ -39,9 +39,23 @@ describe("restorePanel", () => {
     });
   });
 
+  it("brings Characters, Places and Threads back as the rail's Lorebook on that kind", () => {
+    expect(restorePanel({ tabs: [eleanor], showing: "tool:places" })).toEqual({
+      tabs: [eleanor],
+      showing: "tool:lorebook",
+      lorebookKind: "places",
+    });
+    expect(restorePanel({ tabs: [], activeTabId: "tool:threads" }).lorebookKind).toBe("threads");
+    expect(restorePanel({ tabs: [], showing: "tool:lorebook" })).toEqual({
+      tabs: [],
+      showing: "tool:lorebook",
+    });
+  });
+
   it("falls back to This scene for a tool since renamed, or a tab no longer there", () => {
     expect(restorePanel({ tabs: [], activeTabId: "tool:questions" }).showing).toBe("scene");
     expect(restorePanel({ tabs: [], showing: "entity:character:gone" }).showing).toBe("scene");
+    expect(restorePanel({ tabs: [], showing: "constructor" })).toEqual({ tabs: [], showing: "scene" });
   });
 
   it("keeps the Assistant showing, and an entity tab", () => {

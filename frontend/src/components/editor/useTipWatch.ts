@@ -12,13 +12,12 @@ export const HAND_TAGS_BEFORE_TIP = 3;
 /** Names typed out with the Lorebook beside the scene before `@` is offered. */
 export const NAMES_BEFORE_TIP = 2;
 
-/** The side panel shows the characters, the Lorebook or one character's sheet. */
+/** The side panel shows the characters (the rail's Lorebook on them), the Lorebook or one character's sheet. */
 export function lorebookBeside(): boolean {
-  const { open, showing } = usePanelStore.getState();
-  return (
-    open &&
-    (showing === "tool:characters" || showing === "page:lorebook" || showing.startsWith("entity:character:"))
-  );
+  const { open, showing, lorebookKind } = usePanelStore.getState();
+  const listsCharacters =
+    showing === "tool:lorebook" && (lorebookKind === "all" || lorebookKind === "characters");
+  return open && (listsCharacters || showing === "page:lorebook" || showing.startsWith("entity:character:"));
 }
 
 /**

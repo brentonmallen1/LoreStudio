@@ -1,6 +1,14 @@
 import { findRoute } from "../routes";
 import { besidePath, canOpenBeside } from "./pages";
-import { launcherOf, pageTabId, type EntityKind, type PanelTab } from "../../types/panel";
+import {
+  RETIRED_TOOLS,
+  launcherId,
+  launcherOf,
+  pageTabId,
+  type EntityKind,
+  type LorebookKind,
+  type PanelTab,
+} from "../../types/panel";
 
 /**
  * What comes back of a story's panel from `ls_panel:<storyId>` (doc 24 D11). Anything can
@@ -8,12 +16,16 @@ import { launcherOf, pageTabId, type EntityKind, type PanelTab } from "../../typ
  * "scene" tab, "tool:…" tabs, a tool since renamed), a hand-edited value, or nothing. Tools are
  * not tabs any more, so a tool tab is dropped, and a tool that was showing comes back showing,
  * from the rail. The rail's Notes was a tool and is the Compendium's Notes page now, so a saved
- * "tool:notes" comes back as that page's tab. Whatever cannot be read falls back to This scene.
+ * "tool:notes" comes back as that page's tab; Characters, Places and Threads are one Lorebook
+ * list now, so a saved "tool:places" comes back as the Lorebook on Places. Whatever cannot be
+ * read falls back to This scene.
  */
 export interface RestoredPanel {
   tabs: PanelTab[];
   /** A launcher id ("scene", "assistant", "tool:notes") or the id of one of `tabs`. */
   showing: string;
+  /** The kind the Lorebook list shows, when the saved panel named a retired list. */
+  lorebookKind?: LorebookKind;
 }
 
 const KINDS: EntityKind[] = ["character", "location", "thread", "twist", "compendium"];
@@ -62,6 +74,8 @@ export function restorePanel(raw: unknown): RestoredPanel {
       : typeof saved.activeTabId === "string"
         ? saved.activeTabId
         : "scene";
+  if (Object.hasOwn(RETIRED_TOOLS, wanted))
+    return { tabs, showing: launcherId("lorebook"), lorebookKind: RETIRED_TOOLS[wanted] };
   if (wanted === "tool:notes") return { tabs: withNotesPage(tabs), showing: pageTabId("compendium") };
   const showing = launcherOf(wanted) || seen.has(wanted) ? wanted : "scene";
   return { tabs, showing };
