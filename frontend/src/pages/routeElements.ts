@@ -27,7 +27,6 @@ export const ROUTE_ELEMENTS: Record<StoryRoute["id"], Page> = {
   numbers: lazy(() => import("./NumbersPage")),
 };
 
-const MediaPage = lazy(() => import("./MediaPage"));
 const ChroniclePage = lazy(() => import("./ChroniclePage"));
 
 /** One body per section, keyed `route.section`. Several sections may share a body. */
@@ -44,10 +43,7 @@ export const SECTION_ELEMENTS: Record<string, Page> = {
   "promises.setups": lazy(() => import("../components/promises/SetupsSection")),
   "promises.reader": lazy(() => import("../components/promises/ReaderSection")),
   "compendium.everything": lazy(() => import("../components/compendium/CompendiumIndex")),
-  "compendium.research": lazy(() => import("../components/compendium/CompendiumPanel")),
   "compendium.notes": lazy(() => import("../components/notes/NotesBoard")),
-  "compendium.images": MediaPage,
-  "compendium.diagrams": MediaPage,
   "chronicle.activity": ChroniclePage,
   "chronicle.conversations": ChroniclePage,
   "chronicle.changes": ChroniclePage,

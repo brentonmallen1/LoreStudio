@@ -93,6 +93,22 @@
   background: var(--color-accent-hover);
 }
 
+/* A split primary: the action, and a caret beside it for the other things it can make. */
+.split {
+  display: inline-flex;
+}
+
+.split > .primary {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.primaryCaret {
+  composes: primary;
+  padding: 0 0.5rem;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  box-shadow: inset 1px 0 0 var(--color-ground);
+}
+
 .primary:disabled {
   opacity: 0.5;
   cursor: default;

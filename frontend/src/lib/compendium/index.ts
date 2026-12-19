@@ -3,6 +3,7 @@
  * newest first, so "where did I put that?" has one place to look.
  */
 import type { CompendiumEntrySummary, DiagramSummary, StoryAsset } from "../../types";
+import { sectionPath } from "../routes";
 
 export type IndexKind = "note" | "url" | "document" | "image" | "diagram";
 
@@ -64,4 +65,16 @@ export function matches(row: IndexRow, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   return [row.title, row.preview, ...row.tags].some((t) => t.toLowerCase().includes(q));
+}
+
+/** The Compendium kind a row is kept under, behind Everything's filter (places audit, idea 3). */
+export type CompendiumKind = "research" | "images" | "diagrams";
+
+export function rowKind(kind: IndexKind): CompendiumKind {
+  return kind === "image" ? "images" : kind === "diagram" ? "diagrams" : "research";
+}
+
+/** Where a row is kept: its kind's own list in the Compendium, the row open. */
+export function rowPath(storyId: string, row: IndexRow): string {
+  return sectionPath(storyId, "compendium", rowKind(row.kind), row.id);
 }

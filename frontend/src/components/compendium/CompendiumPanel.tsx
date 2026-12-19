@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Plus, Search, BookOpen, FileText, Link, File } from "lucide-react";
 import { api } from "../../api/client";
 import { useReloadOnUndo } from "../../hooks/useUndoRedo";
@@ -7,7 +7,6 @@ import type { CompendiumEntrySummary, CompendiumEntry } from "../../types";
 import CompendiumEntryCard from "./CompendiumEntryCard";
 import CompendiumCreateDialog from "./CompendiumCreateDialog";
 import CompendiumEntryDetail from "./CompendiumEntryDetail";
-import PageHeader from "../layout/PageHeader";
 import { sectionPath } from "../../lib/routes";
 import styles from "./CompendiumPanel.module.css";
 import { onSharedDelete } from "../../lib/series/shared";
@@ -16,26 +15,31 @@ import { EMPTY } from "../../lib/emptyStates";
 
 interface Props {
   storyId: string;
+  /** Add research: the Compendium's Add, which this list's empty state offers too. */
+  onAdd: () => void;
 }
 
 type FilterType = "all" | "note" | "url" | "document";
 
 const FILTER_TABS: { id: FilterType; label: string; icon: React.ElementType }[] = [
-  { id: "all", label: "All", icon: BookOpen },
+  { id: "all", label: "All research", icon: BookOpen },
   { id: "note", label: "Research notes", icon: FileText },
   { id: "url", label: "Links", icon: Link },
   { id: "document", label: "Documents", icon: File },
 ];
 
-export default function CompendiumPanel({ storyId }: Props) {
+/**
+ * The Compendium's research (Everything filtered to Research): research notes, links and
+ * documents, with their own narrower filter and search, and an entry's page when one is open.
+ * The Compendium's header, filter and Add sit above it.
+ */
+export default function CompendiumPanel({ storyId, onAdd }: Props) {
   const [entries, setEntries] = useState<CompendiumEntrySummary[]>([]);
   const [filter, setFilter] = useState<FilterType>("all");
   const [search, setSearch] = useState("");
   // The open entry is in the address (doc 13 P5), so the index and the side panel link to it.
   const { entryId } = useParams<{ entryId?: string }>();
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const [creating, setCreating] = useState(params.get("new") === "1");
   const [loadedEntry, setSelectedEntry] = useState<CompendiumEntry | null>(null);
   const selectedEntry = entryId && loadedEntry?.id === entryId ? loadedEntry : null;
   const open = (id: string | null) =>
@@ -57,10 +61,6 @@ export default function CompendiumPanel({ storyId }: Props) {
     if (!entryId) return;
     api.getCompendiumEntry(entryId).then(setSelectedEntry, () => open(null));
   }, [entryId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (params.get("new")) setParams({}, { replace: true });
-  }, [params, setParams]);
 
   useReloadOnUndo(["compendium_entry", "compendium_attachment", "series_element_member"], () => {
     load();
@@ -96,13 +96,6 @@ export default function CompendiumPanel({ storyId }: Props) {
 
   function handleCardClick(id: string) {
     open(id);
-  }
-
-  function handleCreated(entry: CompendiumEntry) {
-    setEntries((prev) => [{ ...entry, attachment_count: 0, preview: previewOf(entry) }, ...prev]);
-    setCreating(false);
-    setSelectedEntry(entry);
-    open(entry.id);
   }
 
   function handleUpdated(updated: CompendiumEntry) {
@@ -145,17 +138,26 @@ export default function CompendiumPanel({ storyId }: Props) {
     );
   }
 
+  // The entry the address names, until it loads: nothing, not the list under it.
+  if (entryId && !editingEntry) return null;
+
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="Research"
-        summary={`${entries.length} ${entries.length === 1 ? "piece" : "pieces"} of research · research notes, links and documents that inform the story`}
-        primary={
-          entries.length === 0 && !search && filter === "all"
-            ? undefined
-            : { label: "Add research", icon: Plus, onClick: () => setCreating(true) }
-        }
-        aside={
+      <div className={styles.inner}>
+        <div className={styles.toolbar}>
+          <div className={styles.filters} role="group" aria-label="Show research">
+            {FILTER_TABS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                className={`${styles.filterTab} ${filter === id ? styles.filterTabActive : ""}`}
+                onClick={() => setFilter(id)}
+                aria-pressed={filter === id}
+              >
+                <Icon size={12} aria-hidden />
+                {label}
+              </button>
+            ))}
+          </div>
           <div className={styles.searchWrap}>
             <Search size={13} className={styles.searchIcon} aria-hidden />
             <input
@@ -166,24 +168,11 @@ export default function CompendiumPanel({ storyId }: Props) {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-        }
-        chips={FILTER_TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            className={`${styles.filterTab} ${filter === id ? styles.filterTabActive : ""}`}
-            onClick={() => setFilter(id)}
-            aria-pressed={filter === id}
-          >
-            <Icon size={12} aria-hidden />
-            {label}
-          </button>
-        ))}
-      />
-      <div className={styles.inner}>
+        </div>
         {displayed.length === 0 && !search && filter === "all" ? (
           <EmptyState
             copy={EMPTY.compendium}
-            action={{ label: "Add research", icon: Plus, onClick: () => setCreating(true) }}
+            action={{ label: "Add research", icon: Plus, onClick: onAdd }}
           />
         ) : displayed.length === 0 ? (
           <div className={styles.empty}>
@@ -211,14 +200,6 @@ export default function CompendiumPanel({ storyId }: Props) {
           </ul>
         )}
       </div>
-
-      {creating && (
-        <CompendiumCreateDialog
-          storyId={storyId}
-          onClose={() => setCreating(false)}
-          onCreated={handleCreated}
-        />
-      )}
 
       {editingEntry && (
         <CompendiumCreateDialog

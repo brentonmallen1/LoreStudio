@@ -1,14 +1,13 @@
 import { parseServerDate } from "../lib/serverDate";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Plus, GitBranch, Trash2, Network } from "lucide-react";
+import { GitBranch, Trash2, Network } from "lucide-react";
 import { api } from "../api/client";
 import { sectionPath } from "../lib/routes";
 import type { StoryAsset, Diagram, DiagramSummary } from "../types";
 import MediaLibrary from "../components/media/MediaLibrary";
 import DiagramEditor from "../components/media/DiagramEditor";
 import ImageSheet from "../components/media/ImageSheet";
-import PageHeader from "../components/layout/PageHeader";
 import styles from "./MediaPage.module.css";
 import SharedWithSeries from "../components/series/SharedWithSeries";
 import { useReloadOnUndo } from "../hooks/useUndoRedo";
@@ -16,20 +15,21 @@ import { onSharedDelete } from "../lib/series/shared";
 
 type Tab = "media" | "diagrams";
 
-/** The Compendium's Images and Diagrams sections (doc 12 P1): the tabs became index entries. */
-export default function MediaPage({ section = "images" }: { section?: string }) {
+/**
+ * The Compendium's images and diagrams (Everything filtered to Images or Diagrams; doc 12 P1,
+ * places audit idea 3), and an image's sheet or a diagram's editor when one is open. The
+ * Compendium's header, filter and Add sit above the list.
+ */
+export default function MediaPage({ kind }: { kind: "images" | "diagrams" }) {
   const { storyId, entryId } = useParams<{ storyId: string; entryId?: string }>();
   const navigate = useNavigate();
-  const tab: Tab = section === "diagrams" ? "diagrams" : "media";
-  const [assets, setAssets] = useState<StoryAsset[]>([]);
+  const tab: Tab = kind === "diagrams" ? "diagrams" : "media";
+  const [assets, setAssets] = useState<StoryAsset[] | null>(null);
   const [diagrams, setDiagrams] = useState<DiagramSummary[]>([]);
   const [loadedDiagram, setLoadedDiagram] = useState<Diagram | null>(null);
   const activeDiagram = tab === "diagrams" && entryId && loadedDiagram?.id === entryId ? loadedDiagram : null;
   const setActiveDiagram = setLoadedDiagram;
   const [loadingDiagrams, setLoadingDiagrams] = useState(false);
-  const [creating, setCreating] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
-  const [newType, setNewType] = useState<"mindmap" | "flowchart">("mindmap");
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function MediaPage({ section = "images" }: { section?: string }) 
     api
       .listAssets(storyId)
       .then(setAssets)
-      .catch(() => {});
+      .catch(() => setAssets([]));
     loadDiagrams();
   }, [storyId]);
 
@@ -68,15 +68,6 @@ export default function MediaPage({ section = "images" }: { section?: string }) 
     if (tab === "diagrams" && entryId) api.getDiagram(entryId).then(setLoadedDiagram, () => closeDiagram());
   }, [tab, entryId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function createDiagram() {
-    if (!storyId || !newTitle.trim()) return;
-    const d = await api.createDiagram(storyId, { title: newTitle.trim(), diagram_type: newType });
-    setDiagrams((prev) => [d, ...prev]);
-    setNewTitle("");
-    setCreating(false);
-    openDiagram(d.id);
-  }
-
   async function deleteDiagram(id: string) {
     const said = onSharedDelete(id, diagrams.find((d) => d.id === id)?.title ?? "It");
     await api.deleteDiagram(id);
@@ -85,6 +76,13 @@ export default function MediaPage({ section = "images" }: { section?: string }) 
     if (activeDiagram?.id === id) closeDiagram();
     setConfirmDelete(null);
   }
+
+  const asset = tab === "media" && entryId ? assets?.find((a) => a.id === entryId) : undefined;
+  // An image that is not there (deleted, or another story's): back to the list.
+  const gone = tab === "media" && !!entryId && assets !== null && !asset;
+  useEffect(() => {
+    if (gone && storyId) navigate(sectionPath(storyId, "compendium", "images"), { replace: true });
+  }, [gone, storyId, navigate]);
 
   if (activeDiagram) {
     return (
@@ -107,7 +105,6 @@ export default function MediaPage({ section = "images" }: { section?: string }) 
     );
   }
 
-  const asset = tab === "media" && entryId ? assets.find((a) => a.id === entryId) : undefined;
   if (asset && storyId) {
     return (
       <ImageSheet
@@ -115,7 +112,9 @@ export default function MediaPage({ section = "images" }: { section?: string }) 
         asset={asset}
         onChange={(next) => {
           setAssets((prev) =>
-            next ? prev.map((a) => (a.id === next.id ? next : a)) : prev.filter((a) => a.id !== asset.id),
+            next
+              ? (prev ?? []).map((a) => (a.id === next.id ? next : a))
+              : (prev ?? []).filter((a) => a.id !== asset.id),
           );
           // A deleted image's address has nothing left to show: back to the list.
           if (!next) navigate(sectionPath(storyId, "compendium", "images"), { replace: true });
@@ -124,70 +123,18 @@ export default function MediaPage({ section = "images" }: { section?: string }) 
     );
   }
 
+  // The entry the address names, until it loads: nothing, not the list under it.
+  if (entryId) return null;
+
   return (
     <div className={styles.page}>
-      <PageHeader
-        title={tab === "media" ? "Images" : "Diagrams"}
-        summary={
-          tab === "media"
-            ? `${assets.length} ${assets.length === 1 ? "file" : "files"} · pictures and documents the story uses`
-            : `${diagrams.length} ${diagrams.length === 1 ? "diagram" : "diagrams"} · mindmaps and flowcharts`
-        }
-        primary={
-          tab === "diagrams"
-            ? { label: "New diagram", icon: Plus, onClick: () => setCreating(true) }
-            : undefined
-        }
-      />
-
       <div className={styles.content}>
         {tab === "media" && storyId && (
-          <MediaLibrary storyId={storyId} assets={assets} onAssetsChange={setAssets} />
+          <MediaLibrary storyId={storyId} assets={assets ?? []} onAssetsChange={setAssets} />
         )}
 
         {tab === "diagrams" && (
           <div className={styles.diagramsView}>
-            <div className={styles.diagramsToolbar}>
-              {creating ? (
-                <div className={styles.createForm}>
-                  <input
-                    autoFocus
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") createDiagram();
-                      if (e.key === "Escape") {
-                        setCreating(false);
-                        setNewTitle("");
-                      }
-                    }}
-                    placeholder="Diagram title…"
-                    className={styles.createInput}
-                  />
-                  <select
-                    value={newType}
-                    onChange={(e) => setNewType(e.target.value as "mindmap" | "flowchart")}
-                    className={styles.typeSelect}
-                  >
-                    <option value="mindmap">Mindmap</option>
-                    <option value="flowchart">Flowchart</option>
-                  </select>
-                  <button onClick={createDiagram} className={styles.createBtn} disabled={!newTitle.trim()}>
-                    Create
-                  </button>
-                  <button
-                    onClick={() => {
-                      setCreating(false);
-                      setNewTitle("");
-                    }}
-                    className={styles.cancelBtn}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              ) : null}
-            </div>
-
             {loadingDiagrams ? (
               <p className={styles.hint}>Loading…</p>
             ) : diagrams.length === 0 ? (

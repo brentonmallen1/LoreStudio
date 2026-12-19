@@ -17,6 +17,22 @@
 
 /* ── Filter chips and search, in the page header ── */
 
+/* Research's own narrower filter and search, under the Compendium's header. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-right: auto;
+}
+
 .filterTab {
   display: inline-flex;
   align-items: center;

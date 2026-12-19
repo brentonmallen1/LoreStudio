@@ -2,7 +2,7 @@
 
 Your research and reference: what you read, saved, sketched and noted while making the story. It informs the story without being part of it.
 
-Open logo menu › **Compendium** and pick a section: **Everything**, **Research**, **Notes**, **Images** or **Diagrams**.
+Open logo menu › **Compendium**. It has two sections: **Everything**, with research, images and diagrams in one place, and **Notes**.
 
 ## The Compendium and the Lorebook
 
@@ -12,11 +12,14 @@ Eleanor Vance and Harrow Island belong in the Lorebook: they exist because you m
 
 ## Everything
 
-One list of the whole Compendium, newest first: research, images and diagrams together, for when you can't remember where you put something.
+The whole Compendium, for when you can't remember where you put something. The chips along the top choose what it shows:
 
-- **Search the Compendium…** finds an entry by its words.
-- The chips (**Research notes**, **Links**, **Documents**, **Images**, **Diagrams**) narrow it to one kind.
-- **Add research** starts a new entry.
+- **All** lists research, images and diagrams, each under its own heading, newest first. **Search the Compendium…** finds an entry by its words.
+- **Research**, **Images** or **Diagrams** shows only that kind, with its own list, as described below.
+
+The Compendium remembers the chip you chose last in each story and opens on it next time. Click a row under **All** to open it: it opens with its own kind's list behind it, and the chip you chose stays the same.
+
+**Add** makes anything the Compendium keeps: a research note, a link, a document, an image or a diagram. With a kind chosen, the button makes that kind in one click (**Add research**, **Add image**, **Add diagram**), and the arrow beside it offers the rest.
 
 ## Research
 
@@ -24,7 +27,7 @@ Your research entries, each one of three kinds:
 
 - **Research note**: research in your own words.
 - **Link**: a page on the web. **Auto-fetch title and description** fills those in for you.
-- **Document**: a file, such as a PDF, uploaded in **Images** first and linked here.
+- **Document**: a file, such as a PDF, uploaded as an image first and linked here.
 
 **Add research** makes one. Each has a **Category** and **Tags** to find it by, and **Why it matters** for what it means to your story. **Search research…** and the filters along the top narrow the list.
 
@@ -34,7 +37,7 @@ Every note, question, to-do and idea in the story, in story order, wherever it i
 
 ## Images
 
-Drop images or documents onto the page, or choose **Upload**. Open an image for its sheet:
+Drop images or documents onto the list, or choose **Add image**. Open an image for its sheet:
 
 - **What it shows**: a caption, which screen readers read too.
 - **Your note**: why it is here and what it is for.
@@ -43,7 +46,7 @@ Drop images or documents onto the page, or choose **Upload**. Open an image for 
 
 ## Diagrams
 
-Mindmaps and flowcharts for working things out. **New diagram** starts one. An empty diagram offers to start from a template, such as **Character relationship web**, **Plot timeline** or **Mystery clue map**.
+Mindmaps and flowcharts for working things out. **Add diagram** starts one: give it a title and choose a mindmap or a flowchart. An empty diagram offers to start from a template, such as **Character relationship web**, **Plot timeline** or **Mystery clue map**.
 
 ## In a series
 
@@ -53,6 +56,6 @@ In a book of a series, a research entry or an image can be shared with the other
 
 ## In Studio: reading an image
 
-On an image in **Images**, the Assistant can read its mood and atmosphere. The reading stays with the image, even after you quit and come back, with **Talk it over**, **Ask again** and **Clear** beside it.
+On an image in the Compendium, the Assistant can read its mood and atmosphere. The reading stays with the image, even after you quit and come back, with **Talk it over**, **Ask again** and **Clear** beside it.
 
 <!-- /studio -->

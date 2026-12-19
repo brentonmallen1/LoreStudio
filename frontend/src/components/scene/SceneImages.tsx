@@ -21,7 +21,8 @@ export default function SceneImages({
   storyId: string;
   nodeId: string;
   diagrams: DiagramSummary[];
-  onDiagram: () => void;
+  /** Open a diagram where it is kept (the Compendium, under Diagrams). */
+  onDiagram: (diagramId: string) => void;
 }) {
   const [attached, setAttached] = useState<AssetAttachment[]>([]);
   const [assets, setAssets] = useState<StoryAsset[]>([]);
@@ -96,7 +97,7 @@ export default function SceneImages({
           </figure>
         ))}
         {diagrams.map((d) => (
-          <DiagramThumbnail key={d.id} diagram={d} onClick={onDiagram} />
+          <DiagramThumbnail key={d.id} diagram={d} onClick={() => onDiagram(d.id)} />
         ))}
         <button
           type="button"

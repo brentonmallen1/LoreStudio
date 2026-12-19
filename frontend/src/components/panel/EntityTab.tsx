@@ -75,7 +75,7 @@ export default function EntityTab({ tab }: { tab: EntityPanelTab }) {
           ? `${base}/promises/threads/${tab.entityId}`
           : tab.entityKind === "twist"
             ? `${base}/promises/twists/${tab.entityId}`
-            : `${base}/compendium/research/${tab.entityId}`;
+            : `${base}/compendium/${tab.entityId}?kind=research`;
 
   return (
     <div style={{ "--tab-color": color } as React.CSSProperties}>

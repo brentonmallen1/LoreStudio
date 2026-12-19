@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { sectionPath } from "../lib/routes";
 import { ChevronRight, Orbit } from "lucide-react";
 import { api } from "../api/client";
 import FindingsCard from "../components/findings/FindingsCard";
@@ -204,7 +205,7 @@ export default function SceneSheetPage() {
                 storyId={activeStory.id}
                 nodeId={node.id}
                 diagrams={diagrams}
-                onDiagram={() => navigate(`/stories/${activeStory.id}/lorebook/places`)}
+                onDiagram={(d) => navigate(sectionPath(activeStory.id, "compendium", "diagrams", d))}
               />
             )}
 

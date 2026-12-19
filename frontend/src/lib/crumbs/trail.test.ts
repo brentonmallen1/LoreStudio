@@ -93,6 +93,14 @@ describe("the address", () => {
     expect([p.route?.id, p.section?.id, p.entryId]).toEqual(["promises", "tapestry", null]);
   });
 
+  it("reads an entry straight after the page when its section is the page's own address", () => {
+    // Given an entry in the Compendium's Everything, which sits at /compendium
+    const p = parseStoryPath("/compendium/r1");
+    // Then the section is Everything and the entry is r1, while Notes keeps its own address
+    expect([p.route?.id, p.section?.id, p.entryId]).toEqual(["compendium", "everything", "r1"]);
+    expect(parseStoryPath("/compendium/notes").section?.id).toBe("notes");
+  });
+
   it("knows no section that is not there", () => {
     expect(parseStoryPath("/lorebook/nowhere").section).toBeNull();
   });

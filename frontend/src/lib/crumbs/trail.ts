@@ -103,10 +103,14 @@ export function parseStoryPath(rest: string): {
     return { route: STORY_ROUTES.find((r) => r.path === "") ?? null, section: null, entryId: null };
   const route = STORY_ROUTES.find((r) => r.path === `/${segs[0]}`) ?? null;
   if (!route?.sections) return { route, section: null, entryId: segs[1] ?? null };
+  // An index section with entries (the Compendium's Everything) takes the entry straight after
+  // the page: `/compendium/<id>`.
+  const index = route.sections.find((s) => s.path === "" && s.detailParam) ?? null;
   const section =
     route.sections.find((s) => s.path === (segs[1] ? `/${segs[1]}` : "")) ??
-    (segs[1] ? null : (route.sections[0] ?? null));
-  return { route, section, entryId: section?.detailParam ? (segs[2] ?? null) : null };
+    (segs[1] ? index : (route.sections[0] ?? null));
+  const entry = section?.path === "" ? segs[1] : segs[2];
+  return { route, section, entryId: section?.detailParam ? (entry ?? null) : null };
 }
 
 /** The colour marks a node carries in the strip's current colour mode. */

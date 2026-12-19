@@ -96,7 +96,7 @@ export default function CommandPalette() {
       when: hasStory,
       action: () => {
         const sid = _useStoryStoreForNav.getState().activeStory?.id;
-        if (sid) navigate(`/stories/${sid}/compendium/research?new=1`);
+        if (sid) navigate(`/stories/${sid}/compendium?kind=research&new=1`);
       },
     });
     commandRegistry.update({
@@ -211,7 +211,7 @@ export default function CommandPalette() {
         );
         break;
       case "research":
-        navigate(`/stories/${result.story_id}/compendium/research/${result.id}`);
+        navigate(`/stories/${result.story_id}/compendium/${result.id}?kind=research`);
         break;
       case "thread":
         navigate(`/stories/${result.story_id}/promises/threads/${result.id}`);

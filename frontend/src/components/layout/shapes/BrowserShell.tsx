@@ -10,6 +10,8 @@ export interface IndexItem {
   icon: LucideIcon;
   /** Match the path exactly (a page's first section sits at the page's own path). */
   end?: boolean;
+  /** Shown as the open one whatever the path match says (an index section's entry at `/page/<id>`). */
+  current?: boolean;
   count?: number;
   /** Start a new group under this item's divider. */
   gap?: boolean;
@@ -43,7 +45,9 @@ export default function BrowserShell({
               <NavLink
                 to={item.to}
                 end={item.end}
-                className={({ isActive }) => `${styles.item} ${isActive ? styles.itemOn : ""}`}
+                className={({ isActive }) =>
+                  `${styles.item} ${isActive || item.current ? styles.itemOn : ""}`
+                }
                 title={item.purpose ? `${item.label}: ${item.purpose}` : item.label}
               >
                 <Icon size={15} aria-hidden />

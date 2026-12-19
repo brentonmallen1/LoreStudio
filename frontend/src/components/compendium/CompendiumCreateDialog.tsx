@@ -8,15 +8,17 @@ import styles from "./CompendiumCreateDialog.module.css";
 interface Props {
   storyId: string;
   editing?: CompendiumEntry;
+  /** The kind of research to start on (the Add menu's choice); an edit keeps its own. */
+  start?: Tab;
   onClose: () => void;
   onCreated: (entry: CompendiumEntry) => void;
 }
 
-type Tab = "note" | "url" | "document";
+export type Tab = "note" | "url" | "document";
 
-export default function CompendiumCreateDialog({ storyId, editing, onClose, onCreated }: Props) {
+export default function CompendiumCreateDialog({ storyId, editing, start, onClose, onCreated }: Props) {
   const isEditing = !!editing;
-  const initialTab: Tab = (editing?.entry_type as Tab) ?? "note";
+  const initialTab: Tab = (editing?.entry_type as Tab) ?? start ?? "note";
 
   const [tab, setTab] = useState<Tab>(initialTab);
   const [title, setTitle] = useState(editing?.title ?? "");
@@ -165,7 +167,7 @@ export default function CompendiumCreateDialog({ storyId, editing, onClose, onCr
             <label className={styles.label}>Asset *</label>
             {assets.length === 0 ? (
               <p className={styles.hint}>
-                Upload a file in <strong>Images</strong> first, then return here to link it.
+                Add the file with <strong>Add › Image</strong> first, then come back here to link it.
               </p>
             ) : (
               <select

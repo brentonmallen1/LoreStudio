@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { MoreHorizontal, PanelRightOpen, type LucideIcon } from "lucide-react";
+import { ChevronDown, MoreHorizontal, PanelRightOpen, type LucideIcon } from "lucide-react";
 import PopoverMenu, { type MenuItem } from "../common/PopoverMenu";
 import { openBesideTheProse } from "../../lib/panel/openBeside";
 import { canOpenBeside } from "../../lib/panel/pages";
@@ -19,6 +19,11 @@ export interface PrimaryAction {
   onClick?: () => void;
   to?: string;
   disabled?: boolean;
+  /** More things the action can make. With `onClick` the button is split: the click does the
+   *  first thing and a caret beside it opens the rest; without, the button opens the menu. */
+  menu?: MenuItem[];
+  /** The caret's name, for a split button ("Other things to add"). */
+  menuLabel?: string;
 }
 
 /**
@@ -94,27 +99,54 @@ export default function PageHeader({
         )}
         <div className={styles.spacer} />
         {aside}
-        {primary &&
-          (primary.to ? (
-            <Link to={primary.to} className={styles.primary}>
-              {primaryBody}
-            </Link>
-          ) : (
-            <button
-              type="button"
-              className={styles.primary}
-              onClick={primary.onClick}
-              disabled={primary.disabled}
-            >
-              {primaryBody}
-            </button>
-          ))}
+        {primary && <Primary primary={primary} body={primaryBody} />}
         <PopoverMenu label="More actions" trigger={<MoreHorizontal size={15} />} items={items} />
       </div>
       {purpose && <p className={styles.purpose}>{purpose}</p>}
       {summary && <div className={styles.summary}>{summary}</div>}
       {chips && <div className={styles.chips}>{chips}</div>}
     </header>
+  );
+}
+
+/** The page's one primary action: a link, a button, a menu, or a button with a menu beside it. */
+function Primary({ primary, body }: { primary: PrimaryAction; body: ReactNode }) {
+  if (primary.to)
+    return (
+      <Link to={primary.to} className={styles.primary}>
+        {body}
+      </Link>
+    );
+  const button = (
+    <button type="button" className={styles.primary} onClick={primary.onClick} disabled={primary.disabled}>
+      {body}
+    </button>
+  );
+  if (!primary.menu) return button;
+  if (!primary.onClick)
+    return (
+      <PopoverMenu
+        label={primary.label}
+        trigger={
+          <>
+            {body}
+            <ChevronDown size={13} aria-hidden />
+          </>
+        }
+        items={primary.menu}
+        triggerClassName={styles.primary}
+      />
+    );
+  return (
+    <div className={styles.split}>
+      {button}
+      <PopoverMenu
+        label={primary.menuLabel ?? "More"}
+        trigger={<ChevronDown size={14} aria-hidden />}
+        items={primary.menu}
+        triggerClassName={styles.primaryCaret}
+      />
+    </div>
   );
 }
 
