@@ -47,12 +47,28 @@ describe("pages beside the prose", () => {
     expect(storyRelative("s1", "/settings")).toBeNull();
   });
 
-  it("names a page tab for its page, with the section in the tooltip", () => {
-    expect(pageTabLabel("lorebook", "/lorebook/places")).toEqual({
-      label: "Lorebook",
+  it("names a page tab for the section it is on, with the page in the tooltip", () => {
+    // Compendium › Notes is the rail's Notes: its tab reads "Notes", not "Compendium".
+    expect(pageTabLabel("compendium", "/compendium/notes")).toMatchObject({
+      label: "Notes",
+      title: "Compendium › Notes",
+      icon: findRoute("compendium")!.sections!.find((s) => s.id === "notes")!.icon,
+    });
+    expect(pageTabLabel("lorebook", "/lorebook/places/p1")).toMatchObject({
+      label: "Places",
       title: "Lorebook › Places",
     });
-    expect(pageTabLabel("outline", "/outline")).toEqual({ label: "Outline", title: "Outline" });
+  });
+
+  it("names a page tab for its page on the page's own first section, or with none", () => {
+    expect(pageTabLabel("lorebook", "/lorebook")).toMatchObject({
+      label: "Lorebook",
+      title: "Lorebook › Story Identity",
+      icon: findRoute("lorebook")!.icon,
+    });
+    expect(pageTabLabel("compendium", "/compendium")).toMatchObject({ label: "Compendium" });
+    expect(pageTabLabel("outline", "/outline")).toMatchObject({ label: "Outline", title: "Outline" });
+    expect(pageTabLabel("gone", "/gone")).toEqual({ label: "gone", title: "gone" });
   });
 
   it("opens at the page or one of its sections", () => {

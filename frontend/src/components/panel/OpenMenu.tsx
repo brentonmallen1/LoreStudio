@@ -8,8 +8,7 @@ import { useStoryStore } from "../../stores/storyStore";
 import type { CompendiumEntrySummary, Twist } from "../../types";
 import { TOOL_LABELS, toolsFor, type EntityKind } from "../../types/panel";
 import { useAIAvailable, useMode } from "../../lib/mode";
-import { besideRoutes } from "../../lib/panel/pages";
-import { findRoute } from "../../lib/routes";
+import { besidePath, besideRoutes, pageTabLabel } from "../../lib/panel/pages";
 import { entityColor } from "./entityColor";
 import { TOOL_ICONS } from "./toolIcons";
 import styles from "./OpenMenu.module.css";
@@ -99,11 +98,15 @@ export default function OpenMenu() {
         },
         {
           name: "Lists and tools",
-          choices: toolsFor(useStoryStore.getState().activeStory).map((tool) => ({
-            type: "tool" as const,
-            tool,
-            label: TOOL_LABELS[tool],
-          })),
+          choices: [
+            ...toolsFor(useStoryStore.getState().activeStory).map((tool) => ({
+              type: "tool" as const,
+              tool,
+              label: TOOL_LABELS[tool],
+            })),
+            // The rail's Notes: the Compendium's Notes section, as a tab.
+            { type: "page" as const, routeId: "compendium", sectionId: "notes", label: "Notes" },
+          ],
         },
       ],
       query,
@@ -123,7 +126,7 @@ export default function OpenMenu() {
   /** Open a choice; behind keeps the page's tab where it is and the menu open. */
   function choose(c: OpenChoice, behind: boolean) {
     if (c.type === "tool") openTool(c.tool);
-    else if (c.type === "page") openPage(c.routeId);
+    else if (c.type === "page") openPage(c.routeId, c.sectionId);
     else openEntity(c.kind, c.id, c.label, behind);
     if (!behind || c.type !== "entity") close();
   }
@@ -184,7 +187,7 @@ export default function OpenMenu() {
                     c.type === "tool"
                       ? TOOL_ICONS[c.tool]
                       : c.type === "page"
-                        ? (findRoute(c.routeId)?.icon ?? null)
+                        ? (pageTabLabel(c.routeId, besidePath(c.routeId, c.sectionId) ?? "").icon ?? null)
                         : null;
                   return (
                     <div
@@ -192,7 +195,7 @@ export default function OpenMenu() {
                         c.type === "tool"
                           ? c.tool
                           : c.type === "page"
-                            ? `page:${c.routeId}`
+                            ? `page:${c.routeId}:${c.sectionId ?? ""}`
                             : `${c.kind}:${c.id}`
                       }
                       id={`panel-open-${i}`}

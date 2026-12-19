@@ -8,20 +8,32 @@ import {
   NotebookPen,
   PanelRight,
   PictureInPicture2,
+  StickyNote,
 } from "lucide-react";
 import { AI_WINDOW_PATH } from "../../lib/ai/panelChannel";
 import { useAIAvailable } from "../../lib/mode";
 import { SHORTCUTS, formatCombo } from "../../lib/keyboard/shortcuts";
+import { sectionAt } from "../../lib/panel/pages";
 import { sceneTabLabel } from "../../lib/panel/tabLabel";
+import { findRoute } from "../../lib/routes";
 import { useAIStore } from "../../stores/aiStore";
 import { usePanelStore } from "../../stores/panelStore";
 import { useStoryStore } from "../../stores/storyStore";
 import { TOOL_LABELS, launcherId, pageTabId, toolsFor, type Launcher } from "../../types/panel";
-import { ASSISTANT_LINE, FREEWRITE_LINE, SCENE_LINE, toolLine } from "../../lib/panel/railWords";
+import { ASSISTANT_LINE, FREEWRITE_LINE, NOTES_LINE, SCENE_LINE, toolLine } from "../../lib/panel/railWords";
 import { useHoverTip } from "../common/useHoverTip";
 import RailTour from "./RailTour";
 import { TOOL_ICONS } from "./toolIcons";
 import styles from "./Panel.module.css";
+
+/**
+ * Pages the rail opens as tabs, as any page opens beside the prose: Notes is the Compendium's
+ * Notes section (the open scene's notes first), Freewrite its own page.
+ */
+const PAGE_BUTTONS = [
+  { label: "Notes", line: NOTES_LINE, routeId: "compendium", sectionId: "notes", icon: StickyNote },
+  { label: "Freewrite", line: FREEWRITE_LINE, routeId: "freewrite", sectionId: undefined, icon: NotebookPen },
+];
 
 /**
  * The side panel's rail down the right edge, mirroring the story strip on the left and there
@@ -37,7 +49,7 @@ import styles from "./Panel.module.css";
  * focus, and a one-time tour (`RailTour`) that labels them all at once.
  */
 export default function PanelRail({ inWindow = false }: { inWindow?: boolean }) {
-  const { showing, open, launch, openPage, setOpen, frame, toggleFloating, setFrame } = usePanelStore();
+  const { showing, tabs, open, launch, openPage, setOpen, frame, toggleFloating, setFrame } = usePanelStore();
   const aiAvailable = useAIAvailable();
   const sessionCount = useAIStore((s) => s.sessions.length);
   const storyId = useStoryStore((s) => s.activeStory?.id);
@@ -45,8 +57,13 @@ export default function PanelRail({ inWindow = false }: { inWindow?: boolean }) 
   // Re-render when the open node changes: This scene is named for its level.
   useStoryStore((s) => s.activeNode?.id);
   const shown = (l: Launcher) => (open || inWindow) && showing === launcherId(l);
-  // Freewrite is a page, so the rail opens it as a tab like any page beside the prose.
-  const freewriteShown = (open || inWindow) && showing === pageTabId("freewrite");
+  /** A page button is on while its page's tab is showing, on its section if it names one. */
+  function pageShown(routeId: string, sectionId?: string): boolean {
+    const tab = tabs.find((t) => t.id === pageTabId(routeId));
+    if (!(open || inWindow) || showing !== tab?.id || tab.kind !== "page") return false;
+    const route = findRoute(routeId);
+    return !sectionId || (!!route && sectionAt(route, tab.path)?.id === sectionId);
+  }
 
   function popOut() {
     const story = storyId ? `?story=${encodeURIComponent(storyId)}` : "";
@@ -131,18 +148,23 @@ export default function PanelRail({ inWindow = false }: { inWindow?: boolean }) 
               >
                 <Icon size={15} />
               </button>
-              {tool === "notes" && (
-                <button
-                  className={[styles.railBtn, freewriteShown ? styles.railBtnOn : ""].join(" ")}
-                  onClick={() => (freewriteShown && !inWindow ? setOpen(false) : openPage("freewrite"))}
-                  {...tip.bind(FREEWRITE_LINE)}
-                  data-rail-tour={FREEWRITE_LINE}
-                  aria-label="Freewrite"
-                  aria-pressed={freewriteShown}
-                >
-                  <NotebookPen size={15} />
-                </button>
-              )}
+              {tool === "threads" &&
+                PAGE_BUTTONS.map(({ label, line, routeId, sectionId, icon: PageIcon }) => {
+                  const on = pageShown(routeId, sectionId);
+                  return (
+                    <button
+                      key={routeId}
+                      className={[styles.railBtn, on ? styles.railBtnOn : ""].join(" ")}
+                      onClick={() => (on && !inWindow ? setOpen(false) : openPage(routeId, sectionId))}
+                      {...tip.bind(line)}
+                      data-rail-tour={line}
+                      aria-label={label}
+                      aria-pressed={on}
+                    >
+                      <PageIcon size={15} />
+                    </button>
+                  );
+                })}
             </Fragment>
           );
         })}

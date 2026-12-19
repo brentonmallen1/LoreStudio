@@ -10,7 +10,6 @@ export const TOOL_LINES: Record<ToolId, string> = {
   characters: "who is in your story",
   places: "where it happens",
   threads: "the questions your story keeps open",
-  notes: "your margin notes and to-dos",
   dialogue: "who says what in this scene",
   novel: "the scene this one adapts",
 };
@@ -20,6 +19,7 @@ export function toolLine(tool: ToolId): string {
 }
 
 export const SCENE_LINE = "at a glance";
+export const NOTES_LINE = "Notes: your margin notes and to-dos, in a tab";
 export const FREEWRITE_LINE = "Freewrite: loose writing, in a tab";
 export const ASSISTANT_LINE = "Assistant: ask about your story";
 

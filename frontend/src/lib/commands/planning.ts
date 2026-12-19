@@ -1,5 +1,5 @@
 /**
- * Planning commands (refactor doc 10): the Notes tab (doc 15; Freewrite opens as a page), and the side
+ * Planning commands (refactor doc 10): Notes beside the page (doc 15; it and Freewrite open as pages), and the side
  * panel's scene tab. Kept apart from index.ts, which is at its size budget.
  */
 import {
@@ -38,7 +38,8 @@ commandRegistry.register({
   icon: StickyNote,
   group: "Manuscript",
   when: () => !!useStoryStore.getState().activeStory,
-  action: () => usePanelStore.getState().openTool("notes"),
+  // As the rail's Notes: the Compendium's Notes section as a tab, the open scene's notes first.
+  action: () => usePanelStore.getState().openPage("compendium", "notes"),
 });
 
 commandRegistry.register({
