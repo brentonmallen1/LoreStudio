@@ -28,7 +28,9 @@ A version is a saved copy of the whole story at one moment. Open logo menu › *
 
 A backup is a copy of all of LoreStudio, every story and setting, in a backups folder: every 24 hours, keeping the last 14. LoreStudio also takes one before any update changes its data. Story versions are kept apart from it.
 
-Settings › **Versions and backups** shows the latest backup and the folder, and the versions a new story starts with; Settings › **Automatic work** sets the schedule. To recover, stop LoreStudio, replace the database file with a backup, and start it again.
+Settings › **Versions and backups** shows the latest backup and the folder, and the versions a new story starts with; Settings › **Automatic work** sets the schedule.
+
+To go back to a backup, the admin chooses **Restore this backup…** beside it there. Everything goes back to how it was then, for every account: anything written or changed since is replaced. The database as it is now is saved first as a backup marked **Before a restore**, listed with the others and restored the same way, so a restore can be taken back. Pictures and saved story versions are files beside the database and stay as they are. The app reloads when it is done; if the sign-in no longer matches, sign in again.
 
 ## If a save fails
 

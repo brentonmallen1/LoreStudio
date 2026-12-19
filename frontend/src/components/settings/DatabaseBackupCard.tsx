@@ -2,6 +2,7 @@ import { parseServerDate } from "../../lib/serverDate";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { SystemStatus } from "../../types/system";
+import RestoreBackupList from "./RestoreBackupList";
 import styles from "../../pages/Settings.module.css";
 
 interface Props {
@@ -37,8 +38,10 @@ export default function DatabaseBackupCard({ isAdmin }: Props) {
       <h3 className={styles.settingGroupLabel}>Backups of everything</h3>
       <p className={styles.sectionHint}>
         A backup is a copy of all of LoreStudio, every story and setting, made on the schedule set under{" "}
-        <a href="#automatic">Automatic work</a>. Story versions are kept apart from it. Restore by replacing
-        the database file (see docs/upgrading.md).
+        <a href="#automatic">Automatic work</a>. Story versions are kept apart from it.
+        {isAdmin
+          ? " Restoring one puts everything back as it was then, for every account."
+          : " The admin can restore one."}
       </p>
       {status ? (
         <div className={styles.backupForm}>
@@ -88,6 +91,7 @@ export default function DatabaseBackupCard({ isAdmin }: Props) {
               </button>
             </div>
           )}
+          {isAdmin && <RestoreBackupList backups={status.backups.restorable ?? []} />}
         </div>
       ) : (
         <p className={styles.hint}>Status unavailable</p>

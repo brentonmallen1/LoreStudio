@@ -30,3 +30,12 @@ export function goBack(): void {
 export function goForward(): void {
   window.history.forward();
 }
+
+/**
+ * Load the app afresh from the server, dropping every store: after the whole database was
+ * replaced (a backup restored), nothing held in memory is true any more. A sign-in that no
+ * longer matches is sent to the sign-in page by the first request.
+ */
+export function reloadApp(): void {
+  window.location.assign("/");
+}

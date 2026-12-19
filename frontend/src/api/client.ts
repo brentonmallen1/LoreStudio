@@ -862,6 +862,9 @@ export const api = {
   health: () => request<{ status: string; version: string }>("/health"),
   runDbBackupNow: () =>
     request<import("../types/system").SystemStatus["backups"]>("/system/backups", { method: "POST" }),
+  /** Replace the whole database with one backup (admin only); the app reloads afterwards. */
+  restoreDbBackup: (filename: string) =>
+    request<void>("/system/backups/restore", { method: "POST", body: JSON.stringify({ filename }) }),
 
   // World Building — Locations
   listLocationsFlat: (storyId: string) =>

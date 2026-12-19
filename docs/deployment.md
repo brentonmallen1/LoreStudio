@@ -119,7 +119,18 @@ Everything LoreStudio keeps is in the data folder: the database (`lorestudio.db`
 and `-shm`), `uploads/`, `snapshots/` (story versions) and `backups/`.
 
 - *Settings › Automatic work* copies the database into `backups/` on a schedule (daily, 14 kept,
-  by default); *Settings › System* can make one now.
+  by default); *Settings › Versions and backups* can make one now.
+- **Restoring a backup:** the admin picks one in *Settings › Versions and backups* and chooses
+  **Restore this backup…**. The whole database, every account's, goes back to that backup. Before
+  anything changes LoreStudio checks the file (it must open as SQLite, pass `PRAGMA
+  integrity_check` and carry a schema version no newer than the running one), then saves the
+  current database as `backups/before-restore-<date>.db` (the three newest are kept), which is
+  listed and restored the same way. A backup from an older version is migrated forward
+  afterwards. `uploads/` and `snapshots/` are not part of a backup and stay as they are. The
+  `before-upgrade-…` copies are listed too.
+- **Restoring by hand**, the fallback (the app will not start, or the backup is somewhere else):
+  stop LoreStudio, copy the backup over `lorestudio.db`, delete `lorestudio.db-wal` and `-shm`
+  beside it, and start again.
 - To keep those copies off the data volume as well, mount a second folder (another disk, a NAS
   share) and set `BACKUPS_COPY_PATH` to it, for example `-v /mnt/nas/lorestudio:/backups-copy -e
   BACKUPS_COPY_PATH=/backups-copy`. Each backup is copied there and pruned to the same count.

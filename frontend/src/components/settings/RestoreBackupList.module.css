@@ -1,0 +1,51 @@
+/* Restore a backup: the confirm dialog, its plain account of what happens, and its two buttons. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 0.5rem;
+  font-size: var(--text-base);
+  color: var(--color-text-muted);
+}
+
+.body p {
+  margin: 0;
+}
+
+.body .lead {
+  color: var(--color-text);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.cancel {
+  composes: btn-secondary from global;
+  min-height: 2.133rem;
+}
+
+.danger {
+  min-height: 2.133rem;
+  padding: 0 0.95rem;
+  border: none;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--text-base);
+  cursor: pointer;
+  font-weight: 600;
+  background: var(--color-danger);
+  color: var(--color-danger-fg);
+}
+
+.danger:disabled {
+  cursor: progress;
+}
+
+.danger:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

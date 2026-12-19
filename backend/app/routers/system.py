@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -13,6 +13,7 @@ from ..database import engine, get_db
 from ..models.user import User
 from ..services import automatic, examples, tutorial, updates
 from ..services.db_backup import backup_status, create_backup
+from ..services.db_restore import BackupFromNewer, BackupRefused, restorable_backups, restore_backup
 
 router = APIRouter()
 
@@ -40,6 +41,8 @@ def system_status(db: Session = Depends(get_db), current_user: User = Depends(ge
             "enabled": automatic.is_on(db, "db-backup"),
             "keep": automatic.option(db, "db-backup", "keep"),
             "every_hours": automatic.option(db, "db-backup", "every_hours"),
+            # Every copy that can be restored, the before-restore and before-upgrade ones too.
+            "restorable": restorable_backups(),
         },
         "insecure_defaults": settings.insecure_defaults() if settings.is_dev else [],
     }
@@ -71,7 +74,34 @@ def run_backup_now(db: Session = Depends(get_db), current_user: User = Depends(g
         **backup_status(),
         "enabled": automatic.is_on(db, "db-backup"),
         "keep": automatic.option(db, "db-backup", "keep"),
+        "restorable": restorable_backups(),
     }
+
+
+class RestoreChoice(BaseModel):
+    filename: str
+
+
+@router.post("/system/backups/restore", status_code=204)
+def restore_from_backup(
+    body: RestoreChoice, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
+):
+    """Replace the whole database, every account's, with one backup. The database as it was is
+    kept first as a ``before-restore-…`` backup. The client reloads afterwards."""
+    if not current_user.is_admin:
+        raise HTTPException(status_code=403, detail="Admin only")
+    bound = db.get_bind().engine
+    # This request's own connection must not hold a read snapshot of the database being replaced.
+    db.close()
+    try:
+        before = restore_backup(bound, body.filename)
+    except BackupFromNewer as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except BackupRefused as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    if before is None:
+        raise HTTPException(status_code=404, detail="No backup by that name")
+    return Response(status_code=204)
 
 
 def _samples(db: Session, user: User) -> dict:

@@ -71,8 +71,8 @@ and dragging it over the old app does the same. See [desktop/README.md](../deskt
 ## Rolling back
 
 1. Stop the container.
-2. Restore `lorestudio.db` from `backups/`: the `before-upgrade-…` copy is the database
-   exactly as the previous version left it. Delete `lorestudio.db-wal` and `-shm` beside
+2. Restore `lorestudio.db` from `backups/` by hand: the `before-upgrade-…` copy is the database
+   exactly as the previous version left it (restoring it in the app would migrate it forward again). Delete `lorestudio.db-wal` and `-shm` beside
    it. Or restore the whole data folder from your copy.
 3. Pin the previous image (`ghcr.io/brentonmallen1/lorestudio:2026.09.1`, or
    `LORESTUDIO_TAG=2026.09.1` with the compose files) and start again.
