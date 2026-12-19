@@ -3,14 +3,19 @@
  *
  * Renders the full story in reading order with act/chapter headings and
  * scene breaks. TipTap content is already HTML so we render it directly.
- * Used in both the Write tab view mode and the Publish page.
+ * One scene at a time can be written in place (`InPlaceScene`); the rest stays read-only.
  *
  * The Export panel is built in — click the Export button in the toolbar to reveal it.
  */
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { BookOpen, RefreshCw, Download, X, Feather, Orbit, ListTree } from "lucide-react";
 import { api } from "../../api/client";
-import type { Manuscript, ManuscriptSection, StoryFormat } from "../../types";
+import type { Manuscript, StoryFormat } from "../../types";
+import ManuscriptSections, { type Editing } from "./ManuscriptSections";
+import { liveScene } from "../../lib/undo/sceneHistory";
+import { useStoryStore } from "../../stores/storyStore";
+import { useReloadOnUndo } from "../../hooks/useUndoRedo";
 import ExportPanel from "./ExportPanel";
 import ScriptExportPanel from "./ScriptExportPanel";
 import ScriptPages from "./ScriptPages";
@@ -45,52 +50,15 @@ const STATUS_FILTER_VALUES: Record<StatusFilter, string | undefined> = {
   final: "final",
 };
 
-function headingTag(level: number): "h1" | "h2" | "h3" | "h4" | "h5" {
-  const tags: Record<number, "h1" | "h2" | "h3" | "h4" | "h5"> = {
-    1: "h1",
-    2: "h2",
-    3: "h3",
-    4: "h4",
-    5: "h5",
+/** The manuscript with a scene's words counted again after a save; the same object when unchanged. */
+function withWords(m: Manuscript | null, id: string, words: number): Manuscript | null {
+  const was = m?.sections.find((s) => s.id === id);
+  if (!m || !was || was.word_count === words) return m;
+  return {
+    ...m,
+    total_words: m.total_words - was.word_count + words,
+    sections: m.sections.map((s) => (s.id === id ? { ...s, word_count: words } : s)),
   };
-  return tags[Math.min(level, 5)] ?? "h5";
-}
-
-function SceneSection({
-  section,
-  onNavigate,
-}: {
-  section: ManuscriptSection;
-  onNavigate?: (id: string) => void;
-}) {
-  const Heading = headingTag(section.level);
-
-  return (
-    <div className={styles.sceneBlock}>
-      {section.heading && section.heading !== "Untitled" && (
-        <Heading
-          className={`${styles.sceneTitle} ${onNavigate ? styles.sceneTitleClickable : ""}`}
-          onClick={onNavigate ? () => onNavigate(section.id) : undefined}
-          title={onNavigate ? "Click to open in editor" : undefined}
-        >
-          {section.heading}
-        </Heading>
-      )}
-      {section.content ? (
-        <div className={styles.prose} dangerouslySetInnerHTML={{ __html: section.content }} />
-      ) : (
-        <p className={styles.emptyScene}>
-          <em>No content yet.</em>
-        </p>
-      )}
-      <div className={styles.sceneMeta}>
-        <span className={`${styles.statusBadge} ${styles[`status_${section.status}`]}`}>
-          {section.status}
-        </span>
-        <span className={styles.wordCount}>{section.word_count.toLocaleString()} words</span>
-      </div>
-    </div>
-  );
 }
 
 /** How the publication tools speak of the work, by format (doc 25, P7 and P9). */
@@ -129,12 +97,20 @@ export default function ManuscriptView({ storyId, onNavigateToScene }: Props) {
   const storyFormat = useStoryFormat();
   const pitch = PITCH[preview.script ? storyFormat : "prose"];
   const reloadPreview = preview.reload;
+  // One scene written in place at a time; the save light goes in the reading area's corner.
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const editingRef = useRef<string | null>(null);
+  const [cornerHost, setCornerHost] = useState<HTMLDivElement | null>(null);
+  const activeNode = useStoryStore((s) => s.activeNode);
 
   const load = useCallback(() => {
     reloadPreview();
     setLoading(true);
-    api
-      .getManuscript(storyId, STATUS_FILTER_VALUES[statusFilter])
+    editingRef.current = null;
+    setEditing(null);
+    // What is typed in a scene being written saves before the page reads the book again.
+    Promise.resolve(liveScene()?.flush())
+      .then(() => api.getManuscript(storyId, STATUS_FILTER_VALUES[statusFilter]))
       .then(setManuscript)
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -143,6 +119,31 @@ export default function ManuscriptView({ storyId, onNavigateToScene }: Props) {
   useEffect(() => {
     load();
   }, [load]);
+
+  /** The book read again in place, without the loading state (after a scene is left, or an undo). */
+  const refresh = useCallback(
+    () =>
+      api
+        .getManuscript(storyId, STATUS_FILTER_VALUES[statusFilter])
+        .then(setManuscript)
+        .catch(() => {}),
+    [storyId, statusFilter],
+  );
+  useReloadOnUndo(["structure_node"], refresh);
+
+  /** Write in another scene, or none: the scene left saves what is typed first, then reads as saved. */
+  function edit(next: Editing | null) {
+    const leaving = editingRef.current;
+    if (leaving === (next?.id ?? null)) return;
+    editingRef.current = next?.id ?? null;
+    setEditing(next);
+    const live = liveScene();
+    if (leaving && live?.nodeId === leaving) void live.flush().then(refresh);
+  }
+
+  // A save counts the scene being written again: the page's figures follow it.
+  const saved = editing && activeNode?.id === editing.id ? activeNode : null;
+  const book = saved ? withWords(manuscript, saved.id, saved.word_count) : manuscript;
 
   const filterSelect = (
     <select
@@ -171,10 +172,10 @@ export default function ManuscriptView({ storyId, onNavigateToScene }: Props) {
             <span title={runningTimeRule(storyFormat)}>
               {pagesSummary(preview.layout.page_count, storyFormat)} · the script as it prints
             </span>
-          ) : manuscript ? (
+          ) : book ? (
             <span title={READING_RULE}>
-              {manuscript.total_words.toLocaleString()} words · {readingTime(manuscript.total_words)} · the
-              manuscript as a reader will see it
+              {book.total_words.toLocaleString()} words · {readingTime(book.total_words)} · the manuscript as
+              a reader will see it
             </span>
           ) : (
             "The manuscript as a reader will see it"
@@ -209,36 +210,60 @@ export default function ManuscriptView({ storyId, onNavigateToScene }: Props) {
 
       {/* Body: prose + optional export drawer */}
       <div className={styles.body}>
-        <div className={styles.content}>
-          {loading ? (
-            <div className={styles.loading}>Loading manuscript…</div>
-          ) : isEmpty && statusFilter === "all" ? (
-            <EmptyState
-              copy={EMPTY.manuscript}
-              action={{
-                label: "Add scenes in the Outline",
-                icon: ListTree,
-                to: `/stories/${storyId}/outline`,
-              }}
-            />
-          ) : isEmpty ? (
-            <div className={styles.empty}>
-              <BookOpen size={32} opacity={0.3} />
-              <p>No scenes with this status.</p>
-              {statusFilter !== "all" && (
-                <button className={styles.clearFilter} onClick={() => setStatusFilter("all")}>
-                  Show all scenes
-                </button>
-              )}
-            </div>
-          ) : preview.script ? (
-            preview.layout && <ScriptPages layout={preview.layout} />
-          ) : (
-            <div className={styles.document}>
-              <h1 className={styles.documentTitle}>{manuscript?.title}</h1>
-              {renderSections(manuscript!.sections, onNavigateToScene)}
-            </div>
-          )}
+        <div className={styles.reading} ref={setCornerHost}>
+          <div
+            className={styles.content}
+            onMouseDown={(e) => {
+              // A click on the page outside the scene being written goes back to reading. The save
+              // light's corner sits outside this area, though React carries its clicks through here.
+              const target = e.target as HTMLElement;
+              if (e.currentTarget.contains(target) && !target.closest("[data-editing-scene]")) edit(null);
+            }}
+          >
+            {loading ? (
+              <div className={styles.loading}>Loading manuscript…</div>
+            ) : isEmpty && statusFilter === "all" ? (
+              <EmptyState
+                copy={EMPTY.manuscript}
+                action={{
+                  label: "Add scenes in the Outline",
+                  icon: ListTree,
+                  to: `/stories/${storyId}/outline`,
+                }}
+              />
+            ) : isEmpty ? (
+              <div className={styles.empty}>
+                <BookOpen size={32} opacity={0.3} />
+                <p>No scenes with this status.</p>
+                {statusFilter !== "all" && (
+                  <button className={styles.clearFilter} onClick={() => setStatusFilter("all")}>
+                    Show all scenes
+                  </button>
+                )}
+              </div>
+            ) : preview.script ? (
+              preview.layout && (
+                <>
+                  <p className={styles.scriptNote}>
+                    The script reads here as it prints.{" "}
+                    <Link to={`/stories/${storyId}/write`}>Open in the editor</Link> to change it.
+                  </p>
+                  <ScriptPages layout={preview.layout} />
+                </>
+              )
+            ) : (
+              <div className={styles.document}>
+                <h1 className={styles.documentTitle}>{manuscript?.title}</h1>
+                <ManuscriptSections
+                  sections={book!.sections}
+                  onNavigate={onNavigateToScene}
+                  editing={editing}
+                  onEdit={edit}
+                  cornerHost={cornerHost}
+                />
+              </div>
+            )}
+          </div>
         </div>
 
         {pubPrepOpen && aiAvailable && (
@@ -336,35 +361,4 @@ export default function ManuscriptView({ storyId, onNavigateToScene }: Props) {
       </div>
     </div>
   );
-}
-
-function renderSections(sections: ManuscriptSection[], onNavigate?: (id: string) => void) {
-  const elements: React.ReactNode[] = [];
-  let prevWasLeaf = false;
-
-  for (let i = 0; i < sections.length; i++) {
-    const s = sections[i];
-
-    if (s.is_leaf) {
-      if (prevWasLeaf) {
-        elements.push(
-          <div key={`break-${s.id}`} className={styles.sceneBreak}>
-            * * *
-          </div>,
-        );
-      }
-      elements.push(<SceneSection key={s.id} section={s} onNavigate={onNavigate} />);
-      prevWasLeaf = true;
-    } else {
-      const Heading = headingTag(s.level);
-      elements.push(
-        <Heading key={s.id} className={styles.structureHeading}>
-          {s.heading}
-        </Heading>,
-      );
-      prevWasLeaf = false;
-    }
-  }
-
-  return elements;
 }

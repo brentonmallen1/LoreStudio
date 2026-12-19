@@ -98,6 +98,14 @@
   overflow: hidden;
 }
 
+/* The reading area: holds the save light's corner while a scene is written in place. */
+.reading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  position: relative;
+}
+
 /* Content area */
 .content {
   flex: 1;
@@ -317,6 +325,81 @@ h3.structureHeading {
   color: var(--color-text-subtle);
   font-size: 0.875rem;
   margin: 0 0 0.5rem;
+}
+
+/* A scene's text can be written in: a click there opens it in place. */
+.writable {
+  cursor: text;
+}
+
+/* The scene being written in place: the reading type inside a field's quiet edge, set out
+   past the text so nothing moves when it opens. */
+.editing.editing {
+  max-width: none;
+  margin: -0.75rem -1rem;
+  padding: 0.75rem 1rem;
+  left: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.editing.editing :global(.ProseMirror) {
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.editing.editing :global(.ProseMirror p) {
+  margin: 0 0 1em;
+}
+
+.editing.editing :global(.ProseMirror p:last-child) {
+  margin-bottom: 0;
+}
+
+/* Edit here: a secondary button, shown while the pointer or keyboard is in the scene. */
+.editHere,
+.doneEditing {
+  composes: btn-secondary from global;
+  margin-left: auto;
+}
+
+.editHere {
+  opacity: 0;
+}
+
+.sceneBlock:hover .editHere,
+.sceneBlock:focus-within .editHere {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .editHere {
+    opacity: 1;
+  }
+}
+
+.editHere:focus-visible,
+.doneEditing:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* A script reads as its printed pages: a line above them says where to change it. */
+.scriptNote {
+  max-width: 680px;
+  margin: 0 auto 1rem;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.scriptNote a {
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.scriptNote a:hover {
+  text-decoration: underline;
 }
 
 /* TipTap prose */

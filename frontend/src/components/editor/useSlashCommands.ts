@@ -19,8 +19,11 @@ interface Args {
   insertImage: () => void;
   /** `/split`: the scene split at the cursor (doc 29 D6), as ⋯ › Split the scene here. */
   splitScene?: () => void;
-  /** The practice page (doc 26, P5): no scene, so no notes or images. */
-  practice?: boolean;
+  /**
+   * No margin notes, images or splitting: the practice page (doc 26, P5), which has no scene,
+   * and a scene written in place on the Manuscript, which has no margin.
+   */
+  textOnly?: boolean;
 }
 
 const NEEDS_A_SCENE = new Set(["note", "todo", "image", "split"]);
@@ -37,7 +40,7 @@ export function useSlashCommands({
   addNote,
   insertImage,
   splitScene,
-  practice,
+  textOnly,
 }: Args) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ bottom: 0, left: 0 });
@@ -45,8 +48,8 @@ export function useSlashCommands({
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const [selIdx, setSelIdx] = useState(0);
   const commands = useMemo(
-    () => slashCommandsFor(format).filter((c) => !practice || !NEEDS_A_SCENE.has(c.action.kind)),
-    [format, practice],
+    () => slashCommandsFor(format).filter((c) => !textOnly || !NEEDS_A_SCENE.has(c.action.kind)),
+    [format, textOnly],
   );
   const matching = useMemo(() => matchSlash(commands, query), [commands, query]);
   useEffect(() => {
