@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Feather, Plus, ChevronLeft, User2, List } from "lucide-react";
 import AIFeatureInfoTrigger from "./AIFeatureInfoTrigger";
 import { useAIStore } from "../../stores/aiStore";
+import { api } from "../../api/client";
+import { toast } from "../../stores/toastStore";
 import { useStoryStore } from "../../stores/storyStore";
 import { getSessionType, sessionTypeLabel, sessionTypesFor } from "../../lib/ai/sessionTypes";
 import { useStoryFormat } from "../../lib/storyFormat";
@@ -94,6 +96,11 @@ export default function AssistantTabBody() {
             autoFocus
             onBlur={(e) => {
               renameSession(activeSession.id, e.target.value);
+              // One history: the name follows the conversation into the Chronicle.
+              if (activeSession.chronicleSessionId)
+                api
+                  .updateChronicleSession(activeSession.chronicleSessionId, { title: e.target.value.trim() })
+                  .catch(() => toast.error("The new name could not be kept with the conversation."));
               setRenaming(false);
             }}
             onKeyDown={(e) => {

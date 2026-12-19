@@ -4,14 +4,13 @@ import { api } from "../../api/client";
 import type { ChronicleSessionDetail } from "../../types";
 import { relativeTime } from "../../utils/relativeTime";
 import AIOnly from "../ai/AIOnly";
-import { sessionTitle, useResumeSession } from "./sessions";
+import { resumeConversation, sessionTitle } from "./sessions";
 import styles from "./Conversations.module.css";
 
 /** A conversation, read back in the detail panel. */
 export default function SessionDetail({ sessionId }: { sessionId: string }) {
   const [detail, setDetail] = useState<ChronicleSessionDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const resume = useResumeSession();
 
   useEffect(() => {
     api
@@ -34,8 +33,8 @@ export default function SessionDetail({ sessionId }: { sessionId: string }) {
           </span>
         </div>
         <AIOnly>
-          <button type="button" className={styles.resumeBtn} onClick={() => resume(detail)}>
-            <Feather size={13} /> Resume in AI panel
+          <button type="button" className={styles.resumeBtn} onClick={() => resumeConversation(detail)}>
+            <Feather size={13} /> Open in the Assistant
           </button>
         </AIOnly>
       </div>

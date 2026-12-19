@@ -1,4 +1,5 @@
-import { Pin, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { MessageSquareMore, Pin, X } from "lucide-react";
 import {
   AI_FEATURES_BY_ID,
   AI_FEATURE_GROUP_LABELS,
@@ -8,6 +9,8 @@ import { getSessionType } from "../../lib/ai/sessionTypes";
 import { sessionLabel } from "../../lib/ai/sessionLabel";
 import type { AISession } from "../../stores/aiStore";
 import { useAIStore } from "../../stores/aiStore";
+import { useStoryStore } from "../../stores/storyStore";
+import { sectionPath } from "../../lib/routes";
 import styles from "./SessionList.module.css";
 
 /** The order the panel groups sessions in (doc 06 §2.1). "system" never has sessions. */
@@ -24,9 +27,21 @@ function order(a: AISession, b: AISession): number {
   return (b.lastActiveAt ?? b.createdAt).localeCompare(a.lastActiveAt ?? a.createdAt);
 }
 
+/** The way from what is open to every conversation kept, in Chronicle › Conversations. */
+function AllConversations({ onPick }: { onPick: () => void }) {
+  const storyId = useStoryStore((s) => s.activeStory?.id);
+  if (!storyId) return null;
+  return (
+    <Link className={styles.allLink} to={sectionPath(storyId, "chronicle", "conversations")} onClick={onPick}>
+      <MessageSquareMore size={12} /> All conversations
+    </Link>
+  );
+}
+
 /**
  * Open sessions, grouped the way the AI features are grouped, in place of the flat tab
- * strip that ran out of room at four tabs (doc 06 §2.1).
+ * strip that ran out of room at four tabs (doc 06 §2.1). Closing one keeps it: every
+ * conversation is in Chronicle › Conversations, linked at the foot.
  */
 export default function SessionList({ onPick }: { onPick: () => void }) {
   const { sessions, activeSessionId, setActiveSession, closeSession, togglePinned } = useAIStore();
@@ -37,7 +52,12 @@ export default function SessionList({ onPick }: { onPick: () => void }) {
   })).filter((g) => g.items.length > 0);
 
   if (sessions.length === 0) {
-    return <p className={styles.empty}>No sessions open.</p>;
+    return (
+      <div className={styles.list}>
+        <p className={styles.empty}>No sessions open.</p>
+        <AllConversations onPick={onPick} />
+      </div>
+    );
   }
 
   return (
@@ -86,6 +106,7 @@ export default function SessionList({ onPick }: { onPick: () => void }) {
           })}
         </div>
       ))}
+      <AllConversations onPick={onPick} />
     </div>
   );
 }
