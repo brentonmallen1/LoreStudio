@@ -1,6 +1,7 @@
-import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
 import { useAIStore } from "../../stores/aiStore";
+import { usePanelStore } from "../../stores/panelStore";
+import { toast } from "../../stores/toastStore";
 import type { ChronicleSession } from "../../types";
 
 export const CONTEXT_LABELS: Record<string, string> = {
@@ -18,18 +19,32 @@ export function sessionTitle(s: ChronicleSession): string {
   return s.context_label ? `${label}: ${s.context_label}` : label;
 }
 
-/** Reopen a past conversation in the AI panel, with its messages. */
-export function useResumeSession() {
-  const navigate = useNavigate();
-  const { resumeFromChronicle } = useAIStore();
-  return async (s: ChronicleSession) => {
-    try {
-      const detail = await api.getChronicleSession(s.id);
-      const messages = detail.messages.map((m) => ({ role: m.role, content: m.content }));
-      await resumeFromChronicle(s.id, s.context_type, s.context_id, s.story_id, s.context_label, messages);
-      navigate(`/stories/${s.story_id}`);
-    } catch {
-      // A conversation that cannot be reopened stays readable here.
-    }
-  };
+/**
+ * Carry on with a kept conversation in the Assistant, from wherever it was listed. One
+ * already open there is brought forward rather than opened twice. The page stays put:
+ * the Assistant is in the side panel on every page of the story.
+ */
+export async function resumeConversation(s: ChronicleSession): Promise<void> {
+  const store = useAIStore.getState();
+  const open = store.sessions.find((x) => x.chronicleSessionId === s.id);
+  if (open) {
+    store.setActiveSession(open.id);
+    usePanelStore.getState().openAssistant();
+    return;
+  }
+  try {
+    const detail = await api.getChronicleSession(s.id);
+    const messages = detail.messages.map((m) => ({ role: m.role, content: m.content }));
+    await store.resumeFromChronicle(
+      s.id,
+      s.context_type,
+      s.context_id,
+      s.story_id,
+      s.context_label,
+      messages,
+    );
+  } catch {
+    // A conversation that cannot be reopened stays readable in the Chronicle.
+    toast.error("That conversation could not be opened in the Assistant.");
+  }
 }

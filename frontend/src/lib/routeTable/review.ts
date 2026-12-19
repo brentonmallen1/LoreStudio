@@ -67,7 +67,15 @@ export const REVIEW_ROUTES: StoryRoute[] = [
         guide: "chronicle",
         icon: MessageSquareMore,
         ai: true,
-        keywords: ["chats", "sessions", "interviews", "transcripts"],
+        keywords: [
+          "chats",
+          "sessions",
+          "interviews",
+          "transcripts",
+          "all conversations",
+          "recent sessions",
+          "conversation history",
+        ],
       },
       {
         id: "changes",

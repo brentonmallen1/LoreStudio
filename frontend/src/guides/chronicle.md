@@ -23,7 +23,13 @@ In Studio, Activity also lists every call to the Assistant: open one to see exac
 
 ## Conversations
 
-**Conversations** keeps your talks with the Assistant: the scene assistant, scene plans, character interviews and group panels. Open one to read it back, resume it in the side panel, archive it or delete it. **Search conversations…** finds one by its words. This section is in Studio only.
+**Conversations** keeps your talks with the Assistant: the scene assistant, scene plans, character interviews and group panels. It is the one history of them: the Assistant's own list of recent conversations reads from the same place, and its **All conversations** link comes here.
+
+- Choose a conversation to carry on with it in the Assistant, in the side panel; the page stays where it is. One already open there is brought forward, not opened twice.
+- On a row, the eye reads it back beside the list; you can also rename it, name it with the Assistant, fork a copy to take somewhere new, archive it or delete it. Tick rows to archive or delete several at once.
+- The filters narrow the list to one kind, **Archived** shows what you put away, and **Search conversations…** finds one by its words.
+
+This section is in Studio only.
 
 <!-- /studio -->
 

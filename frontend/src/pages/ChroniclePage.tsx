@@ -24,7 +24,7 @@ const BLURBS: Record<ChronicleView, string> = {
   activity:
     "Everything the system did for this story: AI calls, background jobs and analyses. Open a row to see exactly what was sent and what came back.",
   conversations:
-    "Your chats with the AI: scene assistants, character interviews and group panels. Open one to read it back, or resume it.",
+    "Every conversation with the Assistant, the same history its recent list shows: scene assistants, scene plans, character interviews and group panels. Choose one to carry on with it in the Assistant.",
   changes:
     "Every change to this story, newest first. Undo any of them here, as long as nothing later depends on it.",
 };
