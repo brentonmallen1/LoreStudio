@@ -19,6 +19,8 @@ Open logo menu › **Lorebook** and pick a section:
 
 Threads, twists and what the reader knows have a group of their own, logo menu › **Promises**. See [Threads, twists and what the reader knows](/guides/promises).
 
+While you write, **Lorebook** on the side panel's rail lists your characters, places and threads beside the prose: **All**, under a heading each, or one kind with the switch at the top, which the story remembers. Click one to open its sheet as a tab.
+
 ## Sheets
 
 Characters, Places, Systems, Cultures, History, Calendars and Travel are each a list with a sheet beside it. **Add** at the top of the list (on History, **Era** or **Event**) makes a new entry, named and ready to type over; **Find in…** narrows the list.

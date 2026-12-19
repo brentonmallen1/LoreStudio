@@ -22,7 +22,25 @@ export type EntityKind = "character" | "location" | "thread" | "twist" | "compen
 
 // Freewrite and Notes are not tools: the rail opens their pages as tabs (doc 24, 2026-10-09;
 // Notes is the Compendium's Notes section since the places audit, 2026-12).
-export type ToolId = "characters" | "places" | "threads" | "dialogue" | "novel";
+// Characters, Places and Threads are one Lorebook list with a kind switch (places audit, 2026-12).
+export type ToolId = "lorebook" | "dialogue" | "novel";
+
+/** What the rail's Lorebook lists: everything, grouped by kind, or one kind. */
+export type LorebookKind = "all" | "characters" | "places" | "threads";
+
+export const LOREBOOK_KINDS: { id: LorebookKind; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "characters", label: "Characters" },
+  { id: "places", label: "Places" },
+  { id: "threads", label: "Threads" },
+];
+
+/** The rail's old tools that are kinds of the Lorebook list now, for saved panels. */
+export const RETIRED_TOOLS: Record<string, LorebookKind> = {
+  "tool:characters": "characters",
+  "tool:places": "places",
+  "tool:threads": "threads",
+};
 
 /**
  * What the rail launches (doc 24 D11): This scene, each tool and the Assistant. A launcher
@@ -40,15 +58,13 @@ export type PanelTab =
   | { id: string; kind: "page"; routeId: string; path: string };
 
 export const TOOL_LABELS: Record<ToolId, string> = {
-  characters: "Characters",
-  places: "Places",
-  threads: "Threads",
+  lorebook: "Lorebook",
   dialogue: "Dialogue",
   novel: "The novel",
 };
 
 /** The tools down the rail, in order. */
-export const TOOLS: ToolId[] = ["characters", "places", "threads", "dialogue", "novel"];
+export const TOOLS: ToolId[] = ["lorebook", "dialogue", "novel"];
 
 /** The tools a story has: "The novel" only in a script adapted from one (doc 25, P10). */
 export function toolsFor(story: { adapted_from_id?: string | null } | null | undefined): ToolId[] {

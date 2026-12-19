@@ -6,6 +6,7 @@ import {
   pageTabId,
   type EntityKind,
   type Launcher,
+  type LorebookKind,
   type PanelTab,
   type ToolId,
 } from "../types/panel";
@@ -54,6 +55,8 @@ interface PanelState {
   proseAmount: ProseAmount;
   /** A scene further away, pinned read-only on top of the This scene tab (⌥-click on the strip). */
   pinnedSceneId: string | null;
+  /** What the rail's Lorebook lists (all, or one kind), remembered per story. */
+  lorebookKind: LorebookKind;
 
   loadForStory: (storyId: string) => void;
   /** Called when the route changes between the prose and every other page; open stays as it is. */
@@ -67,6 +70,9 @@ interface PanelState {
   /** Where a page tab is now, after a move inside it (a section, an entry). */
   setPagePath: (tabId: string, path: string) => void;
   openTool: (tool: ToolId) => void;
+  /** Show the rail's Lorebook, switched to a kind if one is named. */
+  openLorebook: (kind?: LorebookKind) => void;
+  setLorebookKind: (kind: LorebookKind) => void;
   /** Show a launcher or a tab by its id. */
   activate: (id: string) => void;
   /** Close a tab; for a launcher, leave it for This scene. */
@@ -91,6 +97,8 @@ const OPEN_KEY = "ls_panel_shown";
 const FRAME_KEY = "ls_panel_frame";
 const PROSE_KEY = "ls_panel_prose";
 const tabsKey = (storyId: string) => `ls_panel:${storyId}`;
+const lorebookKey = (storyId: string) => `ls_panel_lorebook:${storyId}`;
+const KINDS: LorebookKind[] = ["all", "characters", "places", "threads"];
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -165,10 +173,15 @@ export const usePanelStore = create<PanelState>((set, get) => {
     highlight: null,
     proseAmount: PROSE_AMOUNTS.find((n) => n === read<number>(PROSE_KEY, 0)) ?? DEFAULT_PROSE_AMOUNT,
     pinnedSceneId: null,
+    lorebookKind: "all",
 
     loadForStory: (storyId) => {
       if (get().storyId === storyId) return;
-      const { tabs, showing } = restorePanel(read<unknown>(tabsKey(storyId), null));
+      const { tabs, showing, lorebookKind: retired } = restorePanel(read<unknown>(tabsKey(storyId), null));
+      if (retired) write(lorebookKey(storyId), retired);
+      // The first visit lists everything, grouped by kind, so nothing needs a click to find.
+      const saved = read<unknown>(lorebookKey(storyId), "all");
+      const lorebookKind = KINDS.find((k) => k === saved) ?? "all";
       // What you left showing comes back lit, the way it was when you left.
       set({
         storyId,
@@ -176,6 +189,7 @@ export const usePanelStore = create<PanelState>((set, get) => {
         showing,
         highlight: get().open ? highlightOf(tabs.find((t) => t.id === showing)) : null,
         pinnedSceneId: null,
+        lorebookKind,
       });
     },
 
@@ -228,6 +242,17 @@ export const usePanelStore = create<PanelState>((set, get) => {
     },
 
     openTool: (tool) => get().launch(tool),
+
+    openLorebook: (kind) => {
+      if (kind) get().setLorebookKind(kind);
+      get().launch("lorebook");
+    },
+
+    setLorebookKind: (lorebookKind) => {
+      const { storyId } = get();
+      if (storyId) write(lorebookKey(storyId), lorebookKind);
+      set({ lorebookKind });
+    },
 
     activate: (id) => {
       if (id === "assistant") return get().openAssistant();
