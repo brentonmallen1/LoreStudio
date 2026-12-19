@@ -21,7 +21,7 @@ describe("panel open across pages", () => {
 
   it("opened on a page, stays open from page to page, and the prose keeps its own choice", () => {
     usePanelStore.getState().setSide("pages");
-    usePanelStore.getState().openTool("characters");
+    usePanelStore.getState().openLorebook("characters");
     expect(usePanelStore.getState().open).toBe(true);
     usePanelStore.getState().setSide("pages");
     expect(usePanelStore.getState().open).toBe(true);
@@ -63,11 +63,11 @@ describe("closing back to the scene", () => {
   });
 
   it("opens tabs behind the tool showing, so several can be opened from its list", () => {
-    usePanelStore.getState().openTool("characters");
+    usePanelStore.getState().openLorebook("characters");
     usePanelStore.getState().openEntity("character", "c1", "Eleanor Vance", true);
     usePanelStore.getState().openEntity("character", "c2", "Thomas Vance", true);
     const s = usePanelStore.getState();
-    expect(s.showing).toBe("tool:characters");
+    expect(s.showing).toBe("tool:lorebook");
     expect(s.tabs.map((t) => t.id)).toEqual(["entity:character:c1", "entity:character:c2"]);
   });
 
@@ -207,6 +207,27 @@ describe("launchers and tabs", () => {
     usePanelStore.getState().loadForStory("s2");
     const s = usePanelStore.getState();
     expect(s.tabs.map((t) => t.id)).toEqual(["entity:character:c1"]);
-    expect(s.showing).toBe("tool:characters");
+    // Characters is the rail's Lorebook on characters now, and the story remembers it.
+    expect(s.showing).toBe("tool:lorebook");
+    expect(s.lorebookKind).toBe("characters");
+    expect(localStorage.getItem("ls_panel_lorebook:s2")).toBe('"characters"');
+  });
+
+  it("opens the rail's Lorebook on All the first time, and remembers its kind per story", () => {
+    usePanelStore.setState({ storyId: null });
+    usePanelStore.getState().loadForStory("s3");
+    usePanelStore.getState().openLorebook();
+    expect(usePanelStore.getState()).toMatchObject({ showing: "tool:lorebook", lorebookKind: "all" });
+    usePanelStore.getState().setLorebookKind("places");
+    // Another story starts on All; coming back finds Places.
+    usePanelStore.getState().loadForStory("s4");
+    expect(usePanelStore.getState().lorebookKind).toBe("all");
+    usePanelStore.getState().loadForStory("s3");
+    expect(usePanelStore.getState().lorebookKind).toBe("places");
+    // A kind named (Threads beside the page) switches it and is remembered too.
+    usePanelStore.getState().openLorebook("threads");
+    usePanelStore.getState().loadForStory("s4");
+    usePanelStore.getState().loadForStory("s3");
+    expect(usePanelStore.getState().lorebookKind).toBe("threads");
   });
 });

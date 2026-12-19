@@ -3,11 +3,21 @@
  * prose (doc 24 D2), show or hide the panel, close the tab you are on. Kept apart from
  * index.ts, which is at its size budget.
  */
-import { BookOpen, GitBranch, HelpCircle, MapPin, MessageSquare, PanelRight, Users, X } from "lucide-react";
+import {
+  BookOpen,
+  BookUser,
+  GitBranch,
+  HelpCircle,
+  MapPin,
+  MessageSquare,
+  PanelRight,
+  Users,
+  X,
+} from "lucide-react";
 import { commandRegistry } from "./registry";
 import { usePanelStore } from "../../stores/panelStore";
 import { useStoryStore } from "../../stores/storyStore";
-import { launcherOf, type ToolId } from "../../types/panel";
+import { launcherOf, type LorebookKind, type ToolId } from "../../types/panel";
 import { SHORTCUTS, formatCombo } from "../keyboard/shortcuts";
 import { STORY_ROUTES } from "../routes";
 import { getAIAvailable, getMode } from "../mode";
@@ -17,25 +27,48 @@ import { RAIL_TOUR_EVENT } from "../panel/railWords";
 
 const inStory = () => !!useStoryStore.getState().activeStory;
 
+// The rail's Lorebook, on one kind: these were three tools of their own, and keep their names.
+const KINDS: { kind: LorebookKind; label: string; keywords: string[]; icon: typeof Users }[] = [
+  {
+    kind: "characters",
+    label: "Characters beside the page",
+    keywords: ["cast", "people", "panel"],
+    icon: Users,
+  },
+  {
+    kind: "places",
+    label: "Places beside the page",
+    keywords: ["locations", "settings", "panel"],
+    icon: MapPin,
+  },
+  {
+    kind: "threads",
+    label: "Threads beside the page",
+    keywords: ["plot", "mice", "subplot", "panel"],
+    icon: GitBranch,
+  },
+];
+
+for (const k of KINDS) {
+  commandRegistry.register({
+    id: `panel-open-${k.kind}`,
+    label: k.label,
+    keywords: [...k.keywords, "lorebook", "rail"],
+    icon: k.icon,
+    group: "Manuscript",
+    when: inStory,
+    action: () => usePanelStore.getState().openLorebook(k.kind),
+  });
+}
+
 const TOOLS: { tool: ToolId; label: string; keywords: string[]; icon: typeof Users; when?: () => boolean }[] =
   [
     {
-      tool: "characters",
-      label: "Characters beside the page",
-      keywords: ["cast", "people", "panel"],
-      icon: Users,
-    },
-    {
-      tool: "places",
-      label: "Places beside the page",
-      keywords: ["locations", "settings", "panel"],
-      icon: MapPin,
-    },
-    {
-      tool: "threads",
-      label: "Threads beside the page",
-      keywords: ["plot", "mice", "subplot", "panel"],
-      icon: GitBranch,
+      // Characters, places and threads in one list (all of them, or one kind).
+      tool: "lorebook",
+      label: "Lorebook list beside the page",
+      keywords: ["characters", "places", "threads", "cast", "list", "panel", "rail"],
+      icon: BookUser,
     },
     {
       // The open scene's lines as a thread (doc 24 D8); it was "Dialogue only" in the scene's ⋯.

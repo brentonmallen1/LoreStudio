@@ -7,9 +7,7 @@ import { TOOL_LABELS } from "../../types/panel";
  * labels of its one-time tour (`components/panel/RailTour`).
  */
 export const TOOL_LINES: Record<ToolId, string> = {
-  characters: "who is in your story",
-  places: "where it happens",
-  threads: "the questions your story keeps open",
+  lorebook: "your characters, places and threads",
   dialogue: "who says what in this scene",
   novel: "the scene this one adapts",
 };

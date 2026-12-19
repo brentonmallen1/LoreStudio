@@ -148,7 +148,7 @@ export default function PanelRail({ inWindow = false }: { inWindow?: boolean }) 
               >
                 <Icon size={15} />
               </button>
-              {tool === "threads" &&
+              {tool === "lorebook" &&
                 PAGE_BUTTONS.map(({ label, line, routeId, sectionId, icon: PageIcon }) => {
                   const on = pageShown(routeId, sectionId);
                   return (

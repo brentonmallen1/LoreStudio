@@ -57,7 +57,10 @@ describe("useTipWatch", () => {
   it("offers @ for names typed out with the Lorebook beside the scene", () => {
     useStoryStore.setState({ characters: [{ id: "c1", name: "Eleanor" } as Character] });
     const ed = watch();
-    usePanelStore.setState({ open: false, showing: "tool:characters" });
+    usePanelStore.setState({ open: true, showing: "tool:lorebook", lorebookKind: "places" });
+    typeLine(ed, "Eleanor ran. Eleanor ");
+    expect(useTipStore.getState().pending).toBeNull(); // the list is on places, not the cast
+    usePanelStore.setState({ open: false, lorebookKind: "characters" });
     typeLine(ed, "Eleanor ran. Eleanor ");
     expect(useTipStore.getState().pending).toBeNull();
     usePanelStore.setState({ open: true });
