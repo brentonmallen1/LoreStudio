@@ -54,6 +54,8 @@ class PromptPreviewRequest(BaseModel):
     character_id: str | None = None
     attribute_type: str | None = None
     user_message: str | None = None
+    #: What the author already knew about the scene, sent with a scene plan's first call.
+    initial_notes: str | None = None
     context_options: dict | None = None  # Forwarded to the assembler as ContextOptions
     #: Summary style, so previewing a detailed summary does not show the brief one.
     style: str | None = None
@@ -191,7 +193,7 @@ async def get_prompt_preview(  # noqa: C901, PLR0912, PLR0915
         if not node or node.story_id != body.story_id:
             raise HTTPException(status_code=404, detail="Scene not found")
         assembled = assemble_scene(story, node, db)
-        system_prompt = build_scene_planner_system_prompt(assembled.packet, None)
+        system_prompt = build_scene_planner_system_prompt(assembled.packet, body.initial_notes)
         user_message = user_message or "Help me plan this scene."
         sources = _sources_from(assembled)
 

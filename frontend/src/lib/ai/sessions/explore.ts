@@ -105,8 +105,8 @@ registerSessionType({
 
   initSession: async (_ctx) => ({}),
 
-  // Not used — the mode calls api.sendScenePlanMessage() and adds the turns itself (a plan is
-  // structured, not streamed).
+  // Not used — the mode calls scenePlanApi.send (through lib/ai/scenePlanTurn) and adds the
+  // turns itself (a plan is structured, not streamed).
   sendMessage: () => {
     throw new Error("The scene planner uses a direct API call, not sendMessage");
   },

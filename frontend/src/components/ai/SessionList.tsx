@@ -7,6 +7,7 @@ import {
 } from "../../lib/ai/features.generated";
 import { getSessionType } from "../../lib/ai/sessionTypes";
 import { sessionLabel } from "../../lib/ai/sessionLabel";
+import { closeAsking } from "../../lib/ai/closeSession";
 import type { AISession } from "../../stores/aiStore";
 import { useAIStore } from "../../stores/aiStore";
 import { useStoryStore } from "../../stores/storyStore";
@@ -40,11 +41,12 @@ function AllConversations({ onPick }: { onPick: () => void }) {
 
 /**
  * Open sessions, grouped the way the AI features are grouped, in place of the flat tab
- * strip that ran out of room at four tabs (doc 06 §2.1). Closing one keeps it: every
- * conversation is in Chronicle › Conversations, linked at the foot.
+ * strip that ran out of room at four tabs (doc 06 §2.1). Closing one that the Chronicle keeps
+ * loses nothing: it is in Chronicle › Conversations, linked at the foot. Closing one that is
+ * not kept asks first (lib/ai/closeSession).
  */
 export default function SessionList({ onPick }: { onPick: () => void }) {
-  const { sessions, activeSessionId, setActiveSession, closeSession, togglePinned } = useAIStore();
+  const { sessions, activeSessionId, setActiveSession, togglePinned } = useAIStore();
 
   const grouped = GROUP_ORDER.map((group) => ({
     group,
@@ -95,7 +97,7 @@ export default function SessionList({ onPick }: { onPick: () => void }) {
                 </button>
                 <button
                   className={styles.rowBtn}
-                  onClick={() => closeSession(session.id)}
+                  onClick={() => closeAsking(session)}
                   title="Close session"
                   aria-label={`Close ${label}`}
                 >

@@ -36,6 +36,10 @@ export interface AISession {
   /** Reasoning arriving on this turn, kept apart from the answer. */
   streamingThinking?: string;
   isStreaming: boolean;
+  /** A scene planner turn on its way, shown until the plan lands (lib/ai/scenePlanTurn). */
+  pendingTurn?: ChatMessage;
+  /** What the author already knows about the scene, in the scene planner: sent with the first plan. */
+  planNotes?: string;
   /** Abort controller for the current streaming request */
   _abortController?: AbortController;
   createdAt: string;
@@ -114,8 +118,6 @@ interface AIStore {
   // ── Messaging ────────────────────────────────────────────────────────────
   /** Add a user message and start streaming the assistant response */
   sendMessage: (sessionId: string, content: string, images?: string[], llmParams?: LLMParams) => void;
-  /** Add finished turns to a session whose type calls its own endpoint (the scene planner). */
-  appendMessages: (sessionId: string, messages: ChatMessage[]) => void;
   setMentionedRefs: (sessionId: string, refs: MentionedRef[]) => void;
   setThinking: (sessionId: string, thinking: boolean | undefined) => void;
   /** Cancel an in-progress streaming response */
@@ -156,6 +158,8 @@ interface AIStore {
     storyId: string,
     contextLabel: string,
     messages: import("../types").ChatMessage[],
+    /** The name the author gave the conversation in the Chronicle, if any. */
+    title?: string,
   ) => Promise<AISession>;
 
   // ── Chronicle helpers ─────────────────────────────────────────────────────
@@ -352,20 +356,6 @@ export const useAIStore = create<AIStore>((set, get) => ({
 
     return session;
   },
-
-  appendMessages: (sessionId, messages) =>
-    set((s) => ({
-      sessions: s.sessions.map((sess) =>
-        sess.id === sessionId
-          ? {
-              ...sess,
-              messages: [...sess.messages, ...messages],
-              contextLocked: true,
-              lastActiveAt: new Date().toISOString(),
-            }
-          : sess,
-      ),
-    })),
 
   setMentionedRefs: (sessionId, refs) =>
     set((s) => ({
@@ -581,6 +571,7 @@ export const useAIStore = create<AIStore>((set, get) => ({
     storyId,
     _contextLabel,
     messages,
+    title,
   ) => {
     const typeMap: Record<string, string> = {
       scene: "scene-assistant",
@@ -624,6 +615,7 @@ export const useAIStore = create<AIStore>((set, get) => ({
       backendSessionId,
       isStreaming: false,
       createdAt: new Date().toISOString(),
+      title,
     };
 
     set((s) => ({

@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Feather, Plus, ChevronLeft, User2, List } from "lucide-react";
 import AIFeatureInfoTrigger from "./AIFeatureInfoTrigger";
 import { useAIStore } from "../../stores/aiStore";
-import { api } from "../../api/client";
-import { toast } from "../../stores/toastStore";
+import { renameConversation } from "../chronicle/sessions";
 import { useStoryStore } from "../../stores/storyStore";
 import { getSessionType, sessionTypeLabel, sessionTypesFor } from "../../lib/ai/sessionTypes";
 import { useStoryFormat } from "../../lib/storyFormat";
@@ -22,7 +21,7 @@ type MenuStep = { kind: "types" } | { kind: "pick-character"; forType: string };
  * floating and pop-out belong to the panel now, so this is only the conversation.
  */
 export default function AssistantTabBody() {
-  const { sessions, activeSessionId, createSession, renameSession } = useAIStore();
+  const { sessions, activeSessionId, createSession } = useAIStore();
   const { activeStory, activeNode, characters } = useStoryStore();
   const [showSessions, setShowSessions] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -95,12 +94,7 @@ export default function AssistantTabBody() {
             defaultValue={sessionLabel(activeSession)}
             autoFocus
             onBlur={(e) => {
-              renameSession(activeSession.id, e.target.value);
-              // One history: the name follows the conversation into the Chronicle.
-              if (activeSession.chronicleSessionId)
-                api
-                  .updateChronicleSession(activeSession.chronicleSessionId, { title: e.target.value.trim() })
-                  .catch(() => toast.error("The new name could not be kept with the conversation."));
+              renameConversation(activeSession, e.target.value);
               setRenaming(false);
             }}
             onKeyDown={(e) => {
@@ -184,7 +178,7 @@ export default function AssistantTabBody() {
       {showSessions && <SessionList onPick={() => setShowSessions(false)} />}
 
       {activeSession ? (
-        <SessionView session={activeSession} />
+        <SessionView key={activeSession.id} session={activeSession} />
       ) : pickingCharacterFor ? (
         <div className={styles.charPicker}>
           <div className={styles.charPickerHeader}>
