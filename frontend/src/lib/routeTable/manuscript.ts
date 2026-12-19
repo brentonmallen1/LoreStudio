@@ -106,8 +106,9 @@ export const WRITE_ROUTES: StoryRoute[] = [
     keywords: ["ideas", "brain dump", "stream of consciousness", "journal", "loose", "capture"],
   },
   {
-    // Seven short steps for a new writer, from New story, the logo menu or the palette (doc 18
-    // C10). Always in the logo menu, finished or not (A2).
+    // Seven short steps for a new writer (doc 18 C10), from New story, the way in at the top of
+    // Plan with questions or the palette. Not a row in the logo menu since the places audit
+    // (it reverses A2): one guided flow is the way into the other.
     id: "first-story",
     path: "/first-story",
     label: "First story guide",
@@ -116,6 +117,7 @@ export const WRITE_ROUTES: StoryRoute[] = [
     icon: Footprints,
     domain: "home",
     modes: BOTH,
+    menu: false,
     keywords: [
       "my first story",
       "walkthrough",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STORY_REDIRECTS, STORY_ROUTES, flatRoutes, movedTo } from "./routes";
+import { STORY_REDIRECTS, STORY_ROUTES, findRoute, flatRoutes, movedTo, routesFor } from "./routes";
 import { routeAt } from "./panel/pages";
 import type { UIMode } from "./mode";
 
@@ -9,6 +9,7 @@ import type { UIMode } from "./mode";
  */
 function destinations(mode: UIMode): string[] {
   return flatRoutes(mode)
+    .filter((e) => e.route.menu !== false)
     .filter((e) => e.section || !e.route.sections)
     .filter((e) => mode === "studio" || !e.ai)
     .map((e) => e.key);
@@ -18,12 +19,20 @@ describe("how many places a story has", () => {
   // A ratchet, like the file-length budget: lower these when a place goes, and raise them only
   // for a new place that earns it. Fewer places keeps the prose the room (feature/fewer-places).
   it("keeps the logo menu to its count of pages", () => {
-    expect(STORY_ROUTES.length).toBe(14);
+    expect(STORY_ROUTES.filter((r) => r.menu !== false)).toHaveLength(13);
   });
 
   it("keeps the destinations to their count in each mode", () => {
-    expect(destinations("studio")).toHaveLength(35);
-    expect(destinations("writer")).toHaveLength(34);
+    expect(destinations("studio")).toHaveLength(34);
+    expect(destinations("writer")).toHaveLength(33);
+  });
+
+  it("has the First story guide as a way in on Plan with questions, not a menu row", () => {
+    // Given the story's pages
+    // Then the guide keeps its page and address, and neither mode's logo menu lists it
+    expect(findRoute("first-story")?.path).toBe("/first-story");
+    expect(routesFor("studio").map((r) => r.id)).not.toContain("first-story");
+    expect(routesFor("writer").map((r) => r.id)).not.toContain("first-story");
   });
 
   it("has Summaries as an Outline view, not a page", () => {
