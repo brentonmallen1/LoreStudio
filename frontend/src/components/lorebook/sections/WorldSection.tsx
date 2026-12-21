@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { kindHost, sectionPath } from "../../../lib/routes";
 import { loadKind, saveKind, shownKind } from "../../../lib/kindFilter";
+import { useKindAddress } from "../../../hooks/useKindAddress";
 import type { PageProps } from "../../../pages/routeElements";
 import KindFilter from "../../common/KindFilter";
 import HistorySection from "./HistorySection";
@@ -37,6 +38,7 @@ export default function WorldSection({ storyId }: PageProps) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const kind = shownKind(params.get("kind"), entryId, loadKind("world", storyId), KIND_IDS);
+  useKindAddress(kind, entryId, sectionPath(storyId, "lorebook", "world"));
   const Body = kind ? BODIES[kind] : null;
 
   function choose(next: string | null) {

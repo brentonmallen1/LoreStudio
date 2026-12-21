@@ -6,6 +6,7 @@ import { indexRows, rowKind, rowPath, type IndexRow } from "../../lib/compendium
 import { loadKind, saveKind, shownKind } from "../../lib/kindFilter";
 import { kindHost, sectionPath } from "../../lib/routes";
 import { useReloadOnUndo } from "../../hooks/useUndoRedo";
+import { useKindAddress } from "../../hooks/useKindAddress";
 import type { PageProps } from "../../pages/routeElements";
 import MediaPage from "../../pages/MediaPage";
 import KindFilter from "../common/KindFilter";
@@ -39,6 +40,7 @@ export default function CompendiumIndex({ storyId }: PageProps) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const kind = shownKind(params.get("kind"), entryId, loadKind("compendium", storyId), KIND_IDS);
+  useKindAddress(kind, entryId, sectionPath(storyId, "compendium", "everything"));
   const [rows, setRows] = useState<IndexRow[] | null>(null);
   const [q, setQ] = useState("");
   // Bumped after an Add, so the kind's own list reads again with the new thing in it.

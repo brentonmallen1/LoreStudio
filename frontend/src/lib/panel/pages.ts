@@ -20,8 +20,8 @@ export function besideRoutes(mode: UIMode, aiAvailable: boolean): StoryRoute[] {
   return STORY_ROUTES.filter((r) => canOpenBeside(r) && r.modes.includes(mode) && (!r.ai || aiAvailable));
 }
 
-/** Drop a trailing slash; the overview is "". */
-const tidy = (path: string) => path.replace(/\/+$/, "");
+/** Drop the query, the hash and a trailing slash; the overview is "". */
+const tidy = (path: string) => path.split(/[?#]/)[0].replace(/\/+$/, "");
 
 /** The page a story-relative path is on (`/lorebook/places/abc` is the Lorebook). */
 export function routeAt(path: string): StoryRoute | undefined {
@@ -62,9 +62,10 @@ export function staysInPage(routeId: string, path: string): boolean {
 }
 
 /**
- * A page tab's name and icon: the section it is on (Compendium › Notes is "Notes"), or the page
- * on its first section, which is the page's own address (the Lorebook on Story Identity is
- * "Lorebook"). The tooltip names both, so a section's tab still says which page it is in.
+ * A page tab's name and icon: the kind it shows behind a section's filter (`?kind=images` is
+ * "Images"), else the section it is on (Compendium › Notes is "Notes"), or the page on its first
+ * section, which is the page's own address (the Lorebook on Story Identity is "Lorebook"). The
+ * tooltip names the page too, so a section's tab still says which page it is in.
  */
 export function pageTabLabel(
   routeId: string,
@@ -73,6 +74,12 @@ export function pageTabLabel(
   const route = findRoute(routeId);
   if (!route) return { label: routeId, title: routeId };
   const section = sectionAt(route, path);
+  const asked = new URLSearchParams(path.split("#")[0].split("?")[1] ?? "").get("kind");
+  const kind = section?.kinds?.find((k) => k.id === asked);
+  if (section && kind) {
+    const where = section.path === "" ? route.label : `${route.label} › ${section.label}`;
+    return { label: kind.label, title: `${where} › ${kind.label}`, icon: kind.icon };
+  }
   const title = section && section.label !== route.label ? `${route.label} › ${section.label}` : route.label;
   if (section && section.path !== "") return { label: section.label, title, icon: section.icon };
   return { label: route.label, title, icon: route.icon };

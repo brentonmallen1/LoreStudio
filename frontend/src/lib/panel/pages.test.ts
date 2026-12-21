@@ -60,6 +60,27 @@ describe("pages beside the prose", () => {
     });
   });
 
+  it("names a page tab for the kind it shows behind a section's filter", () => {
+    // The Compendium on Images is "Images", not "Compendium"; World on Cultures is "Cultures".
+    const compendium = findRoute("compendium")!.sections!.find((s) => s.id === "everything")!;
+    expect(pageTabLabel("compendium", "/compendium?kind=images")).toEqual({
+      label: "Images",
+      title: "Compendium › Images",
+      icon: compendium.kinds!.find((k) => k.id === "images")!.icon,
+    });
+    expect(pageTabLabel("lorebook", "/lorebook/world/cul1?kind=cultures")).toMatchObject({
+      label: "Cultures",
+      title: "Lorebook › World › Cultures",
+    });
+    expect(pageTabLabel("lorebook", "/lorebook/world?kind=cultures")).toMatchObject({ label: "Cultures" });
+    // A kind the section does not have names the section, as without one.
+    expect(pageTabLabel("lorebook", "/lorebook/world?kind=nope")).toMatchObject({ label: "World" });
+  });
+
+  it("finds the section of a path with a query", () => {
+    expect(sectionAt(findRoute("lorebook")!, "/lorebook/world?kind=systems")?.id).toBe("world");
+  });
+
   it("names a page tab for its page on the page's own first section, or with none", () => {
     expect(pageTabLabel("lorebook", "/lorebook")).toMatchObject({
       label: "Lorebook",
