@@ -1,11 +1,15 @@
 """Writing goals over HTTP: the scene save counts the day's words, nothing else does, and the
 story's target, deadline and history come back in one read."""
 
+from datetime import UTC, datetime, timedelta
+
 from app.models import StructureNode, WritingDay
 from app.services import change_log
 from tests.fixtures.story_factory import build_full_story
 
-DAY = {"X-Local-Day": "2026-12-18"}
+# The server believes a local day only within a day of its own UTC date, so "today" is today.
+TODAY = datetime.now(UTC).date()
+DAY = {"X-Local-Day": TODAY.isoformat()}
 
 
 def _scene(db, story) -> StructureNode:
@@ -36,7 +40,7 @@ def test_a_scene_save_counts_its_net_words_for_the_writers_day(client, db_sessio
         r = client.patch(f"/api/structure/{scene.id}", json={"content": _words(n), "word_count": n}, headers=DAY)
         assert r.status_code == 200, r.text
     # Then the day holds the 10 words written, counted from the text and not the stale count
-    rows = db_session.query(WritingDay).filter_by(story_id=story.id, day="2026-12-18").all()
+    rows = db_session.query(WritingDay).filter_by(story_id=story.id, day=DAY["X-Local-Day"]).all()
     assert [r.words for r in rows] == [10]
 
 
@@ -96,15 +100,17 @@ def test_the_writing_read_gives_today_the_history_and_the_pace(client, db_sessio
     # Given a story with a target and deadline, and words written today
     story = build_full_story(db_session, test_user)
     scene = _scene(db_session, story)
-    client.patch(f"/api/stories/{story.id}", json={"word_target": 100000, "deadline": "2026-12-27"})
+    client.patch(
+        f"/api/stories/{story.id}", json={"word_target": 100000, "deadline": (TODAY + timedelta(days=9)).isoformat()}
+    )
     client.patch(f"/api/structure/{scene.id}", json={"content": _words(30)}, headers=DAY)
     # When the writing figures are read for that day
     r = client.get(f"/api/stories/{story.id}/writing", headers=DAY)
     assert r.status_code == 200, r.text
     out = r.json()
     # Then today, thirty days of history and the pace to the deadline come back
-    assert (out["today"], out["today_words"], out["today_everywhere"]) == ("2026-12-18", 30, 30)
-    assert len(out["days"]) == 30 and out["days"][-1] == {"day": "2026-12-18", "words": 30}
+    assert (out["today"], out["today_words"], out["today_everywhere"]) == (DAY["X-Local-Day"], 30, 30)
+    assert len(out["days"]) == 30 and out["days"][-1] == {"day": DAY["X-Local-Day"], "words": 30}
     assert out["days_left"] == 10
     assert out["per_day"] == -(-(100000 - out["current"]) // 10)
     assert "today included" in out["per_day_rule"]
