@@ -134,6 +134,25 @@ describe("Compendium › Everything", () => {
     expect(screen.getByRole("button", { name: /^Diagrams/ }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("names the remembered kind in the address, so a panel tab on it is named for it", async () => {
+    // Given Diagrams remembered, and the Compendium opened with no kind in the address
+    localStorage.setItem("ls_kind_compendium_s1", "diagrams");
+    renderAt("/stories/s1/compendium");
+    // Then the address names Diagrams
+    await waitFor(() => expect(where()).toBe("/stories/s1/compendium?kind=diagrams"));
+  });
+
+  it("goes back to All when an entry opened from All closes", async () => {
+    // Given All, and a diagram that cannot be opened, so it closes to the Diagrams list
+    server.writes.getDiagram = () => Promise.reject(new Error("gone"));
+    renderAt("/stories/s1/compendium");
+    // When the diagram is opened from All
+    fireEvent.click(await screen.findByRole("link", { name: /Who knew what/ }));
+    // Then closing it lands on All, not on Diagrams
+    await waitFor(() => expect(where()).toBe("/stories/s1/compendium"));
+    expect((await screen.findByRole("button", { name: /^All/ })).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("opens an entry linked without its kind under the kind it belongs to", async () => {
     // Given Research remembered, and a link to a diagram that names no kind
     localStorage.setItem("ls_kind_compendium_s1", "research");
