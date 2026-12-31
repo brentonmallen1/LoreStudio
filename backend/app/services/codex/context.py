@@ -642,7 +642,7 @@ async def retrieve_for(
         return []
     model = embed_model_for(user)
     try:
-        vectors = await embed_texts([question], model=model, base_url=embed_base_url_for(user))
+        vectors = await embed_texts([question], task="search_query", model=model, base_url=embed_base_url_for(user))
     except Exception as exc:
         logger.info("Codex retrieval skipped (%s)", exc)
         return []
@@ -715,7 +715,7 @@ async def _remembered_passages(
         return []
     model = embed_model_for(user)
     try:
-        vectors = await embed_texts([question], model=model, base_url=embed_base_url_for(user))
+        vectors = await embed_texts([question], task="search_query", model=model, base_url=embed_base_url_for(user))
     except Exception as exc:
         logger.info("Interview retrieval skipped (%s)", exc)
         return []

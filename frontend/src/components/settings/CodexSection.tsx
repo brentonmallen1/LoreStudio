@@ -196,9 +196,11 @@ export default function CodexSection() {
         <p className={styles.hint}>
           {stats && stats.chunks === 0
             ? "Nothing indexed yet. Passages hang off the knowledge graph, so build the graph first, then index."
-            : `Indexed with ${stats?.models.join(", ") || stats?.effective_embed_model || "—"}${
-                stats?.dim ? ` · ${stats.dim} dimensions` : ""
-              }.`}
+            : stats && stats.embedded === 0
+              ? "No passage is embedded, so nothing can be found by meaning yet. Press Index story to embed them."
+              : `Indexed with ${stats?.models.join(", ") || stats?.effective_embed_model || "—"}${
+                  stats?.dim ? ` · ${stats.dim} dimensions` : ""
+                }.`}
         </p>
 
         <div className={styles.actions}>

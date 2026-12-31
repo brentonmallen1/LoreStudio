@@ -341,3 +341,46 @@ def test_an_upgrade_keeps_a_copy_of_the_database_as_it_was(tmp_path, monkeypatch
         assert conn.execute(text("SELECT value FROM app_settings WHERE key = 'marker'")).scalar() == '"kept"'
     old.dispose()
     assert db_backup.list_backups(backups) == []  # not one of the rotating backups
+
+
+def test_0051_forgets_the_vectors_made_without_a_task_prefix(tmp_path):
+    from alembic.config import Config
+
+    from alembic import command
+    from app.services.db_migrate import BACKEND_DIR
+
+    # Given passages embedded by a nomic model and by another one
+    engine = _engine(tmp_path, "prefixes.db")
+    with engine.connect() as conn:
+        cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+        cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "0050_writing_goals")
+        _insert(conn, "users", id="u", username="u", password_hash="x", display_name="U", is_admin=True, settings={})
+        _insert(conn, "stories", id="s", user_id="u", title="T")
+        _insert(conn, "codex_nodes", id="n", story_id="s", kind="scene", label="The Gap")
+        for i, model in enumerate(["nomic-embed-text", "nomic-ai/Nomic-Embed-Text-v1.5", "mxbai-embed-large"]):
+            _insert(
+                conn,
+                "codex_chunks",
+                id=f"c{i}",
+                story_id="s",
+                node_id="n",
+                chunk_index=i,
+                text="The lamp",
+                embedding=b"1234",
+                embed_model=model,
+                dim=1,
+            )
+        conn.commit()
+
+        # When the database is upgraded
+        command.upgrade(cfg, "head")
+        rows = conn.execute(text("SELECT id, text, embedding, dim FROM codex_chunks ORDER BY id")).all()
+
+    # Then only the nomic vectors are gone, and every passage is still there
+    assert [tuple(r) for r in rows] == [
+        ("c0", "The lamp", None, 0),
+        ("c1", "The lamp", None, 0),
+        ("c2", "The lamp", b"1234", 1),
+    ]

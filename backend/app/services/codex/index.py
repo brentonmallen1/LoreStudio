@@ -269,7 +269,7 @@ async def embed_pending(
             break
         group = todo[start : start + batch]
         try:
-            vectors = await embed_texts([c.text for c in group], model=model, base_url=base_url)
+            vectors = await embed_texts([c.text for c in group], task="search_document", model=model, base_url=base_url)
         except Exception as exc:
             report.errors.append(str(exc)[:200])
             logger.warning("Codex embed batch failed: %s", exc)

@@ -17,6 +17,7 @@ from __future__ import annotations
 import logging
 import struct
 from dataclasses import dataclass
+from typing import Literal
 
 from sqlalchemy import text as sql_text
 from sqlalchemy.orm import Session
@@ -30,6 +31,9 @@ logger = logging.getLogger(__name__)
 
 #: Default embedding model. Small, fast, made for retrieval, and one `ollama pull` away.
 DEFAULT_EMBED_MODEL = "nomic-embed-text"
+
+#: What a text is embedded for: a passage to be found, or the question that looks for it.
+EmbedTask = Literal["search_document", "search_query"]
 
 #: Passages per /api/embed call. Ollama batches happily; this keeps one failure from
 #: costing a whole reindex.
@@ -60,8 +64,17 @@ def embed_base_url_for(user: User | None) -> str | None:
     return user_connection(user)[0]
 
 
-async def embed_texts(texts: list[str], *, model: str, base_url: str | None = None) -> list[list[float]]:
-    """Embed passages in batches, preserving order."""
+def _with_task(text: str, task: EmbedTask, model: str) -> str:
+    """The nomic-embed-text models are trained with the task named before the text, and neither
+    Ollama nor an OpenAI-compatible server adds it. Another model would read it as words."""
+    return f"{task}: {text}" if "nomic-embed-text" in model.lower() else text
+
+
+async def embed_texts(
+    texts: list[str], *, task: EmbedTask, model: str, base_url: str | None = None
+) -> list[list[float]]:
+    """Embed texts for one task in batches, preserving order."""
+    texts = [_with_task(t, task, model) for t in texts]
     out: list[list[float]] = []
     for start in range(0, len(texts), BATCH_SIZE):
         batch = texts[start : start + BATCH_SIZE]
