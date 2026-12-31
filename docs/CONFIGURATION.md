@@ -133,7 +133,9 @@ ollama pull mxbai-embed-large    # slower, 1024 dimensions, a little sharper
 ```
 
 Vectors remember the model that made them and a search never mixes two models, so switching
-leaves the old index inert until the next *Index story*. Search uses
+leaves the old index inert until the next *Index story*. The `nomic-embed-text` models expect to be
+told what a text is for, so passages are embedded as `search_document: …` and questions as
+`search_query: …`; any other model gets the text as it is. Search uses
 [`sqlite-vec`](https://github.com/asg017/sqlite-vec) when it loads and the same arithmetic in
 Python when it does not; *Settings › Codex* says which.
 

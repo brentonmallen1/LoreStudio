@@ -177,11 +177,14 @@ function FeatureCard({ feature, prompt, expanded, onToggle }: CardProps) {
                 )}
               </span>
               {prompt ? (
-                <pre className={styles.promptText}>{prompt.text}</pre>
+                <>
+                  <p className={styles.defaultNote}>The built-in prompt, plus your instructions:</p>
+                  <pre className={styles.promptText}>{prompt.text}</pre>
+                </>
               ) : feature.backendFeatureId ? (
                 <p className={styles.defaultNote}>
-                  Using the default prompt.{" "}
-                  <span className={styles.settingsHint}>Customize in Settings → AI.</span>
+                  Using the built-in prompt.{" "}
+                  <span className={styles.settingsHint}>Add your own instructions in Settings → AI.</span>
                 </p>
               ) : (
                 <p className={styles.defaultNote}>

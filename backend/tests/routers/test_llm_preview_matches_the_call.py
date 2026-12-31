@@ -115,3 +115,50 @@ def test_the_scene_plan_preview_carries_what_the_author_already_knows(client, db
     sent = build_scene_planner_system_prompt(assemble_scene(story, node, db_session).packet, "A storm")
     assert body["system_prompt"] == sent
     assert "What the author already knows about this scene" in body["system_prompt"]
+
+
+def test_the_preview_shows_the_contract_and_the_authors_own_instructions(client, db_session, test_user):
+    from app.services.llm.gateway import ai_gateway
+
+    # Given instructions the author saved for the scene assistant
+    story, _, _ = _cast(db_session, test_user)
+    test_user.settings = {"ai": {"feature_prompts": {"scene-chat": "Answer in Spanish."}}}
+    db_session.commit()
+
+    # When its prompt is previewed
+    body = client.post(
+        "/api/llm/prompt-preview",
+        json={"context_type": "scene-chat", "story_id": story.id, "node_id": "__story__"},
+    ).json()
+
+    # Then it is what the gateway composes for that feature
+    assert "Answer in Spanish." in body["composed_prompt"]
+    assert body["composed_prompt"] == ai_gateway.compose_prompt(
+        body["system_prompt"], test_user, feature_id="scene-chat"
+    )
+
+
+def test_a_characters_preview_leaves_out_the_core_prompt_as_the_call_does(client, db_session, test_user):
+    from app.services.llm.prompts.core import CLASS_RULES
+
+    # Given a core prompt of the author's own, an interview and a group interview
+    story, elena, mara = _cast(db_session, test_user)
+    test_user.settings = {"ai": {"core_prompt": "CORE PROMPT OF MY OWN"}}
+    interview = CharacterInterview(character_id=elena.id, knowledge_scope="present")
+    panel = PanelInterview(story_id=story.id, character_ids=[elena.id, mara.id])
+    db_session.add_all([interview, panel])
+    db_session.commit()
+
+    def composed(**body) -> str:
+        return client.post("/api/llm/prompt-preview", json=body).json()["composed_prompt"]
+
+    # When each is previewed, then the character's contract is there and the core prompt is not
+    for prompt in (
+        composed(context_type="interview", interview_id=interview.id),
+        composed(context_type="panel", panel_id=panel.id),
+    ):
+        assert CLASS_RULES["persona"] in prompt
+        assert "CORE PROMPT OF MY OWN" not in prompt
+    # And the scene assistant's still opens with it
+    scene = composed(context_type="scene-chat", story_id=story.id, node_id="__story__")
+    assert scene.startswith("CORE PROMPT OF MY OWN")

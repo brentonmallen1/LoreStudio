@@ -586,7 +586,6 @@ async def detect_structure_ai(
         context=context,
         db=db,
         user=user,
-        include_core_prompt=False,  # no character/story context needed
     )
 
     # Hard failure — Ollama unreachable
@@ -926,7 +925,6 @@ async def extract_entities_ai(  # noqa: C901, PLR0915
                 context=ctx,
                 db=db,
                 user=user,
-                include_core_prompt=False,
             )
         if result.success and result.data:
             extracted = ExtractedCharacter.model_validate(result.data)
@@ -946,7 +944,6 @@ async def extract_entities_ai(  # noqa: C901, PLR0915
                 context=ctx,
                 db=db,
                 user=user,
-                include_core_prompt=False,
             )
         if result.success and result.data:
             extracted = ExtractedLocation.model_validate(result.data)
@@ -1013,7 +1010,6 @@ async def extract_entities_ai(  # noqa: C901, PLR0915
                     context=ctx,
                     db=db,
                     user=user,
-                    include_core_prompt=False,
                 )
             if result.success and result.data:
                 extracted = ExtractedRelationship.model_validate(result.data)

@@ -79,7 +79,7 @@ async def search_by_meaning(story_id: str, db: Session, user: User | None, query
     if not query.strip() or not out.indexed:
         return out
     try:
-        vectors = await embed_texts([query], model=model, base_url=embed_base_url_for(user))
+        vectors = await embed_texts([query], task="search_query", model=model, base_url=embed_base_url_for(user))
     except Exception as exc:
         logger.info("Search by meaning skipped (%s)", exc)
         out.available = False

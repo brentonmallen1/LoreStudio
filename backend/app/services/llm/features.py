@@ -77,6 +77,10 @@ class AIFeature:
     #: Whether Gemma reasons before answering when the author's choice is "Where it helps".
     #: None takes the class's default (`thinks_first`); a row sets it where that is wrong.
     thinks: bool | None = None
+    #: Whether the author's core prompt opens the call. It tells the model it is an assistant to
+    #: the author, so a character answering as themselves goes without it, and so does the
+    #: mechanical work around them (turn order, compaction, journeys) and an import.
+    core_prompt: bool = True
     #: The story formats it serves (doc 25, P7). A script's cues already say who speaks, so
     #: dialogue attribution is prose's alone.
     formats: tuple[str, ...] = ("prose", "screenplay", "stage_play")
@@ -162,6 +166,7 @@ AI_FEATURES: tuple[AIFeature, ...] = (
             "Arc milestones",
             "Scenes they were present for",
         ),
+        core_prompt=False,
     ),
     AIFeature(
         id="interview-summary",
@@ -178,6 +183,7 @@ AI_FEATURES: tuple[AIFeature, ...] = (
         classification="summarise",
         description="Compresses older interview turns so a long conversation keeps fitting.",
         context=("Older interview messages",),
+        core_prompt=False,
     ),
     AIFeature(
         id="panel-compaction",
@@ -186,6 +192,7 @@ AI_FEATURES: tuple[AIFeature, ...] = (
         classification="summarise",
         description="Compresses the older turns of a group interview so a long one keeps fitting.",
         context=("Older group interview messages",),
+        core_prompt=False,
     ),
     AIFeature(
         id="panel-character",
@@ -194,6 +201,7 @@ AI_FEATURES: tuple[AIFeature, ...] = (
         classification="persona",
         description="Several characters answer the same question, each in their own voice.",
         context=("Each character's profile", "Relationships between them", "Panel transcript"),
+        core_prompt=False,
     ),
     AIFeature(
         id="panel-orchestrator",
@@ -203,6 +211,7 @@ AI_FEATURES: tuple[AIFeature, ...] = (
         description="Decides which panel members have something to say to a question.",
         context=("Character names and roles", "Panel transcript"),
         budget=BUDGET_SMALL,
+        core_prompt=False,
     ),
     # ── Analyse ─────────────────────────────────────────────────────────────────
     AIFeature(
@@ -250,6 +259,7 @@ AI_FEATURES: tuple[AIFeature, ...] = (
         description="A running account of what a character has been through so far.",
         context=("Scenes the character appears in", "Arc milestones", "Interview history"),
         budget=BUDGET_LARGE,
+        core_prompt=False,
     ),
     AIFeature(
         id="cliche-analysis",
@@ -355,6 +365,7 @@ AI_FEATURES: tuple[AIFeature, ...] = (
         classification="analyse",
         description="Pulls character, location and relationship details out of an imported manuscript.",
         context=("Prose excerpts naming the candidate", "Other candidates in the same scenes"),
+        core_prompt=False,
     ),
     AIFeature(
         id="import-structure",
@@ -365,6 +376,7 @@ AI_FEATURES: tuple[AIFeature, ...] = (
         context=("Imported document headings and paragraphs",),
         budget=BUDGET_LARGE,
         thinks=False,
+        core_prompt=False,
     ),
     AIFeature(
         id="talk-subjects",

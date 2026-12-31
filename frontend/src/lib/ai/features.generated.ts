@@ -20,6 +20,8 @@ export interface AIFeatureRow {
   budget: number;
   /** Gemma reasons before answering under Settings' "Where it helps". */
   thinks: boolean;
+  /** Whether the author's core prompt opens the call. */
+  corePrompt: boolean;
   /** The story formats it serves. */
   formats: ("prose" | "screenplay" | "stage_play")[];
   /** Its name and line for a script, where they differ. */
@@ -63,6 +65,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene title, synopsis and why it's here", "Characters and threads in the scene, with how their body and mind show", "Adjacent scenes"],
     budget: 16384,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -74,6 +77,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Selected text", "Scene prose", "Story tone and genre"],
     budget: 16384,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -85,6 +89,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Selected text", "Scene prose"],
     budget: 16384,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -96,6 +101,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Story identity fields", "Character roles and motivations", "Scene synopses"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -107,6 +113,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Current Snowflake step", "Existing outline", "Story premise"],
     budget: 16384,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -118,6 +125,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Full character profile", "Who they are: identity, body and mind, what formed them (unless kept out)", "Relationships", "Arc milestones", "Scenes they were present for"],
     budget: 16384,
     thinks: false,
+    corePrompt: false,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -129,6 +137,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Interview transcript"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -140,6 +149,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Older interview messages"],
     budget: 16384,
     thinks: false,
+    corePrompt: false,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -151,6 +161,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Older group interview messages"],
     budget: 16384,
     thinks: false,
+    corePrompt: false,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -162,6 +173,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Each character's profile", "Relationships between them", "Panel transcript"],
     budget: 16384,
     thinks: false,
+    corePrompt: false,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -173,6 +185,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Character names and roles", "Panel transcript"],
     budget: 8192,
     thinks: false,
+    corePrompt: false,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -184,6 +197,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Character profile and planned arc", "Arc milestones", "Scenes mentioning them"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -195,6 +209,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene prose", "Target audience", "Genre and tone"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -206,6 +221,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Character profile and arc notes", "Arc milestones", "Scenes mentioning them"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -217,6 +233,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Character profiles", "Scene prose", "Relationships", "Thread involvement"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -228,6 +245,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scenes the character appears in", "Arc milestones", "Interview history"],
     budget: 32768,
     thinks: false,
+    corePrompt: false,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -239,6 +257,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene prose"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -250,6 +269,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene prose", "Character profiles, pronouns and how their bodies show", "Story structure"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -261,6 +281,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Dialogue blocks", "Characters in the scene"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose"],
   },
   {
@@ -272,6 +293,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene prose", "Existing Lorebook entries"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -283,6 +305,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Story identity", "Character profiles", "Threads"],
     budget: 16384,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -294,6 +317,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Story structure", "MICE threads", "Scene synopses", "Word counts"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -305,6 +329,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene prose", "Stated intent and purpose", "Story identity"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -316,6 +341,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Story intent and premise", "Character goals", "Threads", "Structure"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -327,6 +353,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene prose", "Story title and genre"],
     budget: 32768,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -338,6 +365,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene prose", "Why the scene is here, and intent", "Arc milestones", "Narrative goals"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -349,6 +377,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["The image", "Its caption and attachment context"],
     budget: 8192,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -360,6 +389,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Prose excerpts naming the candidate", "Other candidates in the same scenes"],
     budget: 16384,
     thinks: false,
+    corePrompt: false,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -371,6 +401,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Imported document headings and paragraphs"],
     budget: 32768,
     thinks: false,
+    corePrompt: false,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -382,6 +413,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["The conversations found between the chosen group", "Each speaker's gender as the author wrote it"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -393,6 +425,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Story structure", "Scene synopses", "Word counts"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -404,6 +437,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene prose", "Story structure", "Threads", "Twists", "Character motivations"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -415,6 +449,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene prose", "Character names and aliases"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -426,6 +461,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene synopses (or openings)", "Characters", "Twists", "What the reader already knows"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -437,6 +473,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Activity log for the session", "Scene synopses touched"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -448,6 +485,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene prose", "Genre and tone"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
     scriptLabel: "Unfilmables",
     scriptDescription: "Points at action a camera could not film: a thought, a feeling stated, backstory.",
@@ -462,6 +500,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["All scene prose", "Story title and narrative intent"],
     budget: 32768,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -473,6 +512,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Prose within the section", "Why the section is here"],
     budget: 32768,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -484,6 +524,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["System rules", "Other world systems", "Cultures that use it"],
     budget: 8192,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -495,6 +536,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene prose", "Story intent"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -506,6 +548,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Thread description", "Where it opens and closes", "Try/fail cycles", "Its scenes in reading order, with your notes"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -517,6 +560,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Origin and destination", "World systems on the route", "Cultures along the way"],
     budget: 8192,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -528,6 +572,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["The truth and the misdirection", "Clues, before or after the reveal", "The reveal scene"],
     budget: 16384,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -539,6 +584,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["The truth and the misdirection", "Clues and the reveal", "Threads", "Characters", "Scene synopses"],
     budget: 16384,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -550,6 +596,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["The character's dialogue lines", "Their voice notes"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -561,6 +608,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene synopsis and why it's here", "Threads", "Character arcs", "Adjacent scenes"],
     budget: 16384,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -572,6 +620,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Story structure", "Threads", "Character motivations", "Lorebook"],
     budget: 32768,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -583,6 +632,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene title, synopsis and why it's here", "Adjacent scenes", "Characters", "Active threads"],
     budget: 16384,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -594,6 +644,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene setting and why it's here", "Story tone"],
     budget: 8192,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -605,6 +656,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Location details", "World systems", "Connected cultures"],
     budget: 8192,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -616,6 +668,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["The element's own fields", "Associated systems", "Related cultures and eras"],
     budget: 8192,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -627,6 +680,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Event details", "Era context", "Cultures and systems affected"],
     budget: 8192,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -638,6 +692,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Calendar structure", "Associated cultures", "Historical events"],
     budget: 8192,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -649,6 +704,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Character name, role and personality", "Existing traits", "Story context"],
     budget: 8192,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -660,6 +716,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["The image", "Existing character fields"],
     budget: 8192,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -671,6 +728,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["The scene's prose", "The cast, and who the graph already places in the scene", "Facts already recorded"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -682,6 +740,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Character profiles", "Existing relationships"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -693,6 +752,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["The description you paste in", "Story identity", "Main characters", "Central conflict", "Themes"],
     budget: 16384,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
     scriptLabel: "Read My Logline & Synopsis",
     scriptDescription: "Reads the logline and synopsis you wrote against your script. Never rewrites them.",
@@ -706,6 +766,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["The letter you paste in", "Story identity and word count", "Main characters and conflict"],
     budget: 16384,
     thinks: true,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
     scriptDescription: "Feedback on your query to a manager or producer, with what they expect. Never rewrites it.",
   },
@@ -718,6 +779,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Genre, audience and tone", "Logline and premise", "Themes"],
     budget: 8192,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
     scriptLabel: "Comparable Films",
     scriptDescription: "Films and series your script sits beside, with why.",
@@ -732,6 +794,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["The conversation so far"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -743,6 +806,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["First messages of the session"],
     budget: 8192,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
   {
@@ -754,6 +818,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     context: ["Scene prose"],
     budget: 16384,
     thinks: false,
+    corePrompt: true,
     formats: ["prose", "screenplay", "stage_play"],
   },
 ];

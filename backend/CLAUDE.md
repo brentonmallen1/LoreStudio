@@ -55,7 +55,8 @@ that neither records nor sits in `NOT_UNDOABLE` with its reason.
   - **History:** thought blocks are never re-sent (`ollama.strip_thoughts_from_messages`).
   - **Images:** they go before the text.
 - A character interview uses the character's full profile as the system prompt: the model is the
-  character, not someone describing them.
+  character, not someone describing them. So the core prompt ("You are an AI assistant…") is left
+  out: `AIFeature.core_prompt` says which features go without it, and the class contract always goes.
 - Streaming endpoints return `StreamingResponse`; the client reads the raw body.
 
 ## Auth

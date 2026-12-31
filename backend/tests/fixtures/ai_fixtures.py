@@ -108,7 +108,6 @@ class MockAIGateway:
         user: Any,
         *,
         llm_params: Any = None,
-        include_core_prompt: bool = True,
         on_complete: Any = None,
         on_result: Any = None,
     ) -> AsyncIterator[str]:
@@ -159,7 +158,6 @@ class MockAIGateway:
         user: Any,
         *,
         llm_params: Any = None,
-        include_core_prompt: bool = True,
     ) -> StructuredResult:
         self.structured_calls.append(
             {

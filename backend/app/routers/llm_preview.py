@@ -1,8 +1,9 @@
 """
 LLM Transparency — prompt preview endpoint.
 
-Returns the exact system prompt that would be sent to the LLM for a given
-interaction, enabling the author to see exactly what data is shared with the AI.
+Returns the system prompt a call would open with, composed by the gateway for that feature, so the
+author sees what is shared with the AI. It leaves out only what depends on the call itself: the
+thinking token, and the care rules when only the messages carry a character's identity.
 """
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -44,6 +45,13 @@ from ..services.story_format import is_script, story_format
 
 router = APIRouter()
 
+#: The feature each preview stands for, where its id differs: the gateway composes by feature.
+PREVIEW_FEATURES = {
+    "panel": "panel-character",
+    "attributes": "character-attributes",
+    "relationships": "relationship-suggest",
+}
+
 
 class PromptPreviewRequest(BaseModel):
     context_type: str
@@ -75,13 +83,13 @@ class TokenBreakdown(BaseModel):
     """Estimated token counts for the composed prompt (using len // 4 heuristic)."""
 
     system_prompt: int  # Tokens for the system/feature prompt only
-    context: int  # Additional tokens from core prompt wrapping
+    context: int  # What the gateway adds around it: core prompt, contract, the author's instructions
 
 
 class PromptPreviewResponse(BaseModel):
     context_type: str
     system_prompt: str  # Feature-specific prompt only
-    composed_prompt: str  # Core + feature prompt (what actually gets sent)
+    composed_prompt: str  # The whole system prompt, as the gateway composes it for the feature
     user_message: str
     model: str
     sources: list[ContextSource] = []
@@ -453,7 +461,10 @@ async def get_prompt_preview(  # noqa: C901, PLR0912, PLR0915
     # A script's calls carry the screenplay rule (doc 25, P7); the preview shows it too.
     previewed = db.get(Story, body.story_id) if body.story_id else None
     composed_prompt = ai_gateway.compose_prompt(
-        system_prompt, current_user, script=story_format(previewed) if is_script(previewed) else ""
+        system_prompt,
+        current_user,
+        feature_id=PREVIEW_FEATURES.get(body.context_type, body.context_type),
+        script=story_format(previewed) if is_script(previewed) else "",
     )
     core_is_custom = bool(user_ai.get("core_prompt"))
 

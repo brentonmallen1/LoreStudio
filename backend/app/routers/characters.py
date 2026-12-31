@@ -329,7 +329,6 @@ async def refresh_character_journey(
         context=ctx,
         db=db,
         user=current_user,
-        include_core_prompt=False,
         on_complete=on_complete,
     )
 

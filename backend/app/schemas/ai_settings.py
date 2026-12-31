@@ -12,7 +12,7 @@ class AISettingsRead(BaseModel):
     model_parallel: bool = False
     core_prompt: str
     core_prompt_is_custom: bool
-    feature_prompts: dict[str, str | None]  # feature_id -> current prompt (None means no override)
+    feature_prompts: dict[str, str | None]  # feature_id -> the author's added instructions
 
 
 class AISettingsUpdate(BaseModel):

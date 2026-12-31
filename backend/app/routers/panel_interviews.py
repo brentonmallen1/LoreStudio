@@ -177,7 +177,6 @@ async def send_panel_message(
                 db=db,
                 user=current_user,
                 llm_params=body.llm_params,
-                include_core_prompt=False,
             )
 
             if not orch_result.success or not orch_result.data:
@@ -233,7 +232,6 @@ async def send_panel_message(
                         db=db,
                         user=current_user,
                         llm_params=body.llm_params,
-                        include_core_prompt=False,
                     ),
                     extra={"character": char_name},
                     prose=char_tokens,
@@ -305,7 +303,6 @@ async def compact_panel(panel_id: str, db: Session = Depends(get_db), current_us
         context=ctx,
         db=db,
         user=current_user,
-        include_core_prompt=False,
     ):
         tokens.append(token)
     panel.messages = conversations.compact(messages, "".join(tokens).strip(), COMPACT_KEEP)
