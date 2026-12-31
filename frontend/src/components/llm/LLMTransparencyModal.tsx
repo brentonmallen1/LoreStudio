@@ -14,8 +14,8 @@ export default function LLMTransparencyModal({ isOpen, onClose, data }: Props) {
   async function copyAll() {
     if (!data?.preview) return;
     const text = [
-      "=== CONTEXT SENT TO AI ===",
-      data.preview.system_prompt,
+      "=== SYSTEM PROMPT ===",
+      data.preview.composed_prompt,
       "",
       "=== YOUR MESSAGE ===",
       data.preview.user_message,
@@ -57,8 +57,8 @@ export default function LLMTransparencyModal({ isOpen, onClose, data }: Props) {
         <p className={styles.empty}>The context for this interaction could not be loaded.</p>
       ) : (
         <div className={styles.content}>
-          <CollapsibleSection title="Context sent to AI" defaultOpen>
-            <CodeBlock content={data.preview.system_prompt} maxHeight="220px" copyable />
+          <CollapsibleSection title="System prompt" defaultOpen>
+            <CodeBlock content={data.preview.composed_prompt} maxHeight="220px" copyable />
           </CollapsibleSection>
 
           <CollapsibleSection title="Your message" defaultOpen>

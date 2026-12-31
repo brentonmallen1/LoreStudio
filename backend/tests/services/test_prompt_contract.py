@@ -44,7 +44,7 @@ def test_the_core_prompt_refuses_to_write_prose_even_on_request():
 @pytest.mark.parametrize("feature", AI_FEATURES, ids=lambda f: f.id)
 def test_every_feature_call_carries_its_contract(feature):
     """The gateway composes it, so no builder can forget it."""
-    composed = ai_gateway.compose_prompt("FEATURE PROMPT", FakeUser(), True, feature.id)
+    composed = ai_gateway.compose_prompt("FEATURE PROMPT", FakeUser(), feature.id)
     assert CONTRACT_MARKER in composed
     assert CLASS_RULES[feature.classification] in composed
     assert "FEATURE PROMPT" in composed
@@ -58,7 +58,7 @@ def test_option_features_are_told_to_keep_options_to_one_line():
 def test_the_contract_survives_a_user_overriding_the_core_prompt():
     user = FakeUser()
     user.settings = {"ai": {"core_prompt": "Be whatever you like."}}
-    composed = ai_gateway.compose_prompt("F", user, True, "whatif")
+    composed = ai_gateway.compose_prompt("F", user, "whatif")
     assert "Be whatever you like." in composed
     assert CLASS_RULES["option"] in composed
 
@@ -139,3 +139,30 @@ def test_the_submission_readers_read_the_authors_draft_and_never_rewrite_it(scri
         assert "Never return a rewritten version" in prompt
         assert "Premise: A keeper stays." in prompt
         assert "draft text they can actually use" not in prompt.lower()
+
+
+def _user_asking(**feature_prompts: str) -> FakeUser:
+    user = FakeUser()
+    user.settings = {"ai": {"feature_prompts": {k.replace("_", "-"): v for k, v in feature_prompts.items()}}}
+    return user
+
+
+def test_the_authors_feature_instructions_are_added_to_the_built_in_prompt():
+    # Given instructions saved for one feature
+    user = _user_asking(scene_chat="Answer in Spanish.")
+
+    # When that feature's prompt is composed
+    composed = ai_gateway.compose_prompt("BUILT-IN AND STORY CONTEXT", user, "scene-chat")
+
+    # Then they come last, and nothing they join is lost
+    assert composed.endswith("Answer in Spanish.")
+    assert "BUILT-IN AND STORY CONTEXT" in composed
+    assert CLASS_RULES["reflect"] in composed
+
+    # And no other feature hears them
+    assert "Answer in Spanish." not in ai_gateway.compose_prompt("F", user, "whatif")
+
+
+def test_a_blank_feature_instruction_adds_nothing():
+    plain = ai_gateway.compose_prompt("F", FakeUser(), "scene-chat")
+    assert ai_gateway.compose_prompt("F", _user_asking(scene_chat="  \n"), "scene-chat") == plain

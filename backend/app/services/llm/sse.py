@@ -298,7 +298,6 @@ def sse_stream(
     db: "Session",
     user: "User",
     llm_params: Any = None,
-    include_core_prompt: bool = True,
     on_complete: Any = None,
     on_text: Callable[[str], None] | None = None,
     headers: dict[str, str] | None = None,
@@ -320,7 +319,6 @@ def sse_stream(
         db=db,
         user=user,
         llm_params=llm_params,
-        include_core_prompt=include_core_prompt,
         on_complete=on_complete,
         on_result=probe,
     )

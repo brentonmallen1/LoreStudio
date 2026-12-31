@@ -166,7 +166,6 @@ async def send_message(
                         context=ctx,
                         db=db,
                         user=current_user,
-                        include_core_prompt=False,
                     ):
                         full_tokens.append(token)
                     if full_tokens:
@@ -213,7 +212,6 @@ async def send_message(
         db=db,
         user=current_user,
         llm_params=body.llm_params,
-        include_core_prompt=False,
         on_complete=on_complete,
     )
 
@@ -357,7 +355,6 @@ async def compact_interview(
         context=ctx,
         db=db,
         user=current_user,
-        include_core_prompt=False,
     ):
         tokens.append(token)
     result = "".join(tokens)

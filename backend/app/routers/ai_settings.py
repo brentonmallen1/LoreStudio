@@ -4,7 +4,8 @@ AI Settings — CRUD for user-customizable prompts.
 Prompts are stored in User.settings["ai"]["core_prompt"] and
 User.settings["ai"]["feature_prompts"][feature_id].
 
-Null/absent = use the shipped default from the PromptLibrary.
+A core prompt replaces the shipped one; a feature prompt is added to the feature's own
+(`gateway.compose_prompt`). Null/absent = the shipped prompt alone.
 """
 
 from fastapi import APIRouter, Depends
@@ -137,7 +138,7 @@ def reset_feature_prompt(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Reset a single feature prompt to the default."""
+    """Remove the author's own instructions for one feature."""
     settings = dict(current_user.settings or {})
     ai = dict(settings.get("ai", {}))
     fp = dict(ai.get("feature_prompts", {}))

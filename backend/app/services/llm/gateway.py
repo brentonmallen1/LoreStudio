@@ -2,7 +2,8 @@
 AI Gateway — single entry point for all LLM calls in LoreStudio.
 
 Every AI feature routes through AIGateway.stream(). The gateway handles:
-  - Prompt composition: core system prompt + feature prompt (with user overrides)
+  - Prompt composition: core prompt (the author's own if saved, and not for every feature),
+    the feature's contract, its built-in prompt, then the author's instructions for it
   - LLM parameter resolution: per-request params override per-user settings override defaults
   - Thinking mode: injects <|think|> token and strips thoughts from history
   - Metrics capture: token counts, latency, model name
@@ -59,6 +60,9 @@ from .providers import active_provider, user_connection
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
+
+#: Heads the author's own instructions for a feature, so the model reads them as an addition.
+AUTHOR_INSTRUCTIONS = "The author's own instructions for this task, to follow within the rules above:"
 
 #: Never ask for less than this, whatever the caps say — a tiny window fails outright.
 MIN_NUM_CTX = 2048
@@ -251,7 +255,6 @@ class AIGateway:
         self,
         feature_prompt: str,
         user: User,
-        include_core: bool = True,
         feature_id: str = "",
         messages: list[dict] | None = None,
         script: bool | str = False,
@@ -259,17 +262,24 @@ class AIGateway:
         """
         Merge the core prompt, the feature's co-author contract and the feature prompt.
 
+        The core prompt is left out where the feature's row says so (`AIFeature.core_prompt`),
+        so the transparency view and Settings can say exactly which calls carry it.
+
         The contract comes from the feature's class in the AI feature table, so it is
         attached by the gateway rather than remembered by each builder. It survives a user
         override of the core prompt: the core prompt is a matter of taste, the contract is
         the product's promise that the author writes the book (doc 06 §5).
+
+        The author's own instructions for a feature are added after its prompt, never in place
+        of it: most builders put the story context inside the feature prompt, so replacing it
+        would send a call that knows nothing about the story.
         """
         user_ai = (user.settings or {}).get("ai", {})
         core = user_ai.get("core_prompt") or CORE_SYSTEM_PROMPT
         feature = FEATURES_BY_ID.get(feature_id)
         contract = class_contract(feature.classification if feature else None)
 
-        parts = [core] if include_core else []
+        parts = [core] if feature is None or feature.core_prompt else []
         if contract:
             parts.append(contract)
         # A script's own rule (doc 25, P7); a stage play's, and its prompt in the theatre's words (P9).
@@ -283,6 +293,9 @@ class AIGateway:
         if any(MARKER in text for text in sent):
             parts.append(CARE_RULES)
         parts.append(feature_prompt)
+        own = (user_ai.get("feature_prompts") or {}).get(feature_id) or ""
+        if own.strip():
+            parts.append(f"{AUTHOR_INSTRUCTIONS}\n{own.strip()}")
         return "\n\n---\n\n".join(parts)
 
     async def stream(
@@ -294,7 +307,6 @@ class AIGateway:
         user: User,
         *,
         llm_params: LLMParamsOverride | None = None,
-        include_core_prompt: bool = True,
         on_complete: Callable[[AICallResult], Awaitable[None]] | None = None,
         on_result: Callable[[AICallResult], None] | None = None,
     ) -> AsyncIterator[str]:
@@ -308,9 +320,7 @@ class AIGateway:
         """
         self._refuse_if_disabled(user)
         params = self._get_effective_params(user, llm_params, context.feature)
-        system_prompt = self.compose_prompt(
-            feature_prompt, user, include_core_prompt, context.feature, messages, _is_script(context, db)
-        )
+        system_prompt = self.compose_prompt(feature_prompt, user, context.feature, messages, _is_script(context, db))
         user_url, user_model = user_connection(user)
         params.num_ctx = await self._resolve_num_ctx(
             context.feature, params, user, user_model or self.provider.model, user_url
@@ -400,7 +410,6 @@ class AIGateway:
         user: "User",
         *,
         llm_params: LLMParamsOverride | None = None,
-        include_core_prompt: bool = True,
     ) -> StructuredResult:
         """
         Generate a structured JSON response and validate it against response_model.
@@ -411,9 +420,7 @@ class AIGateway:
         """
         self._refuse_if_disabled(user)
         params = self._get_effective_params(user, llm_params, context.feature)
-        system_prompt = self.compose_prompt(
-            feature_prompt, user, include_core_prompt, context.feature, messages, _is_script(context, db)
-        )
+        system_prompt = self.compose_prompt(feature_prompt, user, context.feature, messages, _is_script(context, db))
         user_url, user_model = user_connection(user)
         params.num_ctx = await self._resolve_num_ctx(
             context.feature, params, user, user_model or self.provider.model, user_url

@@ -1,5 +1,9 @@
 """
-Core system prompt — always included — and the co-author contract each feature works under.
+Core system prompt and the co-author contract each feature works under.
+
+The core prompt opens most calls and the author can replace it; a feature whose row says
+`core_prompt=False` goes without it (a character speaking, an import). The contract is on
+every listed feature's call, and the author cannot replace it.
 
 Refactor doc 06 §5. LoreStudio's promise is that the author writes the book. That promise
 was previously made once, softly ("unless explicitly asked"), in a prompt several features

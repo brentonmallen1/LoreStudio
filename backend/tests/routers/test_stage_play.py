@@ -75,7 +75,6 @@ def test_the_ai_talks_about_the_stage(db_session, play):
     composed = ai_gateway.compose_prompt(
         "Read the screenplay for unfilmables: what a camera could not film.",
         User(),
-        True,
         "show-dont-tell",
         script="stage_play",
     )

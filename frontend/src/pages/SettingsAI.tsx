@@ -2,7 +2,13 @@ import { useState, useEffect } from "react";
 import { RotateCcw, ChevronDown, ChevronRight, Info, Copy, Check, X } from "lucide-react";
 import { api } from "../api/client";
 import type { AISettings, AISettingsDefaults } from "../types";
+import { AI_FEATURES } from "../lib/ai/features.generated";
 import styles from "./SettingsAI.module.css";
+
+/** Read from the feature table, so the page names exactly the calls that leave the core prompt out. */
+const WITHOUT_CORE = new Intl.ListFormat("en-US").format(
+  AI_FEATURES.filter((f) => !f.corePrompt).map((f) => f.label),
+);
 
 interface DefaultPromptModalProps {
   label: string;
@@ -145,9 +151,8 @@ export default function SettingsAIPage() {
 
       <main className={styles.main}>
         <p className={styles.intro}>
-          These prompts control how LoreStudio's AI behaves. The core prompt is always included. Feature
-          prompts are appended for specific interactions. Leave a feature prompt blank to use the built-in
-          default.
+          These prompts control how LoreStudio's AI behaves. The core prompt sets the overall tone. Your own
+          instructions for a feature are added to its built-in prompt, which still applies.
         </p>
 
         {/* Core Prompt */}
@@ -157,7 +162,9 @@ export default function SettingsAIPage() {
             {settings?.core_prompt_is_custom && <span className={styles.customBadge}>Custom</span>}
           </div>
           <p className={styles.sectionDesc}>
-            Always sent with every AI request. Sets the overall tone and expectations.
+            Opens the system prompt of every AI feature except {WITHOUT_CORE}. In an interview the character
+            answers as themselves, so the prompt that calls the AI an assistant is left out. The built-in
+            rules on what a feature may write are sent either way.
           </p>
           <div className={styles.card}>
             <textarea
@@ -186,9 +193,9 @@ export default function SettingsAIPage() {
 
         {/* Feature Prompts */}
         <section className={styles.section}>
-          <h2 className={styles.sectionLabel}>Feature prompts</h2>
+          <h2 className={styles.sectionLabel}>Your instructions for each feature</h2>
           <p className={styles.sectionDesc}>
-            Appended to the core prompt for specific features. Leave blank to use the built-in default.
+            Added after the feature's built-in prompt. Leave blank to add nothing.
           </p>
 
           <div className={styles.featureList}>
@@ -215,7 +222,7 @@ export default function SettingsAIPage() {
                           className={styles.infoBtn}
                           role="button"
                           tabIndex={0}
-                          title="View default prompt"
+                          title="View built-in prompt"
                           onClick={(e) => {
                             e.stopPropagation();
                             setDefaultModal({ featureId, label });
@@ -241,7 +248,7 @@ export default function SettingsAIPage() {
                             setFeatureEdits((prev) => ({ ...prev, [featureId]: e.target.value }))
                           }
                           rows={6}
-                          placeholder="Leave blank to use the built-in default prompt…"
+                          placeholder="For example: keep answers under 100 words"
                           spellCheck={false}
                         />
                         <div className={styles.actions}>
@@ -249,10 +256,10 @@ export default function SettingsAIPage() {
                             className={styles.resetBtn}
                             onClick={() => resetFeaturePrompt(featureId)}
                             disabled={saving !== null || !isCustom}
-                            title="Reset to default"
+                            title="Clear your instructions"
                           >
                             <RotateCcw size={13} />
-                            Reset to default
+                            Clear
                           </button>
                           <button
                             className={styles.saveBtn}

@@ -48,9 +48,9 @@ def test_every_call_about_a_script_carries_the_screenplay_rule(client, db_sessio
     assert _is_script(AICallContext(feature="scene-chat", user_id="u", story_id=script["id"]), db_session)
     assert not _is_script(AICallContext(feature="scene-chat", user_id="u", story_id=prose["id"]), db_session)
     assert not _is_script(AICallContext(feature="scene-chat", user_id="u"), db_session)
-    composed = ai_gateway.compose_prompt("FEATURE", FakeUser(), True, "scene-chat", script=True)
+    composed = ai_gateway.compose_prompt("FEATURE", FakeUser(), "scene-chat", script=True)
     assert SCRIPT_MARKER in composed and "never write action, dialogue" in composed
-    assert SCRIPT_MARKER not in ai_gateway.compose_prompt("FEATURE", FakeUser(), True, "scene-chat")
+    assert SCRIPT_MARKER not in ai_gateway.compose_prompt("FEATURE", FakeUser(), "scene-chat")
 
 
 def test_a_script_scene_goes_to_the_model_as_fountain():
