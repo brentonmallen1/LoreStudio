@@ -60,6 +60,9 @@ def _lines(value: Any) -> list[str]:
     if isinstance(value, dict):
         out: list[str] = []
         for key, item in value.items():
+            # Validation fills in a section the reply left out, and nobody looked there.
+            if isinstance(item, dict) and all(part in ("", None, []) for part in item.values()):
+                continue
             if item == []:
                 item = "none"
             if _STORED_KEY.search(key) or not (under := _lines(item)):

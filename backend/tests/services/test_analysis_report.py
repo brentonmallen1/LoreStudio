@@ -349,3 +349,11 @@ def test_words_inside_a_report_cannot_start_a_section_or_drop_the_contract(wrap)
     composed = ai_gateway.compose_prompt(prompt, FakeUser(), "scene-chat")
     assert CONTRACT_MARKER in composed
     assert composed.index(CLASS_RULES["reflect"]) < composed.index("Fine.")
+
+
+def test_a_section_the_reply_left_out_is_not_said_to_be_empty():
+    """Given a reply that covered one section, when it is rendered, then the others are not called checked."""
+    data = ai.EconomyAnalysisResponse.model_validate({"thread_balance": {"summary": "The logs dominate"}}).model_dump()
+    prompt = render_report(AnalysisReport(feature="economy-analysis", data={"success": True, "data": data}))
+    assert "Summary: The logs dominate" in prompt
+    assert "Scene economy" not in prompt
