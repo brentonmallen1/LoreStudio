@@ -49,19 +49,14 @@ function enveloped(result: unknown, field: string): StructuredResult {
   return bare ? { success: true, data: result as Record<string, unknown> } : (result as StructuredResult);
 }
 
-/** JSON starting anywhere in a reply: whole, cut off, fenced or after a few words. */
-const HOLDS_JSON = /\{\s*(["'}]|\w+\s*:|$)|\[\s*([{"]|$)|```json/;
-
 /**
- * True for a run whose answer came back but did not parse or fit its shape. Its text is the
- * model's raw JSON, stored names and all, so no report may print it. A sentence saying what
- * went wrong is not one of these, nor is the gateway's own error, which can quote JSON.
+ * True for a run whose model replied with something that did not parse or fit its shape. Its
+ * text is the raw reply, stored names and all, so no report may print it. The gateway names
+ * the model only when one replied: a failure the app words itself has none, and still shows.
  */
 function unreadable(result: unknown): boolean {
-  const { success, data, raw_data, raw_text } = result as StructuredResult;
-  if (success && data) return false;
-  if (raw_data) return true;
-  return !!raw_text && !raw_text.startsWith("Error reaching LLM") && HOLDS_JSON.test(raw_text);
+  const { success, data, raw_data, model } = result as StructuredResult;
+  return !(success && data) && !!(raw_data || model);
 }
 
 // ── The analyses that have a report ───────────────────────────────────────────

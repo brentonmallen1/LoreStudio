@@ -344,12 +344,20 @@ describe("an analysis opened in the Assistant", () => {
 
   // The local checks store their findings with no envelope, so only the Assistant's can fail.
   const ANSWERED = FEATURES.filter((f) => "data" in (RUNS[f].result as object));
+  /** A reply the gateway could not use: it names the model that sent it. */
   const failed = (raw_text: string, raw_data: unknown = null) => ({
     ...answer({}),
     success: false,
     data: null,
     raw_data,
     raw_text,
+  });
+  /** A failure the app words itself (the gateway, a route): no model replied, so none is named. */
+  const appError = (raw_text: string) => ({
+    ...failed(raw_text),
+    tokens_in: null,
+    tokens_out: null,
+    model: "",
   });
   /** The result's words in the Chronicle and in the panel, which must agree. */
   async function bothPlaces(feature: string, result: unknown): Promise<string> {
@@ -375,6 +383,13 @@ describe("an analysis opened in the Assistant", () => {
       failed(`Here is the analysis: ${cut}`),
       failed(`<think>Look at the scenes.</think>\n${cut}`),
       failed("{"),
+      // Reasoning and nothing else, as the gateway stores it with thinking on.
+      failed(
+        "<|channel>thought\nThe answer needs issues, each with scene_ids and an overall_rating.<channel|>",
+      ),
+      failed("**overall_rating**: needs_work"),
+      failed("I can't read this story."),
+      failed(""),
       failed('["The ferry", "The'),
     ];
     for (const result of unread) {
@@ -385,15 +400,14 @@ describe("an analysis opened in the Assistant", () => {
     }
   });
 
-  it.each(ANSWERED)("%s keeps a plain sentence that says what went wrong", async (feature) => {
+  it.each(ANSWERED)("%s keeps the app's own sentence about what went wrong", async (feature) => {
     for (const sentence of [
       "No dialogue found for this character.",
       "Error reaching LLM: timed out",
       // The provider's own words can hold JSON, and say what to fix.
       'Error reaching LLM: 404 {"error": "model not found"}',
-      "I can't read a story with no scenes [yet].",
     ]) {
-      expect(await bothPlaces(feature, failed(sentence))).toContain(sentence);
+      expect(await bothPlaces(feature, appError(sentence))).toContain(sentence);
       cleanup();
     }
   });
