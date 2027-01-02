@@ -18,10 +18,12 @@ test("text edited in place in the Manuscript is in that scene's own editor", asy
   await inPlace.pressSequentially(" Nobody had told them.");
   await expect(page.getByRole("button", { name: "Saved. 8 words in this scene" })).toBeVisible();
 
-  // Then the scene opens in its own editor with the new text, and the other scene is as it was
+  // Then the scene opens in its own editor with the new text, and the other scene is as it was.
+  // The reload drops the page's own copy, so the editor can only show what the server kept.
   await page.getByRole("heading", { name: "The Well" }).click();
   const text = page.getByRole("textbox", { name: "Scene text" });
   await expect(page).toHaveURL(`/stories/${story.id}/write/${story.sceneIds[1]}`);
+  await page.reload();
   await expect(text).toHaveText("The well was dry. Nobody had told them.");
   await page.goto(`/stories/${story.id}/write/${story.sceneIds[0]}`);
   await expect(text).toHaveText("The gate was shut.");
