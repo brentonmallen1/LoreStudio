@@ -526,6 +526,13 @@ describe("an analysis opened in the Assistant", () => {
     expect(openKept("character-dimensionality", DEPTH).textContent).toContain("Ensemble dynamics");
   });
 
+  it("names no Assistant for an unreadable answer in Writer mode", async () => {
+    useAuthStore.setState({ user: { settings: { ui: { mode: "writer" } } } as unknown as User });
+    const { textContent } = await openInChronicle(run("continuity-check", failed("{")));
+    expect(textContent).toContain("This result could not be read.");
+    expect(textContent).not.toMatch(/Assistant|run this analysis again/);
+  });
+
   it("is not offered in Writer mode", async () => {
     useAuthStore.setState({ user: { settings: { ui: { mode: "writer" } } } as unknown as User });
     await openInChronicle(run("continuity-check", RUNS["continuity-check"].result));

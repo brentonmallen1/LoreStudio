@@ -13,6 +13,7 @@ import {
   Users,
   UserCheck,
 } from "lucide-react";
+import { useAIAvailable } from "../../../lib/mode";
 import type {
   ProseNLPResponse,
   EntitySuggestionsResponse,
@@ -173,6 +174,7 @@ export default function AnalysisResult({
   /** Shown for a feature with no report of its own. */
   fallback?: React.ReactNode;
 }) {
+  const aiAvailable = useAIAvailable();
   if (!result) return <p className={styles.empty}>No result data stored.</p>;
   const report = FEATURE_META[feature];
   if (!report) return fallback;
@@ -181,7 +183,9 @@ export default function AnalysisResult({
     if (usable) return report.draw({ success: false, raw_data: usable });
     return (
       <p className={styles.empty}>
-        The Assistant's answer could not be read, but you can run this analysis again.
+        {aiAvailable
+          ? "The Assistant's answer could not be read, but you can run this analysis again."
+          : "This result could not be read."}
       </p>
     );
   }
