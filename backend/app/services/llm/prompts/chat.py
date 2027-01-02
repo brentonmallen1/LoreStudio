@@ -74,10 +74,11 @@ def build_writing_coach_system_prompt(ctx: dict) -> str:
     return "\n".join(lines)
 
 
-def build_scene_chat_system_prompt(ctx: dict) -> str:  # noqa: C901, PLR0912, PLR0915
+def build_scene_chat_system_prompt(ctx: dict, report: str = "") -> str:  # noqa: C901, PLR0912, PLR0915
     """
     Build the system prompt for the scene-aware chat assistant.
     Assembles context from the story lorebook, active scene, characters, threads, etc.
+    `report` is the section for the analysis the chat is about (`render_report`), when there is one.
     """
     s = ctx["story"]
     sc = ctx.get("scene")
@@ -192,6 +193,8 @@ def build_scene_chat_system_prompt(ctx: dict) -> str:  # noqa: C901, PLR0912, PL
             lines += [heading, passage["text"]]
 
     lines.append(render_mentions(ctx.get("mentioned")))
+    if report:
+        lines += ["", report]
 
     lines += [
         "",

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useAIStore } from "../../../stores/aiStore";
+import { useAIStore, type AISession } from "../../../stores/aiStore";
 import { useAuthStore } from "../../../stores/authStore";
 import type { ActivityLog, User } from "../../../types";
 import { FEATURE_META } from "../../chronicle/analysis/AnalysisResult";
@@ -8,6 +8,9 @@ import LogDetail from "../../chronicle/LogDetail";
 import AnalysisResultMode from "./AnalysisResultMode";
 
 const getActivityLog = vi.fn();
+const getPromptPreview = vi.fn();
+const latest = vi.fn();
+vi.mock("../../../api/aiCalls", () => ({ aiCallsApi: { latest: (...a: unknown[]) => latest(...a) } }));
 // Every other call the session's shell makes (model info, recent sessions) answers emptily.
 vi.mock("../../../api/client", () => ({
   api: new Proxy(
@@ -16,7 +19,9 @@ vi.mock("../../../api/client", () => ({
       get: (_t, name) =>
         name === "getActivityLog"
           ? (...a: unknown[]) => getActivityLog(...a)
-          : () => Promise.resolve({ sessions: [], total: 0 }),
+          : name === "getPromptPreview"
+            ? (...a: unknown[]) => getPromptPreview(...a)
+            : () => Promise.resolve({ sessions: [], total: 0 }),
     },
   ),
 }));
@@ -539,5 +544,72 @@ describe("an analysis opened in the Assistant", () => {
     await openInChronicle(run("continuity-check", RUNS["continuity-check"].result));
     expect(screen.getByText("The lamp is lit twice")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ask about this" })).toBeNull();
+  });
+});
+
+describe("what was sent for a question about an analysis", () => {
+  const RESULT = { feature: "plot-holes", heading: "Plot Holes", data: RUNS["plot-holes"].result };
+  const PREVIEW = {
+    context_type: "scene-chat",
+    system_prompt: "",
+    composed_prompt: "RULES, STORY AND THE REPORT",
+    user_message: "Why?",
+    model: "m",
+    sources: [],
+  };
+  /** The header's button, there before anything is asked, and the one on each reply. */
+  const OPENERS = ["View what was sent to the AI", "Show what was sent for this reply"];
+
+  beforeEach(() => {
+    useAIStore.setState({ sessions: [], activeSessionId: null });
+    useAuthStore.setState({ user: { settings: { ui: { mode: "studio" } } } as unknown as User });
+    getPromptPreview.mockReset().mockResolvedValue(PREVIEW);
+    latest.mockReset().mockResolvedValue(null);
+  });
+  afterEach(() => useAuthStore.setState({ user: null }));
+
+  const ask = (more: Partial<AISession> = {}): AISession => ({
+    ...useAIStore
+      .getState()
+      .openResultSession({ ...RESULT, context: { storyId: "s1", characterId: "char-77" } }),
+    messages: [
+      { role: "user", content: "Why?" },
+      { role: "assistant", content: "Because of the bell." },
+    ],
+    ...more,
+  });
+
+  it.each(OPENERS)("%s previews the request the chat makes, report and all", async (name) => {
+    render(<AnalysisResultMode session={ask()} />);
+    fireEvent.click(screen.getByRole("button", { name }));
+    expect(await screen.findByText("RULES, STORY AND THE REPORT")).toBeTruthy();
+    expect(getPromptPreview).toHaveBeenCalledExactlyOnceWith({
+      context_type: "scene-chat",
+      story_id: "s1",
+      node_id: "__story__",
+      user_message: "Why?",
+      mentioned_refs: [],
+      report: RESULT,
+    });
+    // With no conversation on the server yet, a call found by feature would be another chat's
+    expect(latest).not.toHaveBeenCalled();
+  });
+
+  it.each(OPENERS)("%s looks for this conversation's own call once there is one", async (name) => {
+    render(<AnalysisResultMode session={ask({ chronicleSessionId: "c1" })} />);
+    fireEvent.click(screen.getByRole("button", { name }));
+    await screen.findByText("RULES, STORY AND THE REPORT");
+    expect(latest).toHaveBeenCalledExactlyOnceWith({
+      feature: "scene-chat",
+      story_id: "s1",
+      session_id: "c1",
+    });
+  });
+
+  it("can be read before the first question", async () => {
+    render(<AnalysisResultMode session={ask({ messages: [] })} />);
+    fireEvent.click(screen.getByRole("button", { name: OPENERS[0] }));
+    expect(await screen.findByText("RULES, STORY AND THE REPORT")).toBeTruthy();
+    expect(getPromptPreview.mock.calls[0][0].report).toEqual(RESULT);
   });
 });
