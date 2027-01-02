@@ -191,7 +191,7 @@ def build_panel_compaction_prompt(names: list[str], messages: list[dict]) -> str
     """Fold the early part of a group interview into a record the panel can remember."""
     return (
         f"You are summarizing the early part of a group interview with {', '.join(names)}.\n\n"
-        f"Here is the excerpt, each line labelled by who spoke:\n{format_history_with_labels(messages)}\n\n"
+        f"Here is the excerpt, each line labeled by who spoke:\n{format_history_with_labels(messages)}\n\n"
         "Create a compact memory summary that preserves:\n"
         "1. What each character revealed, and to whom\n"
         "2. Where they agreed, disagreed or changed their mind\n"

@@ -37,7 +37,7 @@ const PLAIN: Record<string, { name: string; line: string; knownAs?: string }> = 
   },
   "tv-half-hour": { name: "TV half-hour", line: "a cold open, two acts and a tag, about 30 pages" },
   "tv-hour": { name: "TV hour", line: "a teaser and five acts, about 55 pages" },
-  "stage-play": { name: "Acts and scenes", line: "for the theatre; a one-act play keeps one act" },
+  "stage-play": { name: "Acts and scenes", line: "for the theater; a one-act play keeps one act" },
 };
 
 export function shapeName(t: Pick<StoryStructureTemplate, "id" | "name">): string {

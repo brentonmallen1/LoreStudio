@@ -153,7 +153,7 @@ export const HEALTH_FEATURES: Record<string, AIFeatureInfo> = {
     type: "ai",
     shortDescription: "Trajectory, drift from the arc you planned, and the moments that move it",
     fullDescription:
-      "Reads the scenes a character appears in against their profile and the arc you planned, and reports the arc's trajectory, where it drifts, its health, the moments in the prose that move it and the milestones nothing fulfils yet. Asked from the character sheet's Assistant menu; the answer is kept on the character until you clear it or ask again.",
+      "Reads the scenes a character appears in against their profile and the arc you planned, and reports the arc's trajectory, where it drifts, its health, the moments in the prose that move it and the milestones nothing fulfills yet. Asked from the character sheet's Assistant menu; the answer is kept on the character until you clear it or ask again.",
     contextSources: ["Character profile and planned arc", "Arc milestones", "Scenes mentioning them"],
     backendFeatureId: "arc-analysis",
   },

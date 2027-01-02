@@ -196,7 +196,7 @@ def fix_finding(
     user: User = Depends(get_current_user),
     client_id: str | None = Depends(change_log.get_client_id),
 ):
-    """Make the fix a finding offers: a misspelt name (every whole-word "Elenor" in that
+    """Make the fix a finding offers: a misspelled name (every whole-word "Elenor" in that
     scene becomes "Eleanor"), a series value made every book's, or a thread carried on."""
     story = _story(story_id, db, user)
     finding = _finding(story, fingerprint, db)

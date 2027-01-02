@@ -145,7 +145,7 @@ export const ABOUT: Record<NumbersSection, AboutSection> = {
 
   pov: {
     measures: [
-      "Drawn only when the book has two or more point-of-view characters. One strip, a square for each scene in the color of the character it is seen through: the scene's own point of view, or the book's when the scene has none. A grey square has no point of view set. Planned scenes count, since a viewpoint is often chosen before a scene is written.",
+      "Drawn only when the book has two or more point-of-view characters. One strip, a square for each scene in the color of the character it is seen through: the scene's own point of view, or the book's when the scene has none. A gray square has no point of view set. Planned scenes count, since a viewpoint is often chosen before a scene is written.",
       "The book's usual turn is the average number of scenes it takes for the same eyes to come round again. “Away a while” marks a viewpoint whose last scene is at least three scenes back and more than twice that turn.",
     ],
     why: [

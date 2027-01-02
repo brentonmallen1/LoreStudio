@@ -438,7 +438,7 @@ def _blocks_for(packet: dict) -> list[Block]:
         ("twists_in_scene", "Twists", "a clue is planted or the twist revealed in this scene"),
         ("tropes_in_scene", "Tropes", "you said the trope plays in this scene"),
         ("earlier_books", "From earlier books", "this book's series: the books before it, never after"),
-        ("sibling_scenes", "Neighbouring scenes", "adjacent in the manuscript"),
+        ("sibling_scenes", "Neighboring scenes", "adjacent in the manuscript"),
         ("all_characters", "Cast summary", ""),
         ("open_threads", "Open threads", ""),
         ("mentioned", "Also in mind", "you @mentioned them"),

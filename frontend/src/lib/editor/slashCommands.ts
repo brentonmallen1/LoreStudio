@@ -101,7 +101,7 @@ const ELEMENTS: [string, ScriptElement, string[], string][] = [
   ["character", "cue", ["cue", "name", "speaker", "who"], "The name of who speaks next"],
   ["parenthetical", "paren", ["wryly", "beat", "direction", "how"], "How the next line is said"],
   ["transition", "transition", ["cut", "fade", "dissolve"], "CUT TO:, FADE OUT. and the like"],
-  ["centred", "centered", ["centered", "middle", "title", "end"], "A line centred on the page"],
+  ["centered", "centered", ["centred", "middle", "title", "end"], "A line centered on the page"],
   ["lyric", "lyric", ["song", "sing", "verse"], "Words sung, in italics"],
 ];
 

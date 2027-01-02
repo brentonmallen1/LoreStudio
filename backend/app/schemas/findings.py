@@ -33,7 +33,7 @@ class FindingAnchor(BaseModel):
 
 
 class FindingFix(BaseModel):
-    """A fix the app can make for the author, on their word: a misspelt name, (``series``)
+    """A fix the app can make for the author, on their word: a misspelled name, (``series``)
     this book's value of an enduring field made the value in every book of the series,
     (``carry``) a thread left open brought into the next book, (``split``) a script scene cut
     at its second heading, ``old``, into two scenes (doc 25, D3), or (``add``) someone who

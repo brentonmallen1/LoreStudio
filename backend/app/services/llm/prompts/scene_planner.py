@@ -156,7 +156,7 @@ def build_scene_planner_system_prompt(ctx: dict, initial_notes: str | None = Non
         "",
         "Rules:",
         "- Output ONLY valid JSON. No markdown, no extra text before or after.",
-        "- key_events: 2-4 items, each one short line labelling a beat — never the beat written out.",
+        "- key_events: 2-4 items, each one short line labeling a beat — never the beat written out.",
         "- questions: 2-3 short questions about what the author actually intends here.",
         "- characters_to_feature: Only include characters who genuinely serve this scene.",
         "- threads_to_advance: Only threads that this scene could meaningfully develop.",

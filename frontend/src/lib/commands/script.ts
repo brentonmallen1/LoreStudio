@@ -39,7 +39,7 @@ for (const [key, el, keywords] of ELEMENTS) {
 }
 
 const OTHER: [ScriptElement, string, string[]][] = [
-  ["centered", "Script: Centred line", ["centred", "centered", "the end", "title"]],
+  ["centered", "Script: Centered line", ["centred", "centered", "the end", "title"]],
   ["lyric", "Script: Lyric", ["lyric", "song", "sing", "verse"]],
 ];
 

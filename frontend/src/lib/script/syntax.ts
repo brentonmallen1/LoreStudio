@@ -37,7 +37,7 @@ export const ELEMENT_LABELS: Record<ScriptElement, string> = {
   paren: "Parenthetical",
   dialogue: "Dialogue",
   transition: "Transition",
-  centered: "Centred",
+  centered: "Centered",
   lyric: "Lyric",
 };
 

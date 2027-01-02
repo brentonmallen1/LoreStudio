@@ -28,7 +28,7 @@ def build_attribute_generation_prompt(character: Character, attribute_type: str)
     type_prompts = {
         "traits": "Suggest 3 distinctive traits as key: value pairs (e.g. 'stubbornness: refuses to back down even when wrong'). One line each.",
         "backstory": "Suggest 3 formative events or relationships that could have shaped this character. One line each — the event, not the telling of it.",
-        "quirks": "Suggest 3 behavioural quirks, habits or mannerisms that would show up in a scene. One line each.",
+        "quirks": "Suggest 3 behavioral quirks, habits or mannerisms that would show up in a scene. One line each.",
         "appearance": "Suggest 3 physical details that reflect this character's life so far. One line each — a detail, not a portrait.",
     }
 
