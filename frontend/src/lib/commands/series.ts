@@ -73,7 +73,7 @@ commandRegistry.register({
   id: "series-adapt",
   label: "Adapt as a screenplay or a play",
   description: "A script of this novel beside it in its series, with its outline and Lorebook",
-  keywords: ["adapt", "adaptation", "screenplay", "script", "film", "play", "stage", "theatre"],
+  keywords: ["adapt", "adaptation", "screenplay", "script", "film", "play", "stage", "theater", "theatre"],
   icon: Clapperboard,
   group: "Create",
   when: () => {

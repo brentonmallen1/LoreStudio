@@ -252,6 +252,7 @@ const GUIDE_LIST: Guide[] = [
       "pages",
       "stage play",
       "play",
+      "theater",
       "theatre",
     ],
   },

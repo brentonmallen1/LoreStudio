@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Copy, ShieldCheck } from "lucide-react";
 import { aiCallsApi, type AICall } from "../../api/aiCalls";
-import { AI_FEATURE_CLASS_DESCRIPTIONS, type AIFeatureClass } from "../../lib/ai/features.generated";
+import {
+  AI_FEATURE_CLASS_DESCRIPTIONS,
+  AI_FEATURE_CLASS_LABELS,
+  type AIFeatureClass,
+} from "../../lib/ai/features.generated";
 import ResponseView from "./ResponseView";
 import styles from "./AICallDetail.module.css";
 
@@ -21,7 +25,7 @@ function asMarkdown(call: AICall): string {
   const p = call.payload;
   const lines = [
     `# ${call.feature_label}`,
-    `${call.model ?? "unknown model"} · ${call.status} · ${call.tokens_in ?? "?"}↑ ${call.tokens_out ?? "?"}↓ tokens`,
+    `${call.model ?? "unknown model"} · ${STATUS_TEXT[call.status] ?? call.status} · ${call.tokens_in ?? "?"}↑ ${call.tokens_out ?? "?"}↓ tokens`,
     "",
   ];
   if (p) {
@@ -70,7 +74,7 @@ export default function AICallDetail({ logId }: { logId: string }) {
             className={styles.classChip}
             title={AI_FEATURE_CLASS_DESCRIPTIONS[call.classification as AIFeatureClass]}
           >
-            {call.classification}
+            {AI_FEATURE_CLASS_LABELS[call.classification as AIFeatureClass] ?? call.classification}
           </span>
         )}
         <span className={styles.spacer} />
