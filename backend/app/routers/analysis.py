@@ -300,7 +300,7 @@ async def analyze_economy(
         story_id=story_id,
         event_type="analysis_run",
         category="health",
-        description=_run_line(result, "Economy analysis", "completed"),
+        description="Economy analysis completed" if result.success else "Economy analysis: no complete result",
         metadata_={
             "feature": "economy-analysis",
             "result": result.model_dump() if hasattr(result, "model_dump") else result,

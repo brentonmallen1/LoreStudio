@@ -196,7 +196,9 @@ class TestShowDontTellAnalysis:
 
 #: Each analysis that logs what it found, an answer that fits, and its line in the Chronicle.
 LOGGED_RUNS = [
-    ("economy", {}, "Economy analysis: completed"),
+    # No colon, and it must stay so: Findings shows this line as the finding, and its id is a hash
+    # of the text. Any other wording would reopen an Economy finding the author dismissed.
+    ("economy", {}, "Economy analysis completed"),
     ("pacing", {"slow_spots": ["The ferry"]}, "Pacing analysis: 1 slow spot(s) identified"),
     ("continuity", {"issues": [{}]}, "Continuity check: 1 issue(s) found"),
     ("themes", {"themes": [{}, {}]}, "Theme tracker: 2 theme(s) identified"),
@@ -243,5 +245,5 @@ class TestTheLineARunLeaves:
 
         monkeypatch.setattr(gateway, "generate_structured", fails)
         # Then its line names the analysis and says so, with no count and nothing of the Assistant
-        name = line.split(":")[0]
+        name = line.split(":")[0].removesuffix(" completed")
         assert self._run(client, db_session, test_user, route) == f"{name}: no complete result"
