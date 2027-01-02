@@ -53,11 +53,14 @@ export default function CharacterSheetDialog({
     api
       .listAssets(character.story_id)
       .then((assets) => {
-        const portrait = assets.find((asset) =>
-          asset.attachments.some(
+        // The one the server prints (portrait_path in character_sheet.py): the first that was set
+        const [portrait] = assets
+          .filter((asset) => asset.mime_type.startsWith("image/"))
+          .flatMap(({ mime_type, attachments }) => attachments.map((a) => ({ ...a, mime_type })))
+          .filter(
             (a) => a.object_type === "character" && a.object_id === character.id && a.role === "portrait",
-          ),
-        );
+          )
+          .sort((a, b) => a.created_at.localeCompare(b.created_at));
         if (current) setPortraitType(portrait?.mime_type ?? null);
       })
       .catch(() => {}); // Only the line about the portrait needs this; the sheet downloads without it

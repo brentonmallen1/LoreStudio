@@ -679,11 +679,12 @@ def test_only_the_portrait_and_the_fonts_can_be_fetched(tmp_path):
 
 
 #: Prints one sheet, and reads the PDF back: how long it took, the words in it, each picture's
-#: width, and the 9 by 9 squares drawn. Each font in a PDF numbers its letters its own way, so a line is read
+#: width and its first and last dots, and the 9 by 9 squares drawn. Each font in a PDF numbers its letters its own way, so a line is read
 #: with every font's table.
 READ = r"""
-import json, re, sys, time, zlib
+import io, json, re, struct, sys, time, zlib
 from pathlib import Path
+from PIL import Image
 from app.services.character_sheet import render_pdf
 html, portrait = json.load(sys.stdin)
 start = time.monotonic()
@@ -702,7 +703,19 @@ for line in re.findall(r"\[(.*?)\] ?TJ", " ".join(streams), re.S):
     words += [bytes.fromhex("".join(t.get(x, "003f") for x in letters)).decode("utf-16-be") for t in tables]
 squares = " ".join(streams).count(" 9 9 re")
 pictures = [int(w) for w in re.findall(rb"/Subtype /Image\s*/Width (\d+)", pdf)]
-json.dump({"took": took, "words": words, "pictures": pictures, "squares": squares}, sys.stdout)
+def chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+ends = []
+for w, h, rest, data in re.findall(
+    rb"/Width (\d+)/Height (\d+)/ColorSpace /DeviceRGB(.*?)>>\nstream\n(.*?)\nendstream", pdf, re.S
+):
+    if b"/DCTDecode" not in rest:  # a PNG without its header
+        header = struct.pack(">IIBBBBB", int(w), int(h), 8, 2, 0, 0, 0)
+        data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", data) + chunk(b"IEND", b"")
+    drawn = Image.open(io.BytesIO(data)).convert("RGB")
+    dots = [drawn.getpixel(at) for at in ((2, 2), (drawn.width - 3, drawn.height - 3))]
+    ends += ["red" if r > 200 and b < 60 else "blue" if b > 200 and r < 60 else str((r, g, b)) for r, g, b in dots]
+json.dump({"took": took, "words": words, "pictures": pictures, "ends": ends, "squares": squares}, sys.stdout)
 """
 
 
@@ -710,6 +723,12 @@ def read_back(portrait: Path, before: str = "") -> dict[str, Any]:
     """The sheet with this portrait, printed and read. `before` is code to run first."""
     sheet = with_portrait(Character(name="Ada Quill"), portrait)
     return in_child(before + READ, list(map(str, sheet)), timeout=20)
+
+
+def red_over_blue(mode: str = "RGB") -> Image.Image:
+    picture = Image.new(mode, (40, 50), "red")
+    picture.paste("blue", (0, 25, 40, 50))
+    return picture
 
 
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9">{}</svg>'
@@ -777,18 +796,32 @@ def test_any_other_kind_of_picture_is_left_off_and_starts_no_program(tmp_path, m
     assert "Ada Quill" in sheet["words"]
 
 
-@pytest.mark.parametrize("kind", ["PNG", "JPEG", "WEBP", "GIF", "AVIF"])
-def test_a_portrait_is_drawn_as_the_kind_it_was_checked_as(tmp_path, kind):
+@pytest.mark.parametrize(
+    ("kind", "mode"),
+    [("PNG", "RGB"), ("JPEG", "RGB"), ("WEBP", "RGB"), ("WEBP", "RGBA"), ("GIF", "RGB"), ("AVIF", "RGB")],
+)
+def test_a_portrait_is_drawn_as_the_kind_it_was_checked_as(tmp_path, kind, mode):
     # Given a picture that is also a Photo CD (768 wide), which is known by a word at byte 2,048
-    Image.new("RGB", (40, 50), "navy").save(tmp_path / "ada.png", kind)
+    red_over_blue(mode).save(tmp_path / "ada.png", kind)
     picture = (tmp_path / "ada.png").read_bytes()
     (tmp_path / "ada.png").write_bytes(picture.ljust(2048, b"\0") + b"PCD_" + bytes(600_000))
-    assert read_back(tmp_path / "ada.png")["pictures"] == [40]
+    sheet = read_back(tmp_path / "ada.png")
+    assert (sheet["pictures"][0], sheet["ends"]) == (40, ["red", "blue"])
 
 
 @pytest.mark.parametrize("kind", ["JPEG", "WEBP", "AVIF"])
 def test_a_photo_taken_on_its_side_prints_upright(tmp_path, kind):
     turned = Image.Exif()
     turned[0x0112] = 6  # the camera's note: turn it a quarter to see it upright
-    Image.new("RGB", (40, 50), "navy").save(tmp_path / "ada.png", kind, exif=turned)
-    assert read_back(tmp_path / "ada.png")["pictures"] == [50]
+    red_over_blue().save(tmp_path / "ada.png", kind, exif=turned)
+    sheet = read_back(tmp_path / "ada.png")
+    assert (sheet["pictures"], sheet["ends"]) == ([50], ["blue", "red"])
+
+
+@pytest.mark.parametrize("kind", ["JPEG", "WEBP", "AVIF"])
+def test_only_the_cameras_own_note_turns_a_photo(tmp_path, kind):
+    # Given a photo whose editing notes (XMP) say to turn it, and no note from the camera
+    notes = b'<x:xmpmeta xmlns:x="adobe:ns:meta/"><r tiff:Orientation="6"/></x:xmpmeta>'
+    red_over_blue().save(tmp_path / "ada.png", kind, xmp=notes)
+    sheet = read_back(tmp_path / "ada.png")
+    assert (sheet["pictures"], sheet["ends"]) == ([40], ["red", "blue"])

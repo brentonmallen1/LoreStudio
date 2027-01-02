@@ -526,8 +526,10 @@ def picture_in(data: bytes) -> bytes:
         return data
     # WeasyPrint opens the file again and allows every format. Pillow tries some of them before
     # WebP, so a file can be a WebP here and something else there. A PNG is always tried first.
+    if "exif" in picture.info:  # as WeasyPrint decides it for the other kinds
+        picture = ImageOps.exif_transpose(picture)
     png = BytesIO()
-    ImageOps.exif_transpose(picture).save(png, "PNG")
+    picture.save(png, "PNG")
     return png.getvalue()
 
 
@@ -545,6 +547,7 @@ def document(page: str, portrait: Path | None = None) -> weasyprint.HTML:
         def fetch(self, url: str, headers: dict | None = None) -> URLFetcherResponse:
             if portrait and url == portrait.as_uri():
                 data = picture_in(portrait.read_bytes())
+                url = "portrait:"  # given a file's address, WeasyPrint reads that file again, not this data
             elif url in fonts:
                 data = fonts[url].read_bytes()
             else:

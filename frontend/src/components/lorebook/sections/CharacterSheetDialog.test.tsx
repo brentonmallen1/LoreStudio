@@ -56,9 +56,9 @@ const open = () => press("Download character sheet");
 
 const CANNOT_PRINT = "This portrait's file type can't be printed. Use a PNG or JPEG to include one.";
 /** An asset of this type, attached to `object_id` in this role. */
-const asset = (mime_type: string, role = "portrait", object_id = "c1") => ({
+const asset = (mime_type: string, role = "portrait", object_id = "c1", day = "01") => ({
   mime_type,
-  attachments: [{ object_type: "character", object_id, role }],
+  attachments: [{ object_type: "character", object_id, role, created_at: `2027-01-${day}T09:00:00` }],
 });
 
 describe("Download character sheet", () => {
@@ -206,6 +206,26 @@ describe("Download character sheet", () => {
     ],
   ])("says nothing about the file type with %s", async (_, assets) => {
     listAssets.mockResolvedValue(assets);
+    open();
+    await act(async () => {});
+    expect(listAssets).toHaveBeenCalledWith("s1");
+    expect(screen.queryByText(CANNOT_PRINT)).toBeNull();
+  });
+
+  it("speaks of the portrait the sheet prints, the one set first, when there are two", async () => {
+    listAssets.mockResolvedValue([
+      asset("image/png", "portrait", "c1", "02"),
+      asset("image/svg+xml", "portrait", "c1", "01"),
+    ]);
+    open();
+    expect(await screen.findByText(CANNOT_PRINT)).toBeTruthy();
+    press("Close dialog");
+    listAssets
+      .mockClear()
+      .mockResolvedValue([
+        asset("image/svg+xml", "portrait", "c1", "02"),
+        asset("image/png", "portrait", "c1", "01"),
+      ]);
     open();
     await act(async () => {});
     expect(listAssets).toHaveBeenCalledWith("s1");
