@@ -32,6 +32,7 @@ just setup      # uv + npm installs
 just ci         # exactly what GitHub CI runs; run it before pushing
 just fix        # auto-fix and format both halves
 just test       # backend tests
+just test-browser # writing journeys in a real browser (frontend/e2e)
 just db-check   # models and migrations agree
 just gen        # regenerate frontend/src/lib/ai/features.generated.ts
 ```

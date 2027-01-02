@@ -92,6 +92,13 @@ command.
 - **Jobs:** one poller, `stores/jobsStore.ts`. Pages use `useJobs` / `useOnJobFinished`; the
   header's `JobsIndicator` lists them.
 
+## Browser tests
+
+`e2e/*.spec.ts` (Playwright, `just test-browser`) follow a writer through the built app on a real
+API with a new database; `e2e/servers.ts` starts both. A test makes its own account and story with
+`e2e/story.ts`, finds controls by role and accessible name, and waits for what the page says (the
+save light's "Saved"), never for a time. No retries. Vitest looks only in `src/`.
+
 ## Where things are
 
 - `components/layout/`: the header, `LogoMenu`, `StoryCrumbs`.
