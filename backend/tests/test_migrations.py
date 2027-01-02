@@ -384,3 +384,33 @@ def test_0051_forgets_the_vectors_made_without_a_task_prefix(tmp_path):
         ("c1", "The lamp", None, 0),
         ("c2", "The lamp", b"1234", 1),
     ]
+
+
+def test_0052_spells_the_stage_plays_description_the_american_way_only_as_shipped(tmp_path):
+    from alembic.config import Config
+
+    from alembic import command
+    from app.services.db_migrate import BACKEND_DIR
+    from app.services.seed import STRUCTURE_TEMPLATES
+
+    # Given the description as it shipped, and one somebody changed
+    shipped = (
+        "Acts of scenes for the theatre, each scene opening on its marker (SCENE 1); a one-act play keeps one act."
+    )
+    engine = _engine(tmp_path, "theater.db")
+    with engine.connect() as conn:
+        cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+        cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "0051_embed_task_prefixes")
+        for id_, description in (("stage-play", shipped), ("mine", "For the theatre.")):
+            _insert(conn, "story_structure_templates", id=id_, name="Stage Play", description=description, levels=[])
+        conn.commit()
+
+        # When the database is upgraded
+        command.upgrade(cfg, "head")
+        rows = dict(conn.execute(text("SELECT id, description FROM story_structure_templates")).all())
+
+    # Then the shipped one reads as a new database's does, and the changed one is left alone
+    now = next(t["description"] for t in STRUCTURE_TEMPLATES if t["id"] == "stage-play")
+    assert rows == {"stage-play": now, "mine": "For the theatre."}
