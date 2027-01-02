@@ -91,7 +91,7 @@ A **classic pattern** is a list of moments many stories share, and roughly where
 - **Pattern**, at the top of the Outline, chooses one, or **None**. It's the same choice as **Classic pattern** on Story identity and as following a pattern in Plan with questions.
 - The line above the Outline names the pattern and how many of its moments have a scene. **Show moments** opens them, under **Beginning**, **Middle** and **End**, each with the scene that carries it, or **open** when nothing does yet. **Hide moments** puts them away; the Outline remembers which you chose.
 - Click a moment for its card: what it is, roughly where it falls, and **In your story**, the scene that carries it, with **Open in the Outline** and **Not this one**. **Give it to a scene…** chooses one.
-- While the moments show, a scene that carries one wears a small tag with its name. Click it for what the moment is, in plain words, and **Not this one** to take it off.
+- While the moments show, a scene that carries one wears a small tag with its name, in the List and on the Cards. In the List, **As the reader meets it**, click the tag for what the moment is, in plain words, and **Not this one** to take it off.
 - Unfold a scene in the List to choose the moment it carries, under **Carries the moment**.
 
 Open moments aren't mistakes. A pattern is a map of what often works, not a rule.

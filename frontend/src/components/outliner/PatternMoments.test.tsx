@@ -102,6 +102,19 @@ describe("a pattern with no moments", () => {
     expect(screen.getByText("No moments in this pattern yet")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Show moments" })).toBeNull();
   });
+
+  it("opens no empty box when the moments were left showing", () => {
+    useStoryStore.setState({
+      beatSheets: [{ id: "p", name: "A pattern", beats: [] } as unknown as BeatSheet],
+    });
+    render(
+      <MemoryRouter>
+        <PatternMoments shown onShown={() => {}} onReveal={() => {}} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("A pattern")).toBeTruthy();
+    expect(screen.queryByText(/Open moments aren't mistakes/)).toBeNull();
+  });
 });
 
 describe("the same list in Plan with questions", () => {
