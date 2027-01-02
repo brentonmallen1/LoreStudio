@@ -89,4 +89,15 @@ A screenplay exports as a script, not as prose. **Manuscript** shows its pages a
 
 Options: a title page (its credit, "based on" line, contact block, draft and date are kept with the story), scene numbers in both margins for a shooting script, bold scene headings, and (CONT'D) on a cue when the same character speaks again after action. The preview follows the options, so the pages you see are the pages that export.
 
+## Print a character sheet
+
+Open a character in the Lorebook and choose **Download character sheet** in the **More** menu. You get a PDF with their name, role and portrait at the top, and the parts you choose below.
+
+**Key facts**, **Looks and manner**, **Background** and **Wants** start on. The other six can give the story away, so they start off: relationships, the arc, what they hide, identity, the arc in their own words, and your planning notes. The choice starts fresh each time.
+
+- A field you haven't filled in leaves no gap on the sheet.
+- A relationship marked hidden prints only under **What they hide**. So does anything in **Body and mind** or **What formed them** that not everyone knows.
+- Content notes and relationships still waiting as suggestions never print.
+- **Paper** is Letter or A4. A long sheet carries on over as many pages as it needs, with the name and page number at the foot.
+
 > **Tip:** To move a whole story, notes and Lorebook included, to another copy of LoreStudio, download a version from Chronicle › **Versions**, then choose **Import from a file…** there on the other copy. See [Versions, backups and undo](/guides/snapshots-and-backups).

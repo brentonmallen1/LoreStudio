@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Eye, EyeOff, Pencil, Plus, SpellCheck, Trash2, User, Users } from "lucide-react";
+import { Download, Eye, EyeOff, Pencil, Plus, SpellCheck, Trash2, User, Users } from "lucide-react";
 import { api } from "../../../api/client";
 import { CHARACTER_QUESTIONS, KINDS } from "../../../lib/lorebook/kinds";
 import { presenceLine, scenesWith } from "../../../lib/lorebook/presence";
@@ -36,6 +36,7 @@ import { ArcMilestones, DiscoveryNotes, InterviewPrompts, Traits } from "../char
 import ThreeQuestions from "../character/ThreeQuestions";
 import CraftLenses from "../character/CraftLenses";
 import WhoAreTheyView from "../character/WhoAreTheyView";
+import CharacterSheetDialog from "./CharacterSheetDialog";
 import styles from "../Lorebook.module.css";
 import TropesHere from "../../tropes/TropesHere";
 import Term from "../../common/Term";
@@ -80,6 +81,7 @@ export default function CharactersSection() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(false);
   const [reviewingPronouns, setReviewingPronouns] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const [deleting, setDeleting] = useState<Character | null>(null);
   const [interviewing, setInterviewing] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
@@ -185,6 +187,7 @@ export default function CharactersSection() {
                     },
                   ]
                 : []),
+              { label: "Download character sheet", icon: Download, onSelect: () => setPrinting(true) },
               ...(aiAvailable
                 ? [
                     {
@@ -365,6 +368,9 @@ export default function CharactersSection() {
           }}
           onClose={() => setReviewingPronouns(false)}
         />
+      )}
+      {printing && character && (
+        <CharacterSheetDialog character={character} onClose={() => setPrinting(false)} />
       )}
       {suggesting && character && (
         <AttributeGeneratorDialog character={character} onClose={() => setSuggesting(false)} />
