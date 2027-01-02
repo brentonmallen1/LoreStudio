@@ -28,6 +28,7 @@ from ..database import get_db
 from ..models.story import Story
 from ..models.structure import StructureNode
 from ..models.user import User
+from ..schemas.analysis_report import AnalysisReport
 from ..schemas.llm_params import LLMParamsOverride
 from ..schemas.mentions import MentionedRef
 from ..services.chronicle_log import add_message, get_or_create_session
@@ -40,6 +41,7 @@ from ..services.codex.context import (
 )
 from ..services.llm.features import get_feature
 from ..services.llm.gateway import AICallContext, ai_gateway
+from ..services.llm.prompts.analysis_report import render_report
 from ..services.llm.prompts.chat import build_scene_chat_system_prompt, build_writing_coach_system_prompt
 from ..services.llm.sse import sse_message, sse_stream
 
@@ -69,6 +71,9 @@ class ChatRequest(BaseModel):
     chronicle_session_id: str | None = None
     #: What the author @mentioned in the composer (doc 11 P6); added to the context, never replacing it.
     mentioned_refs: list[MentionedRef] = []
+    #: The analysis the conversation is about ("Ask about this"). Sent with every question,
+    #: because the model keeps nothing between calls.
+    report: AnalysisReport | None = None
 
 
 class SummarizeRequest(BaseModel):
@@ -143,7 +148,7 @@ async def scene_chat(
     if mode == "writing-coach":
         feature_prompt = build_writing_coach_system_prompt(ctx)
     else:
-        feature_prompt = build_scene_chat_system_prompt(ctx)
+        feature_prompt = build_scene_chat_system_prompt(ctx, render_report(body.report).prompt if body.report else "")
 
     call_ctx = AICallContext(
         feature=feature,
@@ -164,6 +169,10 @@ async def scene_chat(
         context_label=node.title if node else story.title,
         session_id=body.chronicle_session_id,
     )
+    if body.report:
+        # Every story-level chat logs the same feature and node, so "what was sent" needs the
+        # conversation to find the call that carried this report.
+        call_ctx.session_id = chronicle.id
     last_user = next((m.get("content", "") for m in reversed(messages) if m.get("role") == "user"), "")
     add_message(db, chronicle, "user", last_user, mentioned_refs=[r.model_dump() for r in body.mentioned_refs])
 

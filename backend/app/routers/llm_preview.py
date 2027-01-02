@@ -18,6 +18,7 @@ from ..models.panel_interview import PanelInterview
 from ..models.story import Story
 from ..models.structure import StructureNode
 from ..models.user import User
+from ..schemas.analysis_report import AnalysisReport
 from ..schemas.mentions import MentionedRef
 from ..services.codex.context import (
     VIRTUAL_NODE_IDS,
@@ -31,6 +32,7 @@ from ..services.codex.context import (
 )
 from ..services.codex.presence import naming
 from ..services.llm.gateway import ai_gateway
+from ..services.llm.prompts.analysis_report import render_report
 from ..services.llm.prompts.generation import (
     build_attribute_generation_prompt,
     build_relationship_suggestion_prompt,
@@ -69,6 +71,8 @@ class PromptPreviewRequest(BaseModel):
     style: str | None = None
     #: What the author @mentioned in the composer, so the preview shows the same section the call sends.
     mentioned_refs: list[MentionedRef] = []
+    #: The analysis an "Ask about this" conversation is about, as the chat sends it.
+    report: AnalysisReport | None = None
 
 
 class ContextSource(BaseModel):
@@ -184,12 +188,16 @@ async def get_prompt_preview(  # noqa: C901, PLR0912, PLR0915
             whole_story=node is None,
         )
         attach_passages(assembled.packet, assembled.retrieved, db)
-        system_prompt = build_scene_chat_system_prompt(assembled.packet)
+        report = render_report(body.report) if body.report else None
+        system_prompt = build_scene_chat_system_prompt(assembled.packet, report.prompt if report else "")
         if not user_message:
             user_message = "[your message to the scene assistant]"
         # Derived from the packet that was just built, not listed a second time by hand:
         # the two used to be maintained separately and could disagree (doc 07 §5).
         sources = _sources_from(assembled)
+        if report:
+            label = f"The report: {report.title} ({report.amount})"
+            sources.append(ContextSource(source="report", label=label, included=True))
 
     elif body.context_type == "scene-plan":
         if not body.story_id or not body.node_id:
