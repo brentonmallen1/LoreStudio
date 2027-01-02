@@ -5,30 +5,37 @@ GET  /stories/{id}/manuscript  — structured sections for in-app reading
 GET  /stories/{id}/script-layout — a screenplay's printed pages, line by line, for the preview
 POST /stories/{id}/export       — pandoc / weasyprint file download; a screenplay's own formats
                                   (screenplay PDF, Fountain, Final Draft) from services/script_export
+GET  /characters/{id}/sheet     — a character's printed sheet, as a PDF
 """
 
 import asyncio
 import dataclasses
 import os
 import tempfile
+from datetime import date
 from pathlib import Path
+from urllib.parse import quote
 
 import weasyprint
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ..auth.dependencies import get_current_user
 from ..database import get_db
+from ..models.character import Character
 from ..models.story import Story
 from ..models.user import User
+from ..schemas.character_sheet import PaperSize, SheetPart
+from ..services import character_sheet
 from ..services.export_pandoc import fill_running_head, pandoc_args
 from ..services.manuscript_builder import build_manuscript_html, get_manuscript_sections, place_images, strip_figures
 from ..services.script_export import SCRIPT_FORMATS, ScriptOptions, build_script, export_script
 from ..services.script_pdf import layout
 from ..services.story_format import is_script
 from ..services.text_utils import html_to_paragraphs
+from ..services.writing_days import writing_day
 
 router = APIRouter()
 
@@ -175,6 +182,11 @@ def _script_export(story: Story, sections, options: ExportOptions, safe_title: s
     )
 
 
+def _safe_name(name: str | None, fallback: str) -> str:
+    """A title or a name as part of a file's name."""
+    return "".join(c if c.isalnum() or c in "- _" else "_" for c in name or "").strip("_") or fallback
+
+
 def _get_story(story_id: str, db: Session, user: User) -> Story:
     story = db.query(Story).filter(Story.id == story_id, Story.user_id == user.id).first()
     if not story:
@@ -262,10 +274,7 @@ async def export_story(
     if not any(s.is_leaf for s in sections):
         raise HTTPException(status_code=422, detail="No scenes to export (check status filter)")
 
-    safe_title = (
-        "".join(c if c.isalnum() or c in "- _" else "_" for c in (story.title or "manuscript")).strip("_")
-        or "manuscript"
-    )
+    safe_title = _safe_name(story.title, "manuscript")
 
     if options.format in SCRIPT_FORMATS:
         return _script_export(story, sections, options, safe_title)
@@ -380,3 +389,40 @@ async def export_story(
             os.unlink(input_path)
         if os.path.exists(output_path):
             os.unlink(output_path)
+
+
+@router.get("/characters/{character_id}/sheet")
+def get_character_sheet(
+    character_id: str,
+    parts: list[SheetPart] = Query(default=[]),
+    page_size: PaperSize = "letter",
+    today: date = Depends(writing_day),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    """The character's printed sheet, with the parts asked for."""
+    character = (
+        db.query(Character)
+        .join(Story, Story.id == Character.story_id)
+        .filter(Character.id == character_id, Story.user_id == current_user.id)
+        .first()
+    )
+    if not character:
+        raise HTTPException(status_code=404, detail="Character not found")
+    portrait = character_sheet.portrait_path(db, character)
+    page = character_sheet.render_html(
+        character_sheet.build_sheet(character, parts),
+        page_size=page_size,
+        today=today,
+        portrait=portrait.as_uri() if portrait else "",
+    )
+    filename = f"{_safe_name(character.name, 'Character')} - character sheet.pdf"
+    return Response(
+        content=character_sheet.render_pdf(page),
+        media_type="application/pdf",
+        headers={
+            # A header is latin-1, so a name such as Nguyễn only fits in the encoded form.
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
+            "Cache-Control": "no-store",
+        },
+    )
