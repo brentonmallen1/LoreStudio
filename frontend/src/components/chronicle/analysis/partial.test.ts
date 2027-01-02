@@ -29,6 +29,19 @@ describe("usableSections", () => {
     const raw = { slow_spots: ["[The ferry] drags", "Epilogue"] };
     expect(usableSections(raw, PACING_SCHEMA)).toEqual(raw);
   });
+
+  it("keeps a scene title that looks like a stored name, and drops the name anywhere else", () => {
+    const names = ["Chapter_3", "the_ferry", ID];
+    const raw = {
+      slow_spots: names,
+      pacing_strengths: [...names, "needs_work"],
+      tension_curve: "needs_work",
+    };
+    expect(usableSections(raw, PACING_SCHEMA)).toEqual({
+      slow_spots: ["Chapter_3", "the_ferry"],
+      pacing_strengths: ["Chapter_3"],
+    });
+  });
 });
 
 describe("usableFirstPass", () => {
@@ -49,6 +62,11 @@ describe("usableFirstPass", () => {
     ],
     ["a sentence alone", "Her arc stalls after the storm", { finding: "Her arc stalls after the storm" }],
     ["one gap with no list", { area: "tone", finding: "Too light" }, { area: "tone", finding: "Too light" }],
+    [
+      "a gap in scenes that look like stored names",
+      [{ finding: "needs_work" }, { finding: "Too light", scene_references: ["Chapter_3", "the_ferry", ID] }],
+      { finding: "Too light", scene_references: ["Chapter_3", "the_ferry"] },
+    ],
   ])("keeps %s", (_name, gaps, kept) => {
     expect(usableFirstPass({ gaps }, [])).toEqual({ gaps: [gap(kept)] });
   });
