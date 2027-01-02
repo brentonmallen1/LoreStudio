@@ -17,6 +17,27 @@ function SeverityIcon({ severity }: { severity: string }) {
   return <Info size={11} className={styles.iconInfo} />;
 }
 
+/** A whole book can hold hundreds: each check lists its first few in a scene, and counts the rest. */
+const LISTED = 3;
+
+function More({ total }: { total: number }) {
+  return total > LISTED ? <p className={styles.note}>and {total - LISTED} more</p> : null;
+}
+
+function Findings({ findings }: { findings: { severity: string; explanation: string }[] }) {
+  return (
+    <>
+      {findings.slice(0, LISTED).map((f, i) => (
+        <div key={i} className={styles.finding}>
+          <SeverityIcon severity={f.severity} />
+          <span className={styles.findingText}>{f.explanation}</span>
+        </div>
+      ))}
+      <More total={findings.length} />
+    </>
+  );
+}
+
 export function ProseResultDisplay({ result }: { result: ProseNLPResponse }) {
   const scenes = result.scenes ?? [];
   const scenesWithFindings = scenes.filter(
@@ -58,23 +79,13 @@ export function ProseResultDisplay({ result }: { result: ProseNLPResponse }) {
             {scene.passive_voice && scene.passive_voice.passive_count > 0 && (
               <div className={styles.checkGroup}>
                 <span className={styles.checkLabel}>Passive voice ({scene.passive_voice.percentage}%)</span>
-                {scene.passive_voice.findings.slice(0, 3).map((f, i) => (
-                  <div key={i} className={styles.finding}>
-                    <SeverityIcon severity={f.severity} />
-                    <span className={styles.findingText}>{f.explanation}</span>
-                  </div>
-                ))}
+                <Findings findings={scene.passive_voice.findings} />
               </div>
             )}
             {scene.adverb_overuse && scene.adverb_overuse.adverb_count > 0 && (
               <div className={styles.checkGroup}>
                 <span className={styles.checkLabel}>Adverbs ({scene.adverb_overuse.adverb_count})</span>
-                {scene.adverb_overuse.findings.slice(0, 3).map((f, i) => (
-                  <div key={i} className={styles.finding}>
-                    <SeverityIcon severity={f.severity} />
-                    <span className={styles.findingText}>{f.explanation}</span>
-                  </div>
-                ))}
+                <Findings findings={scene.adverb_overuse.findings} />
               </div>
             )}
             {scene.said_bookisms && scene.said_bookisms.bookism_count > 0 && (
@@ -82,12 +93,7 @@ export function ProseResultDisplay({ result }: { result: ProseNLPResponse }) {
                 <span className={styles.checkLabel}>
                   <Term id="said-bookism">Said-bookisms</Term> ({scene.said_bookisms.bookism_count})
                 </span>
-                {scene.said_bookisms.findings.slice(0, 3).map((f, i) => (
-                  <div key={i} className={styles.finding}>
-                    <SeverityIcon severity={f.severity} />
-                    <span className={styles.findingText}>{f.explanation}</span>
-                  </div>
-                ))}
+                <Findings findings={scene.said_bookisms.findings} />
               </div>
             )}
             {scene.repeated_words && scene.repeated_words.findings.length > 0 && (
@@ -95,12 +101,7 @@ export function ProseResultDisplay({ result }: { result: ProseNLPResponse }) {
                 <span className={styles.checkLabel}>
                   Repeated words ({scene.repeated_words.findings.length})
                 </span>
-                {scene.repeated_words.findings.slice(0, 3).map((f, i) => (
-                  <div key={i} className={styles.finding}>
-                    <SeverityIcon severity={f.severity} />
-                    <span className={styles.findingText}>{f.explanation}</span>
-                  </div>
-                ))}
+                <Findings findings={scene.repeated_words.findings} />
               </div>
             )}
           </div>
@@ -197,7 +198,7 @@ export function EditorialResultDisplay({ result }: { result: EditorialConsistenc
                 <span className={styles.checkLabel}>
                   Tense shifts ({tenseIssues.length}), dominant: {scene.tense_consistency?.dominant_tense}
                 </span>
-                {tenseIssues.slice(0, 3).map((f, i) => (
+                {tenseIssues.slice(0, LISTED).map((f, i) => (
                   <div key={i} className={styles.finding}>
                     <AlertTriangle size={11} className={styles.iconWarning} />
                     <span className={styles.findingText} title={f.sentence}>
@@ -206,17 +207,19 @@ export function EditorialResultDisplay({ result }: { result: EditorialConsistenc
                     </span>
                   </div>
                 ))}
+                <More total={tenseIssues.length} />
               </div>
             )}
             {povIssues.length > 0 && (
               <div className={styles.checkGroup}>
                 <span className={styles.checkLabel}>POV drift ({povIssues.length})</span>
-                {povIssues.slice(0, 3).map((f, i) => (
+                {povIssues.slice(0, LISTED).map((f, i) => (
                   <div key={i} className={styles.finding}>
                     <AlertTriangle size={11} className={styles.iconWarning} />
                     <span className={styles.findingText}>{f.explanation}</span>
                   </div>
                 ))}
+                <More total={povIssues.length} />
               </div>
             )}
           </div>

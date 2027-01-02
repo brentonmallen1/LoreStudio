@@ -1,12 +1,45 @@
-import { Orbit } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronRight, Orbit } from "lucide-react";
 import { useAIStore, type AISession } from "../../../stores/aiStore";
 import { useAIModeState } from "../../../hooks/useAIModeState";
 import { aiFeatureLabel } from "../../../lib/ai/features.generated";
 import AIModeWrapper from "../AIModeWrapper";
+import AnalysisResult from "../../chronicle/analysis/AnalysisResult";
 import JsonValue from "../JsonValue";
 import MessageList from "../shared/MessageList";
 import MentionComposer from "../shared/MentionComposer";
 import styles from "./AnalysisResultMode.module.css";
+
+/**
+ * The report the conversation is about, folded to one line: the page that opened it often
+ * shows the same report beside the panel, and this copy is for after the author moves on.
+ * The panel's header names the analysis, so the line does not repeat it.
+ */
+function FoldedReport({ result }: { result: NonNullable<AISession["result"]> }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.toggle}
+        aria-expanded={open}
+        onClick={() => setOpen((was) => !was)}
+      >
+        {open ? <ChevronDown size={13} aria-hidden /> : <ChevronRight size={13} aria-hidden />}
+        {open ? "Hide report" : "Show report"}
+      </button>
+      {open && (
+        <section className={styles.result} aria-label="Result">
+          <AnalysisResult
+            feature={result.feature}
+            result={result.data}
+            fallback={<JsonValue value={result.data} />}
+          />
+        </section>
+      )}
+    </>
+  );
+}
 
 /**
  * An analysis, shown as a session (doc 06 §2.1).
@@ -41,11 +74,7 @@ export default function AnalysisResultMode({ session }: { session: AISession }) 
         )
       }
     >
-      {result && (
-        <div className={styles.result}>
-          <JsonValue value={result.data} />
-        </div>
-      )}
+      {result && <FoldedReport key={session.id} result={result} />}
 
       <MessageList
         messages={session.messages}
@@ -61,7 +90,7 @@ export default function AnalysisResultMode({ session }: { session: AISession }) 
             state.callLookup,
           )
         }
-        emptyText="Ask about any of this: why it was flagged, what to do about it, what it missed."
+        emptyText="Ask about this analysis: why something was flagged, what to do about it, what it missed."
       />
 
       <MentionComposer

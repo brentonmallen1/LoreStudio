@@ -33,8 +33,10 @@ export function EssentialQuestionsDisplay({ result }: { result: StructuredResult
     return <p className={styles.empty}>{result.raw_text}</p>;
   }
   const data = result.data as Record<string, { status: string; evidence: string; recommendation: string }>;
+  const summary = (result.data as { summary?: string }).summary;
   return (
     <div className={styles.eqGrid}>
+      {summary && <p className={styles.aiSummary}>{summary}</p>}
       {QUESTION_KEYS.map((key) => {
         const q = data[key];
         if (!q) return null;
@@ -93,7 +95,7 @@ export function ContinuityResultDisplay({ result }: { result: StructuredResult }
               />
               <div className={styles.issueBody}>
                 <span className={styles.issueLabel}>{issue.description}</span>
-                {issue.scene_references.length > 0 && (
+                {issue.scene_references?.length > 0 && (
                   <span className={styles.issueMeta}>{issue.scene_references.join(" · ")}</span>
                 )}
                 <p className={styles.issueDetail}>{issue.explanation}</p>
@@ -144,10 +146,15 @@ export function ThemeResultDisplay({ result }: { result: StructuredResult }) {
               style={{ background: STRENGTH_COLOR[theme.strength] ?? "var(--color-text-muted)" }}
             />
             <span className={styles.themeName}>{theme.name}</span>
-            <span className={styles.themeMeta}>{theme.strength.replace("_", " ")}</span>
+            <span className={styles.themeMeta}>{theme.strength?.replace("_", " ")}</span>
           </div>
           <p className={styles.themeDesc}>{theme.description}</p>
-          {theme.scenes.length > 0 && <p className={styles.issueMeta}>{theme.scenes.join(" · ")}</p>}
+          {theme.development && (
+            <p className={styles.issueMeta}>
+              <strong>Development:</strong> {theme.development}
+            </p>
+          )}
+          {theme.scenes?.length > 0 && <p className={styles.issueMeta}>{theme.scenes.join(" · ")}</p>}
         </div>
       ))}
       {data.motifs?.length > 0 && (
@@ -166,6 +173,16 @@ export function ThemeResultDisplay({ result }: { result: StructuredResult }) {
           {data.gaps.map((g, i) => (
             <p key={i} className={styles.note}>
               {g}
+            </p>
+          ))}
+        </div>
+      )}
+      {data.recommendations?.length > 0 && (
+        <div className={styles.checkGroup}>
+          <span className={styles.checkLabel}>Recommendations</span>
+          {data.recommendations.map((r, i) => (
+            <p key={i} className={styles.note}>
+              {r}
             </p>
           ))}
         </div>
@@ -199,7 +216,7 @@ export function PlotHolesResultDisplay({ result }: { result: StructuredResult })
               />
               <div className={styles.issueBody}>
                 <span className={styles.issueLabel}>{hole.description}</span>
-                {hole.scene_references.length > 0 && (
+                {hole.scene_references?.length > 0 && (
                   <span className={styles.issueMeta}>{hole.scene_references.join(" · ")}</span>
                 )}
                 <p className={styles.issueDetail}>{hole.explanation}</p>
@@ -257,9 +274,10 @@ function FirstPassGapsDisplay({
             <SevIcon size={12} style={{ color: SEVERITY_COLOR[gap.severity], flexShrink: 0, marginTop: 2 }} />
             <div className={styles.issueBody}>
               <span className={styles.issueLabel}>
-                [{gap.area}] {gap.finding}
+                {gap.area && `[${gap.area.replaceAll("_", " ")}] `}
+                {gap.finding}
               </span>
-              {gap.scene_references.length > 0 && (
+              {gap.scene_references?.length > 0 && (
                 <span className={styles.issueMeta}>{gap.scene_references.join(" · ")}</span>
               )}
               {gap.suggestion && <p className={styles.issueSuggestion}>{gap.suggestion}</p>}
@@ -272,10 +290,11 @@ function FirstPassGapsDisplay({
 }
 
 export function FirstPassResultDisplay({ result }: { result: StructuredResult }) {
-  if (!result.success || !result.data)
-    return <p className={styles.empty}>{result.raw_text || "No result."}</p>;
+  // A failed run comes with `raw_data` only when `usableFirstPass` found sections to draw in it.
+  const data = result.success ? result.data : result.raw_data;
+  if (!data) return <p className={styles.empty}>{result.raw_text || "No result."}</p>;
   const gaps =
-    ((result.data as Record<string, unknown>).gaps as Array<{
+    (data.gaps as Array<{
       area: string;
       finding: string;
       severity: string;

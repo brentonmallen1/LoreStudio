@@ -72,6 +72,12 @@ from ..services.wording import count
 router = APIRouter()
 
 
+def _run_line(result: StructuredResult, name: str, found: str) -> str:
+    """The run's line in the Chronicle. A failed call, an unreadable answer and one that only
+    fits in part all have no count to give, and "0 found" would read as a clean result."""
+    return f"{name}: {found}" if result.success else f"{name}: no complete result"
+
+
 def _get_story(story_id: str, db: Session, user: User) -> Story:
     story = db.query(Story).filter(Story.id == story_id, Story.user_id == user.id).first()
     if not story:
@@ -294,7 +300,7 @@ async def analyze_economy(
         story_id=story_id,
         event_type="analysis_run",
         category="health",
-        description="Economy analysis completed",
+        description="Economy analysis completed" if result.success else "Economy analysis: no complete result",
         metadata_={
             "feature": "economy-analysis",
             "result": result.model_dump() if hasattr(result, "model_dump") else result,
@@ -805,7 +811,7 @@ async def analyze_pacing(
         story_id=story_id,
         event_type="analysis_run",
         category="health",
-        description=f"Pacing analysis: {issue_count} slow spot(s) identified",
+        description=_run_line(result, "Pacing analysis", f"{issue_count} slow spot(s) identified"),
         metadata_={
             "feature": "pacing-analysis",
             "result": result.model_dump(),
@@ -893,7 +899,7 @@ async def analyze_continuity(
         story_id=story_id,
         event_type="analysis_run",
         category="health",
-        description=f"Continuity check: {issue_count} issue(s) found",
+        description=_run_line(result, "Continuity check", f"{issue_count} issue(s) found"),
         metadata_={
             "feature": "continuity-check",
             "result": result.model_dump(),
@@ -971,7 +977,7 @@ async def analyze_themes(
         story_id=story_id,
         event_type="analysis_run",
         category="health",
-        description=f"Theme tracker: {theme_count} theme(s) identified",
+        description=_run_line(result, "Theme tracker", f"{theme_count} theme(s) identified"),
         metadata_={
             "feature": "theme-tracker",
             "result": result.model_dump(),
@@ -1060,7 +1066,7 @@ async def analyze_plot_holes(
         story_id=story_id,
         event_type="analysis_run",
         category="health",
-        description=f"Plot hole detection: {hole_count} hole(s) found",
+        description=_run_line(result, "Plot hole detection", f"{hole_count} hole(s) found"),
         metadata_={
             "feature": "plot-holes",
             "result": result.model_dump(),
@@ -1171,7 +1177,7 @@ async def analyze_first_pass(
         story_id=story_id,
         event_type="analysis_run",
         category="health",
-        description=f"First-pass editor: {gap_count} intent gap(s) found",
+        description=_run_line(result, "First-pass editor", f"{gap_count} intent gap(s) found"),
         metadata_={
             "feature": "first-pass",
             "result": result.model_dump(),
@@ -1266,7 +1272,7 @@ async def analyze_cliches(
         story_id=story_id,
         event_type="analysis_run",
         category="health",
-        description=f"Cliche check: {cliche_count} cliché(s) found",
+        description=_run_line(result, "Cliche check", f"{cliche_count} cliché(s) found"),
         metadata_={
             "feature": "cliche-analysis",
             "result": result.model_dump(),
@@ -1634,7 +1640,7 @@ async def analyze_all_character_dimensionality(
         story_id=story_id,
         event_type="analysis_run",
         category="health",
-        description=f"Character depth: {count(len(characters), 'character')} assessed",
+        description=_run_line(result, "Character depth", f"{count(len(characters), 'character')} assessed"),
         metadata_={
             "feature": "character-dimensionality",
             "result": result.model_dump() if hasattr(result, "model_dump") else result,

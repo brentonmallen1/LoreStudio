@@ -1,5 +1,6 @@
 import { Orbit } from "lucide-react";
 import { useAIStore } from "../../../stores/aiStore";
+import { usePanelStore } from "../../../stores/panelStore";
 import { useAIAvailable } from "../../../lib/mode";
 import type { ActivityLog } from "../../../types";
 import styles from "./Analysis.module.css";
@@ -18,14 +19,15 @@ export default function AskAboutAnalysis({ log, label }: { log: ActivityLog; lab
   return (
     <button
       className={styles.openInPanel}
-      onClick={() =>
+      onClick={() => {
         openResultSession({
           feature: (log.metadata_?.feature as string) ?? "",
           heading: label,
           data: log.metadata_?.result,
           context: { storyId: log.story_id ?? undefined },
-        })
-      }
+        });
+        usePanelStore.getState().openAssistant();
+      }}
       title="Open this analysis in the AI panel and ask about it"
     >
       <Orbit size={11} /> Ask about this

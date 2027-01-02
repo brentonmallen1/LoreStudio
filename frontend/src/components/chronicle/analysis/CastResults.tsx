@@ -29,6 +29,8 @@ function ClicheInstanceRow({ instance }: { instance: ClicheInstance }) {
       <MinusCircle size={12} style={{ color, flexShrink: 0, marginTop: 3 }} />
       <div className={styles.issueBody}>
         <button
+          type="button"
+          aria-expanded={open}
           className={styles.issueLabel}
           style={{
             background: "none",
@@ -49,7 +51,7 @@ function ClicheInstanceRow({ instance }: { instance: ClicheInstance }) {
               fontStyle: "normal",
             }}
           >
-            [{instance.cliche_type}] · {instance.severity} · {instance.scene_title}
+            [{instance.cliche_type?.replaceAll("_", " ")}] · {instance.severity} · {instance.scene_title}
           </span>
         </button>
         {open && (
@@ -69,6 +71,7 @@ export function ClicheResultDisplay({ result }: { result: StructuredResult }) {
   if (!result.success || !result.data)
     return <p className={styles.empty}>{result.raw_text || "No result."}</p>;
   const data = result.data as unknown as ClicheAnalysisResponse;
+  const total = data.total_count ?? 0;
   return (
     <div>
       <div className={styles.summaryRow} style={{ marginBottom: "0.5rem" }}>
@@ -76,9 +79,7 @@ export function ClicheResultDisplay({ result }: { result: StructuredResult }) {
           {data.overall_rating?.replace("_", " ") ?? "—"}
         </span>
         <span className={styles.instanceCount}>
-          {data.total_count === 0
-            ? "No clichés found"
-            : `${data.total_count} cliché${data.total_count !== 1 ? "s" : ""} found`}
+          {total === 0 ? "No clichés found" : `${total} cliché${total !== 1 ? "s" : ""} found`}
         </span>
       </div>
       {data.summary && <p className={styles.summaryText}>{data.summary}</p>}
@@ -87,9 +88,14 @@ export function ClicheResultDisplay({ result }: { result: StructuredResult }) {
           {data.density_note}
         </p>
       )}
-      {data.categories.map(
+      {data.genre_context && (
+        <p className={styles.issueMeta} style={{ marginBottom: "0.5rem" }}>
+          <strong>Genre:</strong> {data.genre_context}
+        </p>
+      )}
+      {data.categories?.map(
         (cat, i) =>
-          cat.instances.length > 0 && (
+          cat.instances?.length > 0 && (
             <div key={i} className={styles.checkGroup}>
               <span className={styles.checkLabel}>
                 {cat.name} ({cat.count})
@@ -100,7 +106,7 @@ export function ClicheResultDisplay({ result }: { result: StructuredResult }) {
             </div>
           ),
       )}
-      {data.strengths.length > 0 && (
+      {data.strengths?.length > 0 && (
         <div className={styles.checkGroup}>
           <span className={styles.checkLabel} style={{ color: "var(--color-success)" }}>
             Strengths
@@ -132,6 +138,8 @@ function CharacterDimensionRow({ char }: { char: CharacterDimensionEntry }) {
   return (
     <div className={styles.checkGroup}>
       <button
+        type="button"
+        aria-expanded={open}
         className={styles.checkLabel}
         style={{
           background: "none",
@@ -167,7 +175,7 @@ function CharacterDimensionRow({ char }: { char: CharacterDimensionEntry }) {
       </button>
       {open && (
         <div style={{ paddingLeft: "1rem", display: "flex", flexDirection: "column", gap: "0.3rem" }}>
-          {char.strengths.length > 0 && (
+          {char.strengths?.length > 0 && (
             <div>
               <span className={styles.issueMeta} style={{ color: "var(--color-accent-secondary)" }}>
                 Strengths
@@ -183,7 +191,7 @@ function CharacterDimensionRow({ char }: { char: CharacterDimensionEntry }) {
               ))}
             </div>
           )}
-          {char.gaps.length > 0 && (
+          {char.gaps?.length > 0 && (
             <div>
               <span className={styles.issueMeta} style={{ color: "var(--color-warning)" }}>
                 Gaps
@@ -209,7 +217,7 @@ function CharacterDimensionRow({ char }: { char: CharacterDimensionEntry }) {
               <strong>Relationships:</strong> {char.relationship_depth}
             </p>
           )}
-          {char.recommendations.length > 0 && (
+          {char.recommendations?.length > 0 && (
             <div>
               <span className={styles.issueMeta}>Recommendations</span>
               {char.recommendations.map((r, i) => (
@@ -230,6 +238,7 @@ export function CharacterDimensionalityDisplay({ result }: { result: StructuredR
   if (!result.success || !result.data)
     return <p className={styles.empty}>{result.raw_text || "No result."}</p>;
   const data = result.data as unknown as CharacterDimensionalityResult;
+  const characters = data.characters ?? [];
   return (
     <div>
       <div className={styles.summaryRow} style={{ marginBottom: "0.5rem" }}>
@@ -237,7 +246,7 @@ export function CharacterDimensionalityDisplay({ result }: { result: StructuredR
           {data.overall_rating?.replace("_", " ") ?? "—"}
         </span>
         <span className={styles.instanceCount}>
-          {data.characters.length} character{data.characters.length !== 1 ? "s" : ""}
+          {characters.length} character{characters.length !== 1 ? "s" : ""}
         </span>
       </div>
       {data.summary && <p className={styles.summaryText}>{data.summary}</p>}
@@ -246,7 +255,7 @@ export function CharacterDimensionalityDisplay({ result }: { result: StructuredR
           {data.cast_balance}
         </p>
       )}
-      {(data.characters ?? []).map((char, i) => (
+      {characters.map((char, i) => (
         <CharacterDimensionRow key={i} char={char} />
       ))}
       {data.ensemble_dynamics && (
