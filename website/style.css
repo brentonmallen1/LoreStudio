@@ -1094,7 +1094,8 @@ main:focus {
 }
 .more a,
 .doc p a,
-.doc li a {
+.doc li a,
+dd a {
   color: var(--color-accent);
   font-weight: 600;
   text-underline-offset: 5px;
@@ -1240,6 +1241,9 @@ kbd {
 }
 .steps.three b::before {
   content: counter(step) ". ";
+}
+.doc section > h3 {
+  margin-top: 56px;
 }
 .list {
   margin-top: 28px;
