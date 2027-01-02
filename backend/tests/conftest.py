@@ -63,10 +63,12 @@ def _uploads_in_tmp(tmp_path, monkeypatch):
 @pytest.fixture(autouse=True)
 def _backups_in_tmp(tmp_path, monkeypatch):
     """Backups, and the copy every story delete keeps (services/deleted_stories.py), land in
-    the test's own folder, never the developer's data/backups."""
+    the test's own folder, never the developer's data/backups. Nor in their second folder, where
+    each new backup also deletes the oldest."""
     from app.config import settings
 
     monkeypatch.setattr(settings, "backups_path", str(tmp_path / "backups"))
+    monkeypatch.setattr(settings, "backups_copy_path", "")
 
 
 @pytest.fixture(autouse=True)
