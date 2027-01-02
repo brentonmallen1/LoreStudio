@@ -257,7 +257,8 @@ function FirstPassGapsDisplay({
             <SevIcon size={12} style={{ color: SEVERITY_COLOR[gap.severity], flexShrink: 0, marginTop: 2 }} />
             <div className={styles.issueBody}>
               <span className={styles.issueLabel}>
-                [{gap.area?.replaceAll("_", " ")}] {gap.finding}
+                {gap.area && `[${gap.area.replaceAll("_", " ")}] `}
+                {gap.finding}
               </span>
               {gap.scene_references?.length > 0 && (
                 <span className={styles.issueMeta}>{gap.scene_references.join(" · ")}</span>
@@ -272,10 +273,11 @@ function FirstPassGapsDisplay({
 }
 
 export function FirstPassResultDisplay({ result }: { result: StructuredResult }) {
-  if (!result.success || !result.data)
-    return <p className={styles.empty}>{result.raw_text || "No result."}</p>;
+  // A failed run comes with `raw_data` only when `usableFirstPass` found sections to draw in it.
+  const data = result.success ? result.data : result.raw_data;
+  if (!data) return <p className={styles.empty}>{result.raw_text || "No result."}</p>;
   const gaps =
-    ((result.data as Record<string, unknown>).gaps as Array<{
+    (data.gaps as Array<{
       area: string;
       finding: string;
       severity: string;

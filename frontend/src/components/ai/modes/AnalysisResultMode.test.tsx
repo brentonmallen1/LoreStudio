@@ -402,6 +402,8 @@ describe("an analysis opened in the Assistant", () => {
     tokens_out: null,
     model: "",
   });
+  /** Drawn section by section, so one bad section need not cost the others. */
+  const PARTIAL = ["economy-analysis", "pacing-analysis", "first-pass"];
   /** The result's words in the Chronicle and in the panel, which must agree. */
   async function bothPlaces(feature: string, result: unknown): Promise<string> {
     const chronicle = sameIds((await openInChronicle(run(feature, result))).innerHTML);
@@ -417,8 +419,10 @@ describe("an analysis opened in the Assistant", () => {
     const cut = json.slice(0, json.length / 2);
     const fence = "```";
     const unread = [
-      failed(json, data),
-      failed("", data),
+      // Parsed, and missing the shape. Some analyses can still draw the sections that fit it.
+      ...(PARTIAL.includes(feature) ? [] : [failed(json, data), failed("", data)]),
+      failed(json, { [Object.keys(data)[0]]: { scene_ids: [SCENE_ID] }, overall_rating: "needs_work" }),
+      failed(json, {}),
       failed(json),
       failed(cut),
       failed(`${fence}json\n${json}\n${fence}`),
@@ -441,6 +445,57 @@ describe("an analysis opened in the Assistant", () => {
       );
       cleanup();
     }
+  });
+
+  /** An id as the server makes them. */
+  const ROW_ID = "0c9d3c1e-1111-4222-8333-444455556666";
+  const GAP = {
+    area: "arc_progress",
+    finding: "Her arc stalls",
+    severity: "moderate",
+    scene_references: "The Light",
+    suggestion: { scene_id: ROW_ID },
+  };
+  it.each([
+    [
+      "economy-analysis",
+      { thread_balance: section("The logs dominate"), scene_economy: 7, recommendations: "Cut a scene" },
+      ["Thread balance", "The logs dominate", "A detail", "Recommendations", "Cut a scene"],
+      ["Scene economy"],
+    ],
+    [
+      "pacing-analysis",
+      {
+        act_balance: section("Act two sags"),
+        tension_curve: { overall_rating: "needs_work", scene_ids: [ROW_ID] },
+        slow_spots: [{ scene_id: ROW_ID, success: false }],
+        pacing_strengths: ["The storm", { scene_id: ROW_ID }, null, ROW_ID, "needs_work"],
+        recommendations: ['{"scene_id": "x"}'],
+      },
+      ["Act balance", "Act two sags", "A detail", "Strengths", "The storm"],
+      ["Tension curve", "Slow spots", "Recommendations"],
+    ],
+    [
+      "first-pass",
+      {
+        goal_alignment: ["On course"],
+        arc_progress: { summary: { success: true }, details: ["She wavers", 3] },
+        gaps: [GAP, { scene_id: ROW_ID }, "overall_rating"],
+      },
+      ["On course", "Arc progress", "She wavers", "Intent gaps (1)", "[arc progress] Her arc stalls"],
+      ["Tone consistency"],
+    ],
+    ["first-pass", { goal_alignment: false, gaps: [GAP] }, ["Her arc stalls"], ["Goal alignment"]],
+  ])("%s keeps the sections that fit when one does not", async (feature, raw, shows, hides) => {
+    // Given a reply that parsed, with sections of the wrong type among the good ones
+    const shown = await bothPlaces(feature, failed(JSON.stringify(raw), raw));
+    // Then what can be read is there, and is said to be partial
+    expect(shown).toContain("Some sections couldn't be validated. Showing partial results.");
+    for (const words of shows) expect(shown).toContain(words);
+    // And a section that cannot be read is left out, not printed as it is stored
+    for (const words of hides) expect(shown).not.toContain(words);
+    expect(shown).not.toMatch(/success|[a-z]_[a-z]|object Object|[{}]|undefined|null|false/i);
+    expect(shown).not.toContain(ROW_ID);
   });
 
   it.each(ANSWERED)("%s keeps the app's own sentence about what went wrong", async (feature) => {

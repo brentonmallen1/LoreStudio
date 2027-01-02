@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { usableFirstPass, usableSections } from "./partial";
+import { PACING_SCHEMA } from "./schemas";
+
+const ID = "0c9d3c1e-1111-4222-8333-444455556666";
+
+describe("usableSections", () => {
+  it("keeps a section in whichever readable shape it came", () => {
+    const raw = { act_balance: "Act two sags", tension_curve: ["It climbs", 4], slow_spots: "The ferry" };
+    expect(usableSections(raw, PACING_SCHEMA)).toEqual({
+      act_balance: { summary: "Act two sags", details: [] },
+      tension_curve: { summary: "", details: ["It climbs"] },
+      slow_spots: ["The ferry"],
+    });
+  });
+
+  it.each([
+    ["no reply", null],
+    ["a list", ["Act two sags"]],
+    ["another shape", { pacing: "slow" }],
+    ["empty sections", { act_balance: { summary: "", details: [] }, slow_spots: [], recommendations: " " }],
+    ["a flag, a stored name and an id", { act_balance: true, tension_curve: "needs_work", slow_spots: [ID] }],
+    ["JSON inside a section", { act_balance: '{"summary": "Act two sags"}' }],
+  ])("finds nothing to draw in %s", (_name, raw) => {
+    expect(usableSections(raw, PACING_SCHEMA)).toBeNull();
+  });
+
+  it("keeps a sentence that only looks like a list, and a title of one word", () => {
+    const raw = { slow_spots: ["[The ferry] drags", "Epilogue"] };
+    expect(usableSections(raw, PACING_SCHEMA)).toEqual(raw);
+  });
+});
+
+describe("usableFirstPass", () => {
+  it("keeps the gaps that say what they found", () => {
+    const raw = {
+      gaps: [
+        { finding: "Her arc stalls", area: 3, scene_references: [ID, "The Light"] },
+        { area: "tone" },
+        1,
+      ],
+    };
+    expect(usableFirstPass(raw, [])).toEqual({
+      gaps: [
+        {
+          finding: "Her arc stalls",
+          area: "",
+          severity: undefined,
+          scene_references: ["The Light"],
+          suggestion: "",
+        },
+      ],
+    });
+  });
+
+  it("finds nothing when no gap does", () => {
+    expect(usableFirstPass({ gaps: [{}] }, [])).toBeNull();
+    expect(usableFirstPass("gaps", [])).toBeNull();
+  });
+});
