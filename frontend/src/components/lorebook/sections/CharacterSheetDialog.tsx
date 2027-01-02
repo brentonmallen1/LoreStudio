@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { downloadCharacterSheet } from "../../../api/characterSheet";
+import { api } from "../../../api/client";
 import { toast } from "../../../stores/toastStore";
 import type { Character } from "../../../types";
 import type { PaperSize, SheetPart } from "../../../types/characterSheet";
@@ -31,6 +32,9 @@ const PAPERS: { id: PaperSize; label: string }[] = [
   { id: "a4", label: "A4" },
 ];
 
+/** The portraits the server prints (PORTRAIT_FORMATS in character_sheet.py). */
+const PRINTS = ["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"];
+
 /** Choose what goes on a character's printed sheet, and download it. */
 export default function CharacterSheetDialog({
   character,
@@ -42,6 +46,25 @@ export default function CharacterSheetDialog({
   const [parts, setParts] = useState(() => PARTS.filter((p) => p.starts).map((p) => p.id));
   const [paper, setPaper] = useState<PaperSize>("letter");
   const [busy, setBusy] = useState(false);
+  const [portraitType, setPortraitType] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    api
+      .listAssets(character.story_id)
+      .then((assets) => {
+        const portrait = assets.find((asset) =>
+          asset.attachments.some(
+            (a) => a.object_type === "character" && a.object_id === character.id && a.role === "portrait",
+          ),
+        );
+        if (current) setPortraitType(portrait?.mime_type ?? null);
+      })
+      .catch(() => {}); // Only the line about the portrait needs this; the sheet downloads without it
+    return () => {
+      current = false;
+    };
+  }, [character.id, character.story_id]);
 
   const toggle = (id: SheetPart) =>
     setParts((now) => (now.includes(id) ? now.filter((p) => p !== id) : [...now, id]));
@@ -121,6 +144,11 @@ export default function CharacterSheetDialog({
           The parts that start off give away the most. Background and the traits you added can also give the
           story away.
         </p>
+        {portraitType && !PRINTS.includes(portraitType) && (
+          <p className={styles.hint}>
+            This portrait&apos;s file type can&apos;t be printed. Use a PNG or JPEG to include one.
+          </p>
+        )}
       </div>
     </Modal>
   );
