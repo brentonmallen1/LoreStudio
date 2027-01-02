@@ -332,6 +332,11 @@
   line-height: 1.4;
 }
 
+.note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
 /* Summary row — cliche and character depth headers */
 .summaryRow {
   display: flex;
