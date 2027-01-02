@@ -40,6 +40,7 @@ export default function LogDetail({ logId, onOpenJob }: Props) {
   if (missing) return <p className={styles.empty}>This entry no longer exists.</p>;
   if (!log) return <p className={styles.empty}>Loading…</p>;
 
+  const feature = (log.metadata_?.feature as string) ?? "";
   const jobId = log.metadata_?.job_id as string | undefined;
   const prompt = plainText(log.metadata_?.prompt);
   const response = plainText(log.metadata_?.response);
@@ -73,11 +74,8 @@ export default function LogDetail({ logId, onOpenJob }: Props) {
       ) : log.event_type === "analysis_run" ? (
         <>
           <p className={styles.sentence}>{plainText(log.description)}</p>
-          <AskAboutAnalysis
-            log={log}
-            label={FEATURE_META[(log.metadata_?.feature as string) ?? ""]?.label ?? "this analysis"}
-          />
-          <AnalysisResult log={log} />
+          <AskAboutAnalysis log={log} label={FEATURE_META[feature]?.label ?? "this analysis"} />
+          <AnalysisResult feature={feature} result={log.metadata_?.result} />
         </>
       ) : log.event_type === "editorial_pass" ? (
         <EditorialReportCard

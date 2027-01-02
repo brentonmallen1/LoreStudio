@@ -3,6 +3,7 @@ import { useAIStore, type AISession } from "../../../stores/aiStore";
 import { useAIModeState } from "../../../hooks/useAIModeState";
 import { aiFeatureLabel } from "../../../lib/ai/features.generated";
 import AIModeWrapper from "../AIModeWrapper";
+import AnalysisResult from "../../chronicle/analysis/AnalysisResult";
 import JsonValue from "../JsonValue";
 import MessageList from "../shared/MessageList";
 import MentionComposer from "../shared/MentionComposer";
@@ -42,9 +43,13 @@ export default function AnalysisResultMode({ session }: { session: AISession }) 
       }
     >
       {result && (
-        <div className={styles.result}>
-          <JsonValue value={result.data} />
-        </div>
+        <section className={styles.result} aria-label="Result">
+          <AnalysisResult
+            feature={result.feature}
+            result={result.data}
+            fallback={<JsonValue value={result.data} />}
+          />
+        </section>
       )}
 
       <MessageList

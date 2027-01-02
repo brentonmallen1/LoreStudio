@@ -93,7 +93,7 @@ export function ContinuityResultDisplay({ result }: { result: StructuredResult }
               />
               <div className={styles.issueBody}>
                 <span className={styles.issueLabel}>{issue.description}</span>
-                {issue.scene_references.length > 0 && (
+                {issue.scene_references?.length > 0 && (
                   <span className={styles.issueMeta}>{issue.scene_references.join(" · ")}</span>
                 )}
                 <p className={styles.issueDetail}>{issue.explanation}</p>
@@ -144,10 +144,10 @@ export function ThemeResultDisplay({ result }: { result: StructuredResult }) {
               style={{ background: STRENGTH_COLOR[theme.strength] ?? "var(--color-text-muted)" }}
             />
             <span className={styles.themeName}>{theme.name}</span>
-            <span className={styles.themeMeta}>{theme.strength.replace("_", " ")}</span>
+            <span className={styles.themeMeta}>{theme.strength?.replace("_", " ")}</span>
           </div>
           <p className={styles.themeDesc}>{theme.description}</p>
-          {theme.scenes.length > 0 && <p className={styles.issueMeta}>{theme.scenes.join(" · ")}</p>}
+          {theme.scenes?.length > 0 && <p className={styles.issueMeta}>{theme.scenes.join(" · ")}</p>}
         </div>
       ))}
       {data.motifs?.length > 0 && (
@@ -199,7 +199,7 @@ export function PlotHolesResultDisplay({ result }: { result: StructuredResult })
               />
               <div className={styles.issueBody}>
                 <span className={styles.issueLabel}>{hole.description}</span>
-                {hole.scene_references.length > 0 && (
+                {hole.scene_references?.length > 0 && (
                   <span className={styles.issueMeta}>{hole.scene_references.join(" · ")}</span>
                 )}
                 <p className={styles.issueDetail}>{hole.explanation}</p>
@@ -257,9 +257,9 @@ function FirstPassGapsDisplay({
             <SevIcon size={12} style={{ color: SEVERITY_COLOR[gap.severity], flexShrink: 0, marginTop: 2 }} />
             <div className={styles.issueBody}>
               <span className={styles.issueLabel}>
-                [{gap.area}] {gap.finding}
+                [{gap.area?.replaceAll("_", " ")}] {gap.finding}
               </span>
-              {gap.scene_references.length > 0 && (
+              {gap.scene_references?.length > 0 && (
                 <span className={styles.issueMeta}>{gap.scene_references.join(" · ")}</span>
               )}
               {gap.suggestion && <p className={styles.issueSuggestion}>{gap.suggestion}</p>}
