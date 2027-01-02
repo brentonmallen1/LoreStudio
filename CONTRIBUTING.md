@@ -41,6 +41,7 @@ docs/             for people running LoreStudio
 | `scripts/check-size.py` | File-length budget. Files over it are locked at their size and may only shrink |
 | `scripts/check-tokens.py` | No hard-coded colors, no undefined tokens |
 | `scripts/check-docs.py` | Markdown only where it ships; every relative link resolves |
+| `scripts/check-spelling.py` | American spelling in everything people read; `ALLOWED` holds the exceptions, each with its reason |
 | ruff, ty | Backend lint, format, types |
 | pytest with coverage | Backend tests; `fail_under` in `backend/pyproject.toml` is a ratchet |
 | prettier, tsc, eslint | Frontend format, types, lint; the warning cap only goes down |

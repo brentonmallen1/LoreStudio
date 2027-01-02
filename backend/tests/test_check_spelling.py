@@ -113,6 +113,10 @@ def test_every_allowance_has_a_reason():
     assert all(a.words and a.where and a.reason for a in spelling.ALLOWED)
 
 
+def test_the_repo_passes():
+    assert spelling.check(ROOT) == []
+
+
 # The words ----------------------------------------------------------------------------------
 
 
