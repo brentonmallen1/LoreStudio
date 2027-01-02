@@ -1,6 +1,9 @@
 """Automatic versions are kept as differences from the manual version before them: deleting
 that manual version must not take them with it."""
 
+from pathlib import Path
+
+from app.config import settings
 from app.models import Character
 from app.models.snapshot import StorySnapshot
 from app.services import snapshot_service as svc
@@ -47,3 +50,12 @@ def test_the_delete_route_keeps_them_too(client, db_session, test_user, tmp_path
 
     r = client.post(f"/api/stories/{story.id}/snapshots/{auto.id}/restore", json={"create_safety_backup": False})
     assert r.status_code == 200, r.text
+
+
+def test_a_snapshot_lands_in_the_tests_own_folder(db_session, test_user, tmp_path):
+    """No folder named here: conftest keeps every test out of the developer's data/snapshots."""
+    assert Path(settings.snapshots_path).is_relative_to(tmp_path)
+    story = build_full_story(db_session, test_user)
+    snapshot = svc.create_snapshot(story.id, db_session, trigger="manual", name="Draft one", force=True)
+
+    assert [p.name for p in tmp_path.rglob("*.zip")] == [f"{snapshot.id}.lorestudio.zip"]

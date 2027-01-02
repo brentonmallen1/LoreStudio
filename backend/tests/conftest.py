@@ -70,6 +70,15 @@ def _backups_in_tmp(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _snapshots_in_tmp(tmp_path, monkeypatch):
+    """A version's archive lands in the test's own folder, never the developer's data/snapshots,
+    where made-up stories would sit beside the real ones."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "snapshots_path", str(tmp_path / "snapshots"))
+
+
+@pytest.fixture(autouse=True)
 def _fresh_model_gate():
     """Every test starts with an idle model gate: a reply in one test must not hold the next
     test's jobs in its cool-down (doc 21 P3)."""
