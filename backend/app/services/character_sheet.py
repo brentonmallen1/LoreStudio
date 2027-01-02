@@ -13,12 +13,15 @@ Some of the form is private, and the rules are kept here, so every caller gets t
 from __future__ import annotations
 
 import html
+import mimetypes
 import re
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 from sqlalchemy.orm import Session
 
@@ -185,12 +188,18 @@ def _relationships(c: Character, *, hidden: bool) -> list[CharacterRelationship]
     return [r for r in c.relationships_out if not r.is_suggested and (r.visibility == "hidden") is hidden]
 
 
-#: A purpose's words on the form, where its stored value does not already say it.
+#: A purpose's words on the form (relationshipPurposes.ts). One the author typed prints as typed.
 _PURPOSES = {
     "conflict-driver": "Drives conflict",
+    "ally": "Ally",
+    "foil": "Foil",
     "growth-catalyst": "Pushes them to change",
+    "emotional-anchor": "Emotional anchor",
     "twist-setup": "Sets up a twist",
+    "comic-relief": "Comic relief",
     "exposition-vehicle": "Carries information",
+    "obstacle": "Obstacle",
+    "mirror": "Mirror",
     "wisdom-source": "Source of advice",
     "past-connection": "Tie to the past",
     "structure-provider": "Marks the turns",
@@ -198,7 +207,7 @@ _PURPOSES = {
 
 
 def _relationship_notes(r: CharacterRelationship) -> list[tuple[str, str]]:
-    purposes = (_PURPOSES.get(p) or _words(p.replace("-", " ")) for p in r.narrative_purpose or [])
+    purposes = (_PURPOSES.get(p, p) for p in r.narrative_purpose or [])
     return _lines(("What it is for", ", ".join(purposes)), ("Notes", r.notes))
 
 
@@ -412,8 +421,9 @@ _FACES = "\n".join(
 
 # Tables and not grid or flex where a page may end inside one: WeasyPrint breaks a table cell
 # between lines. An image it cannot read draws nothing, so the portrait's cell then closes up.
-# The answers' table is fixed: an automatic one measures every letter of them (`anywhere`), and
-# 2,000 words took 14 seconds to draw instead of half of one.
+# An automatic table measures every letter of its text (`anywhere`), which takes minutes for a
+# long answer. So the answers' table is fixed, and in the heading, which has to stay automatic for
+# the portrait's cell to close up, the long text (`.want`) has a set width and is never measured.
 _STYLE = """
 @page { margin: 64px 64px 96px; font: 400 12px/1.4 "DM Sans", sans-serif; color: #6a675f; }
 @page { @bottom-left { content: string(name); vertical-align: top; padding-top: 28px; } }
@@ -432,7 +442,7 @@ h1, h2, h3, h4, p, ul, dl, dd { margin: 0; padding: 0; }
 .photo img { display: block; width: 176px; height: 220px; margin-left: 48px; object-fit: cover; border-radius: 4px; }
 .role { font-size: 14px; line-height: 1.4; color: #6a675f; }
 h1 { font: 400 46px/1.15 "Merriweather", serif; letter-spacing: -0.01em; }
-.want { margin-top: 16px; max-width: 480px; font: italic 400 17px/1.6 "Merriweather", serif; }
+.want { margin-top: 16px; font: italic 400 17px/1.6 "Merriweather", serif; }
 .facts { width: 150px; padding-right: 40px; }
 dt { font-size: 12.5px; line-height: 1.3; color: #6a675f; break-after: avoid; }
 dd { margin-bottom: 14px; font-size: 14px; line-height: 1.4; font-weight: 600; }
@@ -474,16 +484,19 @@ def _html_block(block: Block) -> str:
     return "".join(out)
 
 
-def render_html(sheet: Sheet, *, page_size: PaperSize, today: date, portrait: str = "") -> str:
-    """The sheet as a page for WeasyPrint. `portrait` is the image's file:// address."""
+def render_html(sheet: Sheet, *, page_size: PaperSize, today: date, portrait: Path | None = None) -> str:
+    """The sheet as a page for WeasyPrint."""
     width, height = PAGE_SIZES[page_size]
+    # Short enough lines to read, and room for the portrait and the space beside it.
+    beside = width * 96 - 2 * 64 - (176 + 48 if portrait else 0)
+    want_width = min(480, int(beside))
     head = [
         f'<div class="role">{_e(sheet.role)}</div>' if sheet.role else "",
         f"<h1>{_e(sheet.name)}</h1>",
-        f'<div class="want">{"".join(_prose(sheet.want))}</div>' if sheet.want else "",
+        f'<div class="want" style="width: {want_width}px">{"".join(_prose(sheet.want))}</div>' if sheet.want else "",
     ]
-    photo = f'<div class="cell photo"><img src="{html.escape(portrait)}"></div>' if portrait else ""
-    facts = "".join(f"<dt>{_e(label)}</dt><dd>{_e(value)}</dd>" for label, value in sheet.facts)
+    photo = f'<div class="cell photo"><img src="{html.escape(portrait.as_uri())}"></div>' if portrait else ""
+    facts = "".join(f"<dt>{_e(label)}</dt><dd>{''.join(_prose(value))}</dd>" for label, value in sheet.facts)
     main = "".join(_html_block(b) for b in sheet.blocks)
     body = f'<div class="row head"><div class="cell">{"".join(head)}</div>{photo}</div>'
     if facts or main:
@@ -498,12 +511,29 @@ def render_html(sheet: Sheet, *, page_size: PaperSize, today: date, portrait: st
     )
 
 
-def document(page: str) -> weasyprint.HTML:
+def document(page: str, portrait: Path | None = None) -> weasyprint.HTML:
+    """The page, able to read its fonts and the portrait and nothing else.
+
+    An SVG portrait can point at any address or file, and WeasyPrint would fetch and print it.
+    What is refused is left off the page; the rest still prints.
+    """
     import weasyprint  # needs Pango; imported where it is used, as script_pdf does
+    from weasyprint.urls import URLFetcher, URLFetcherResponse
 
-    return weasyprint.HTML(string=page, base_url=f"{FONTS_DIR}/")
+    allowed = {*FONTS_DIR.glob("*.woff2"), portrait}
+
+    class OnlyItsOwnFiles(URLFetcher):
+        def fetch(self, url: str, headers: dict | None = None) -> URLFetcherResponse:
+            address = urlsplit(url)
+            path = Path(url2pathname(address.path))
+            if address.scheme != "file" or address.netloc or path not in allowed:
+                raise ValueError("Not one of the sheet's own files")
+            kind = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+            return URLFetcherResponse(url, path.read_bytes(), {"Content-Type": kind})
+
+    return weasyprint.HTML(string=page, base_url=f"{FONTS_DIR}/", url_fetcher=OnlyItsOwnFiles())
 
 
-def render_pdf(page: str) -> bytes:
+def render_pdf(page: str, portrait: Path | None) -> bytes:
     # A portrait straight from a camera is thousands of pixels wide; 300 to the inch is print.
-    return document(page).write_pdf(dpi=300)
+    return document(page, portrait).write_pdf(dpi=300)

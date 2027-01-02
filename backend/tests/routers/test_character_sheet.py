@@ -20,7 +20,7 @@ _PNG = bytes.fromhex(
 def printed(monkeypatch) -> list[str]:
     """Every page sent to the printer, which needs Pango and so stays out of these tests."""
     pages: list[str] = []
-    monkeypatch.setattr(character_sheet, "render_pdf", lambda page: pages.append(page) or b"%PDF-1.7 sheet")
+    monkeypatch.setattr(character_sheet, "render_pdf", lambda page, portrait: pages.append(page) or b"%PDF-1.7 sheet")
     return pages
 
 

@@ -321,7 +321,7 @@ def test_a_character_with_only_a_name_still_makes_a_sheet():
 
 
 def test_with_every_part_off_the_name_role_and_portrait_stay():
-    html = html_of(full_character(), (), portrait="file:///uploads/ada.png")
+    html = html_of(full_character(), (), portrait=Path("/uploads/ada.png"))
     assert text_of(html) == "Protagonist Ada Quill"
     assert 'src="file:///uploads/ada.png"' in html
 
@@ -376,6 +376,27 @@ def test_stored_choices_print_as_the_form_says_them():
     ):
         assert words in text
     assert "Slow" not in text and "_" not in text
+
+
+def test_a_purpose_reads_as_the_form_shows_it():
+    # Given every purpose the form offers, and two of the author's own
+    form = (BACKEND.parent / "frontend/src/lib/characters/relationshipPurposes.ts").read_text()
+    offered = dict(re.findall(r'value: "([^"]+)",\s*label: "([^"]+)"', form))
+    assert len(offered) == form.count('hint: "') > 0
+    character = Character(name="Ada")
+    bond = relation("r")
+    bond.narrative_purpose = [*offered, "co-conspirator", "her_rival"]
+    character.relationships_out = [bond]
+    # Then the known ones have their labels, and the author's are as typed
+    printed = ", ".join([*offered.values(), "co-conspirator", "her_rival"])
+    assert f"What it is for: {printed}" in text_of(html_of(character, ["planning"]))
+
+
+def test_a_key_fact_keeps_its_line_breaks():
+    character = Character(name="Ada", thinking="In maps.\n\nIn tides,\nthen in weather.", traits={"Home": "Here"})
+    html = html_of(character, ["key_facts"])
+    assert "<dd><p>In maps.</p><p>In tides,\nthen in weather.</p></dd>" in html
+    assert "<dd><p>Here</p></dd>" in html
 
 
 def test_a_trait_that_repeats_a_key_fact_prints_once():
@@ -449,13 +470,14 @@ def test_a_portrait_whose_file_is_gone_or_outside_the_uploads_is_left_out(db_ses
 
 RENDER = """
 import json, sys
+from pathlib import Path
 from app.services.character_sheet import document
 def words(box):
     return " ".join(b.text for b in box.descendants() if hasattr(b, "text"))
 out = []
-for html in json.load(sys.stdin):
+for html, portrait in json.load(sys.stdin):
     pages = []
-    for page in document(html).render().pages:
+    for page in document(html, portrait and Path(portrait)).render().pages:
         boxes = list(page._page_box.descendants())
         pages.append({
             "size": [round(page.width), round(page.height)],
@@ -469,8 +491,8 @@ json.dump(out, sys.stdout)
 """
 
 
-def draw(*htmls: str) -> list[list[dict]]:
-    """Each document's pages as WeasyPrint lays them out: size, text, foot, name's width, images."""
+def in_child(script: str, given: Any) -> Any:
+    """What a script prints as JSON, run where WeasyPrint is the real one."""
     env = {**os.environ, "PYTHONPATH": str(BACKEND)}
     if sys.platform == "darwin":
         env["DYLD_LIBRARY_PATH"] = "/opt/homebrew/lib"  # Pango, as `just backend` does
@@ -478,10 +500,19 @@ def draw(*htmls: str) -> list[list[dict]]:
     if probe.returncode and "cannot load library" in probe.stderr:
         pytest.skip("WeasyPrint's system libraries (Pango) are not installed")
     done = subprocess.run(
-        [sys.executable, "-c", RENDER], input=json.dumps(htmls), env=env, capture_output=True, text=True, cwd=BACKEND
+        [sys.executable, "-c", script], input=json.dumps(given), env=env, capture_output=True, text=True, cwd=BACKEND
     )
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
+
+
+def draw(*sheets: str | tuple[str, Path]) -> list[list[dict]]:
+    """Each sheet's pages as WeasyPrint lays them out: size, text, foot, name's width, images."""
+    return in_child(RENDER, [[s, None] if isinstance(s, str) else [s[0], str(s[1])] for s in sheets])
+
+
+def with_portrait(character: Character, portrait: Path, **kw: Any) -> tuple[str, Path]:
+    return html_of(character, portrait=portrait, **kw), portrait
 
 
 def prose(field: str, words: int = 2000) -> str:
@@ -534,9 +565,9 @@ def test_without_a_portrait_the_heading_takes_the_full_width(tmp_path):
     (tmp_path / "ada.png").write_bytes(PNG)
     (tmp_path / "broken.png").write_bytes(b"not an image")
     with_one, without, broken = draw(
-        html_of(full_character(), portrait=(tmp_path / "ada.png").as_uri()),
+        with_portrait(full_character(), tmp_path / "ada.png"),
         html_of(full_character()),
-        html_of(full_character(), portrait=(tmp_path / "broken.png").as_uri()),
+        with_portrait(full_character(), tmp_path / "broken.png"),
     )
     # Then the heading gives way to the portrait only when there is one to draw
     assert with_one[0]["images"] == 1
@@ -544,3 +575,96 @@ def test_without_a_portrait_the_heading_takes_the_full_width(tmp_path):
     assert without[0]["images"] == broken[0]["images"] == 0
     assert without[0]["name_width"] == 816 - 128
     assert broken[0]["name_width"] == pytest.approx(816 - 128, abs=1)
+
+
+#: Counts the lines WeasyPrint shapes. Time would depend on the machine; this does not.
+COUNT = """
+import json, sys
+from pathlib import Path
+from weasyprint.text import line_break
+from app.services.character_sheet import document
+calls, shape = 0, line_break.split_first_line
+def counted(*args, **kwargs):
+    global calls
+    calls += 1
+    return shape(*args, **kwargs)
+for module in list(sys.modules.values()):
+    if getattr(module, "split_first_line", None) is shape:
+        module.split_first_line = counted
+out = []
+for html, portrait in json.load(sys.stdin):
+    calls = 0
+    document(html, portrait and Path(portrait)).render()
+    out.append(calls)
+json.dump(out, sys.stdout)
+"""
+
+
+def test_a_long_line_under_the_name_is_not_measured_letter_by_letter(tmp_path):
+    # Given 300 words under the name, with and without a portrait
+    (tmp_path / "ada.png").write_bytes(PNG)
+    character = Character(name="Ada", mission_statement=prose("want", 300))
+    sheets = [[html_of(character), None], list(map(str, with_portrait(character, tmp_path / "ada.png")))]
+    # Then the work follows the number of words, not of letters (there are about 2,000)
+    for shaped in in_child(COUNT, sheets):
+        assert 0 < shaped < 300
+
+
+def test_a_very_long_line_under_the_name_prints_whole_beside_a_portrait_or_not(tmp_path):
+    (tmp_path / "ada.png").write_bytes(PNG)
+    character = Character(name="Ada", mission_statement=prose("want"))
+    for size in ("letter", "a4"):
+        for pages in draw(
+            html_of(character, page_size=size), with_portrait(character, tmp_path / "ada.png", page_size=size)
+        ):
+            words = " ".join(p["text"] for p in pages).split()
+            assert not set(character.mission_statement.split()) - set(words)
+
+
+#: Prints a sheet to PDF and says which files it opened and which addresses it asked for.
+WATCH = """
+import json, sys
+from pathlib import Path
+from app.services.character_sheet import render_pdf
+html, portrait = json.load(sys.stdin)
+seen = []
+def watch(event, args):
+    if event in ("open", "urllib.Request", "socket.connect", "socket.getaddrinfo"):
+        seen.append(f"{event} {args[0]} {args[1] if event.startswith('socket') else ''}")
+sys.addaudithook(watch)
+pdf = render_pdf(html, Path(portrait))
+json.dump({"pdf": pdf[:5].decode(), "seen": seen}, sys.stdout)
+"""
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [
+        '<image href="{url}" width="9" height="9"/>',
+        '<style>@font-face {{ font-family: x; src: url("{url}") }}</style>',
+    ],
+)
+def test_a_portrait_cannot_make_the_server_fetch_anything_else(tmp_path, reference):
+    # Given an SVG portrait that points at a file beside it and at an address
+    secret = tmp_path / "secret.svg"
+    secret.write_text('<svg xmlns="http://www.w3.org/2000/svg" id="a" width="9" height="9"/>')
+    for url in (secret.as_uri(), "http://127.0.0.1:9/secret.svg"):
+        portrait = tmp_path / "ada portrait.svg"
+        shapes = '<rect width="5" height="5"/>' + reference.format(url=url)
+        portrait.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">{shapes}</svg>')
+        # When the sheet is printed
+        printed = in_child(WATCH, list(map(str, with_portrait(Character(name="Ada"), portrait))))
+        # Then it still prints, the portrait was read, and what it points at was not
+        assert printed["pdf"] == "%PDF-"
+        assert any("ada portrait.svg" in event for event in printed["seen"])
+        assert not [e for e in printed["seen"] if "secret" in e or e.startswith("socket")]
+
+
+def test_only_the_portrait_and_the_fonts_can_be_fetched(tmp_path):
+    (tmp_path / "ada.png").write_bytes(PNG)
+    (tmp_path / "other.png").write_bytes(PNG)
+    html, portrait = with_portrait(Character(name="Ada"), tmp_path / "ada.png")
+    wrong = html.replace("ada.png", "other.png")
+    climbing = html.replace("ada.png", "x/../ada.png")
+    drawn = [pages[0]["images"] for pages in draw((html, portrait), (wrong, portrait), (climbing, portrait), html)]
+    assert drawn == [1, 0, 0, 0]

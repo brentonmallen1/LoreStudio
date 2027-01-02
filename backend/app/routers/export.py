@@ -414,11 +414,11 @@ def get_character_sheet(
         character_sheet.build_sheet(character, parts),
         page_size=page_size,
         today=today,
-        portrait=portrait.as_uri() if portrait else "",
+        portrait=portrait,
     )
     filename = f"{_safe_name(character.name, 'Character')} - character sheet.pdf"
     return Response(
-        content=character_sheet.render_pdf(page),
+        content=character_sheet.render_pdf(page, portrait),
         media_type="application/pdf",
         headers={
             # A header is latin-1, so a name such as Nguyễn only fits in the encoded form.
