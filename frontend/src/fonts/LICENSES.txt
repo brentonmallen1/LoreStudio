@@ -1,4 +1,4 @@
-The fonts in this folder, served with LoreStudio. Each family's licence follows.
+The fonts in this folder, served with LoreStudio. Each family's license follows.
 
 ========================================================================
 Atkinson Hyperlegible
