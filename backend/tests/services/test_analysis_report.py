@@ -357,3 +357,12 @@ def test_a_section_the_reply_left_out_is_not_said_to_be_empty():
     prompt = render_report(AnalysisReport(feature="economy-analysis", data={"success": True, "data": data}))
     assert "Summary: The logs dominate" in prompt
     assert "Scene economy" not in prompt
+
+
+def test_a_check_that_ran_and_found_nothing_in_a_scene_still_shows():
+    """Given a perspective check with nothing to report, when it is rendered, then it says so."""
+    prompt = render_report(
+        AnalysisReport(feature="x", data={"scenes": [{"pov_drift": nlp.POVDriftResult().model_dump()}]})
+    )
+    assert "Pov drift" in prompt
+    assert "Findings: none" in prompt

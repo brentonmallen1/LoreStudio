@@ -60,8 +60,9 @@ def _lines(value: Any) -> list[str]:
     if isinstance(value, dict):
         out: list[str] = []
         for key, item in value.items():
-            # Validation fills in a section the reply left out, and nobody looked there.
-            if isinstance(item, dict) and all(part in ("", None, []) for part in item.values()):
+            # A section with an empty summary is one the reply left out and validation filled in. Only
+            # those can be told: a left-out list or count looks the same as one that found nothing.
+            if isinstance(item, dict) and "summary" in item and not any(item.values()):
                 continue
             if item == []:
                 item = "none"
