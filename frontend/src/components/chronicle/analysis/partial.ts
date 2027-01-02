@@ -50,8 +50,10 @@ export function usableSections(raw: unknown, schema: SectionConfig[]): Fields | 
 
 /** First-Pass also lists the gaps it found: those that say what they found are kept. */
 export function usableFirstPass(raw: unknown, schema: SectionConfig[]): Fields | null {
-  const found = isFields(raw) && Array.isArray(raw.gaps) ? raw.gaps.filter(isFields) : [];
-  const gaps = found
+  const given = isFields(raw) ? raw.gaps : null;
+  const gaps = (Array.isArray(given) ? given : [given])
+    // A gap given as a sentence is what it found, with no area or scenes to go with it.
+    .map((gap) => (isFields(gap) ? gap : { finding: gap }) as Fields)
     .filter((gap) => words(gap.finding))
     .map((gap) => ({
       // An area is one of a few stored names, which the report writes out as words.

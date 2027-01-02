@@ -32,6 +32,27 @@ describe("usableSections", () => {
 });
 
 describe("usableFirstPass", () => {
+  const gap = (fields: object) => ({
+    area: "",
+    severity: undefined,
+    finding: "",
+    scene_references: [],
+    suggestion: "",
+    ...fields,
+  });
+
+  it.each([
+    [
+      "a sentence in a list",
+      ["Her arc stalls after the storm", "overall_rating"],
+      { finding: "Her arc stalls after the storm" },
+    ],
+    ["a sentence alone", "Her arc stalls after the storm", { finding: "Her arc stalls after the storm" }],
+    ["one gap with no list", { area: "tone", finding: "Too light" }, { area: "tone", finding: "Too light" }],
+  ])("keeps %s", (_name, gaps, kept) => {
+    expect(usableFirstPass({ gaps }, [])).toEqual({ gaps: [gap(kept)] });
+  });
+
   it("keeps the gaps that say what they found", () => {
     const raw = {
       gaps: [
@@ -55,6 +76,7 @@ describe("usableFirstPass", () => {
 
   it("finds nothing when no gap does", () => {
     expect(usableFirstPass({ gaps: [{}] }, [])).toBeNull();
+    expect(usableFirstPass({ gaps: ["overall_rating"] }, [])).toBeNull();
     expect(usableFirstPass("gaps", [])).toBeNull();
   });
 });

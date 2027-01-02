@@ -485,6 +485,7 @@ describe("an analysis opened in the Assistant", () => {
       ["On course", "Arc progress", "She wavers", "Intent gaps (1)", "[arc progress] Her arc stalls"],
       ["Tone consistency"],
     ],
+    ["first-pass", { gaps: ["Her arc stalls"] }, ["Intent gaps (1)", "Her arc stalls"], ["Goal alignment"]],
     ["first-pass", { goal_alignment: false, gaps: [GAP] }, ["Her arc stalls"], ["Goal alignment"]],
   ])("%s keeps the sections that fit when one does not", async (feature, raw, shows, hides) => {
     // Given a reply that parsed, with sections of the wrong type among the good ones
