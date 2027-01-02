@@ -41,6 +41,15 @@ class ReportSection:
         return f"the first {self.sent:,} of {self.total:,} characters" if self.sent < self.total else "all of it"
 
 
+def _without_empty_lists(value: Any) -> Any:
+    """The value with its empty lists taken out, at every depth."""
+    if isinstance(value, dict):
+        return {key: kept for key, item in value.items() if (kept := _without_empty_lists(item)) != []}
+    if isinstance(value, list):
+        return [kept for item in value if (kept := _without_empty_lists(item)) != []]
+    return value
+
+
 def _answer(data: Any) -> Any:
     """The findings inside a stored result: an Assistant analysis is logged in an envelope."""
     if not (isinstance(data, dict) and isinstance(data.get("success"), bool)):
@@ -49,9 +58,7 @@ def _answer(data: Any) -> Any:
         return answer
     # This reply missed its shape, so an empty list in it may be a finding that was lost: the panel
     # leaves it out (`partial.ts`), and it must not read as "none" here.
-    raw = data.get("raw_data")
-    if isinstance(raw, dict):
-        raw = {key: value for key, value in raw.items() if value != []}
+    raw = _without_empty_lists(data.get("raw_data"))
     if _lines(raw):
         return raw
     # The gateway names the model only when one replied. That reply could not be read, and the panel
@@ -62,10 +69,15 @@ def _answer(data: Any) -> Any:
 
 
 def _lines(value: Any) -> list[str]:
-    """Names and values, one a line, indented under what they belong to. Empty ones are left out."""
+    """
+    Names and values, one a line, indented under what they belong to. Empty ones are left out,
+    except a list: a search that found nothing is an answer, and reads as "none".
+    """
     if isinstance(value, dict):
         out: list[str] = []
         for key, item in value.items():
+            if item == []:
+                item = "none"
             if _STORED_KEY.search(key) or not (under := _lines(item)):
                 continue
             name = " ".join(key.replace("_", " ").split())
@@ -117,9 +129,6 @@ def render_report(report: AnalysisReport) -> ReportSection:
     feature = get_feature(report.feature)
     title = " ".join(report.heading.split()) or (feature.label if feature else report.feature)
     answer = _answer(report.data)
-    if isinstance(answer, dict):
-        # A search that found nothing is an answer. A missing list stays missing: nothing is known of it.
-        answer = {key: "none" if value == [] else value for key, value in answer.items()}
     text = "\n".join(_lines(answer if isinstance(answer, dict | list) else {"result": answer}))
     text = text or "Nothing was stored for this analysis."
     # Made plain after the cut, which can leave a line of nothing but marks. The counts are of the

@@ -155,7 +155,7 @@ def test_a_report_reads_as_names_and_values_without_how_it_is_stored(feature):
 
 
 def test_empty_fields_are_left_out_with_their_names():
-    prompt = _prompt({"summary": "Sound", "note": " ", "arc": {"summary": "", "details": []}, "count": 0})
+    prompt = _prompt({"summary": "Sound", "note": " ", "arc": {"summary": "", "details": None}, "count": 0})
     assert "Summary: Sound" in prompt
     assert "Count: 0" in prompt
     for name in ("Note", "Arc", "Details", "none"):
@@ -168,6 +168,18 @@ def test_empty_fields_are_left_out_with_their_names():
         (nlp.EntitySuggestionsResponse().model_dump(), ["Character suggestions: none", "Location suggestions: none"]),
         (_logged(ai.PlotHoleDetectionResponse()), ["Holes: none", "Logic gaps: none", "Overall rating: fair"]),
         (_logged(ai.ContinuityCheckResponse()), ["Issues: none"]),
+        # A clean scene, its empty list two levels down
+        (
+            nlp.ProseNLPResponse(
+                checks_run=["repeated_words"],
+                scenes=[
+                    nlp.SceneNLPAnalysis(
+                        scene_id=SCENE_ID, scene_title="The Light", repeated_words=nlp.RepeatedWordResult()
+                    )
+                ],
+            ).model_dump(),
+            ["    Repeated words:", "      Findings: none", "      Window chars: 200"],
+        ),
     ],
 )
 def test_an_analysis_that_found_nothing_says_none(data, says):
@@ -187,8 +199,14 @@ def test_an_analysis_that_found_nothing_says_none(data, says):
         {"summary": "Sound", "holes": [{}, None, {"scene_id": SCENE_ID}]},
         # A reply that missed its shape: the panel leaves its empty lists out as unread
         {"success": False, "raw_data": {"summary": "Sound", "holes": []}, "model": "m"},
+        {
+            "success": False,
+            "raw_data": {"summary": "Sound", "arc": {"gaps": []}, "holes": [[], {"a": []}]},
+            "model": "m",
+        },
+        {"success": False, "raw_data": {"summary": "Sound", "holes": [[]]}, "model": "m"},
         # Ids are never shown, so an empty list of them is not a finding
-        {"summary": "Sound", "scene_ids": []},
+        {"summary": "Sound", "scene_ids": [], "arc": {"scene_ids": []}},
     ],
 )
 def test_a_section_that_is_missing_or_unreadable_is_not_called_none(data):
