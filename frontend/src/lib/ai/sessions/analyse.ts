@@ -145,6 +145,8 @@ registerSessionType({
       undefined,
       undefined,
       session.mentionedRefs,
+      // With every question: the model keeps nothing between calls
+      session.result,
     );
   },
 
