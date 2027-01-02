@@ -9,8 +9,9 @@ import OutlineList from "../components/outliner/OutlineList";
 import OutlinePanel from "../components/outliner/OutlinePanel";
 import OutlineTimeCards from "../components/outliner/OutlineTimeCards";
 import PatternPicker from "../components/outliner/PatternPicker";
-import PatternStrip from "../components/outliner/PatternStrip";
+import PatternMoments from "../components/outliner/PatternMoments";
 import Tray from "../components/outliner/Tray";
+import { MomentsShown } from "../components/outliner/usePattern";
 import { TrayContext, useTray } from "../components/outliner/useTray";
 import { useInPanelPage } from "../components/panel/inPanelPage";
 import { useSummaryBatch } from "../components/story/useSummaryBatch";
@@ -20,8 +21,10 @@ import {
   OUTLINE_VIEWS,
   asOrder,
   asView,
+  loadMomentsShown,
   loadOrder,
   loadView,
+  saveMomentsShown,
   saveOrder,
   saveView,
   type OutlineOrder,
@@ -58,6 +61,7 @@ function OutlineFull({ storyId }: { storyId: string }) {
   const askedOrder = asOrder(params.get("order"));
   const [chosen, setChosen] = useState<OutlineView>(loadView);
   const [orderChosen, setOrderState] = useState<OutlineOrder>(loadOrder);
+  const [moments, setMoments] = useState(loadMomentsShown);
   const [started, setStarted] = useState<string | null>(null);
   const [filling, setFilling] = useState(false);
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
@@ -89,6 +93,11 @@ function OutlineFull({ storyId }: { storyId: string }) {
     setOrderState(next);
     saveOrder(next);
     if (askedView || askedOrder) setParams({}, { replace: true });
+  }
+
+  function showMoments(shown: boolean) {
+    setMoments(shown);
+    saveMomentsShown(shown);
   }
 
   /** A moment card's "Open in the Outline": the List, as the reader meets it, at that scene. */
@@ -181,8 +190,10 @@ function OutlineFull({ storyId }: { storyId: string }) {
           <div className={view === "cards" && !blank ? styles.wide : styles.content}>
             <div className={styles.withTray} data-narrow={narrow || undefined}>
               <div className={styles.outlineSide}>
-                {!blank && !summaries && <PatternStrip onReveal={revealScene} />}
-                {body}
+                {!blank && !summaries && (
+                  <PatternMoments shown={moments} onShown={showMoments} onReveal={revealScene} />
+                )}
+                <MomentsShown.Provider value={moments}>{body}</MomentsShown.Provider>
               </div>
               {!summaries && <Tray tray={tray} fold={narrow} />}
             </div>

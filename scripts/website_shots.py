@@ -72,7 +72,7 @@ def shots(token: str) -> list[Shot]:
         Shot(
             "dialogue", f"{s}/write/{talk}", (236, 100, 1138, 762), mode="writer", window=(1440, 900), click="Dialogue"
         ),
-        Shot("outline", f"{s}/outline", (108, 212, 704, 660)),
+        Shot("outline", f"{s}/outline", (108, 212, 704, 660), click="Show moments"),
         Shot("freewrite", f"{s}/freewrite", (105, 195, 990, 470)),
         Shot("screenplay", f"/stories/{script}/write/{script_scene}", (270, 140, 640, 670)),
         Shot("character", f"{s}/lorebook/characters/{eleanor}", (530, 66, 844, 575), mode="writer", window=(1440, 900)),

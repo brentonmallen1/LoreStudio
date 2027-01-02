@@ -28,31 +28,29 @@ export function inPatternOrder<T extends { id: string; name: string }>(sheets: T
   return [...sheets].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
 
-/** A moment of a pattern, and the scenes of this story that carry it. */
+/** A moment of a pattern, and the scenes of this story that carry it, in reading order. */
 export interface Moment {
   beat: Beat;
-  /** In reading order, each with how far through the story it sits (0 to 100). */
-  carriers: { node: StructureNode; at: number }[];
+  carriers: StructureNode[];
 }
 
 /**
- * Where the story stands against a pattern: each moment with the scenes that carry it (a
- * scene's `beat_id`), and how much of the story has words, as a share of its scenes.
- * `scenes` are the story's scenes in reading order (`sceneLeaves`).
+ * Where the story stands against a pattern: each moment, in the order they tend to fall, with
+ * the scenes that carry it (a scene's `beat_id`). `scenes` are in reading order (`sceneLeaves`).
  */
-export function patternStanding(
-  sheet: Pick<BeatSheet, "beats">,
-  scenes: StructureNode[],
-): { moments: Moment[]; written: number } {
-  const at = (i: number) => (scenes.length ? ((i + 0.5) / scenes.length) * 100 : 0);
-  const moments = [...sheet.beats]
+export function patternStanding(sheet: Pick<BeatSheet, "beats">, scenes: StructureNode[]): Moment[] {
+  return [...sheet.beats]
     .sort((a, b) => a.position_pct - b.position_pct)
-    .map((beat) => ({
-      beat,
-      carriers: scenes.flatMap((node, i) => (node.beat_id === beat.id ? [{ node, at: at(i) }] : [])),
-    }));
-  const written = scenes.length ? (scenes.filter((s) => s.word_count > 0).length / scenes.length) * 100 : 0;
-  return { moments, written };
+    .map((beat) => ({ beat, carriers: scenes.filter((node) => node.beat_id === beat.id) }));
+}
+
+/** The moments by where they tend to fall: the middle is the half between the two quarter
+ *  turns, both included, as every pattern here turns at each. A part with none is left out. */
+export function momentsByPart(moments: Moment[]): { part: string; moments: Moment[] }[] {
+  const partOf = (pct: number) => (pct < 25 ? "Beginning" : pct <= 75 ? "Middle" : "End");
+  return ["Beginning", "Middle", "End"]
+    .map((part) => ({ part, moments: moments.filter((m) => partOf(m.beat.position_pct) === part) }))
+    .filter((p) => p.moments.length);
 }
 
 const WHERE: [number, string][] = [
