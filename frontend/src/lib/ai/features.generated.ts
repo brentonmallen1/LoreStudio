@@ -50,7 +50,7 @@ export const AI_FEATURE_CLASS_LABELS: Record<AIFeatureClass, string> = {
 export const AI_FEATURE_CLASS_DESCRIPTIONS: Record<AIFeatureClass, string> = {
   "reflect": "Asks questions and points at your text. Never writes prose for you.",
   "analyse": "Returns structured findings about text you wrote.",
-  "option": "Offers short labelled alternatives for you to rewrite in your own words.",
+  "option": "Offers short labeled alternatives for you to rewrite in your own words.",
   "persona": "A character answers as themselves, within what they know.",
   "summarise": "Compresses your own text with nothing added.",
 };
@@ -508,7 +508,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     label: "Section Summary",
     group: "analyse",
     classification: "summarise",
-    description: "Summarises one act, chapter or section on its own terms.",
+    description: "Summarizes one act, chapter or section on its own terms.",
     context: ["Prose within the section", "Why the section is here"],
     budget: 32768,
     thinks: false,
@@ -604,7 +604,7 @@ export const AI_FEATURES: AIFeatureRow[] = [
     label: "What's Next?",
     group: "explore",
     classification: "option",
-    description: "Short labelled directions the scene could take.",
+    description: "Short labeled directions the scene could take.",
     context: ["Scene synopsis and why it's here", "Threads", "Character arcs", "Adjacent scenes"],
     budget: 16384,
     thinks: true,

@@ -6,7 +6,7 @@
   <Network>bridge</Network>
   <Support>https://github.com/brentonmallen1/LoreStudio/issues</Support>
   <Project>https://github.com/brentonmallen1/LoreStudio</Project>
-  <Overview>LoreStudio: a self-hosted workspace for novelists. Plan, organise and understand your story (characters, places, threads, the manuscript, research and its history) with optional AI help from your own Ollama. You do the writing. All-in-one: the app and its web interface in one container, data in one folder. See https://github.com/brentonmallen1/LoreStudio for documentation.</Overview>
+  <Overview>LoreStudio: a self-hosted workspace for novelists. Plan, organize and understand your story (characters, places, threads, the manuscript, research and its history) with optional AI help from your own Ollama. You do the writing. All-in-one: the app and its web interface in one container, data in one folder. See https://github.com/brentonmallen1/LoreStudio for documentation.</Overview>
   <Category>Productivity: Tools:</Category>
   <TemplateURL>https://raw.githubusercontent.com/brentonmallen1/LoreStudio/main/unraid/lorestudio.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/brentonmallen1/LoreStudio/main/docs/images/lorestudio-icon.png</Icon>

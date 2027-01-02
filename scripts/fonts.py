@@ -94,7 +94,7 @@ def main() -> None:
         "/* Made by scripts/fonts.py (`just fonts`) from Google Fonts. Do not edit by hand. */\n" + "".join(faces)
     )
     (OUT / "LICENSES.txt").write_text(
-        "The fonts in this folder, served with LoreStudio. Each family's licence follows.\n\n"
+        "The fonts in this folder, served with LoreStudio. Each family's license follows.\n\n"
         + "\n".join(f"{'=' * 72}\n{family}\n{'=' * 72}\n\n{licence(family)}" for family in families)
     )
     size = sum(f.stat().st_size for f in OUT.glob("*.woff2"))

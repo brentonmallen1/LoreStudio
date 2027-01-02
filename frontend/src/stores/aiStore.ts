@@ -445,7 +445,7 @@ export const useAIStore = create<AIStore>((set, get) => ({
         } else {
           // On abort, finalize with whatever was streamed so far
           const partial = get().sessions.find((s) => s.id === sessionId)?.streamingText ?? "";
-          get()._finalizeMessage(sessionId, partial || "⚠ Response cancelled.");
+          get()._finalizeMessage(sessionId, partial || "⚠ Response canceled.");
         }
       });
   },

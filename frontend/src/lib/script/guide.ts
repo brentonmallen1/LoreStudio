@@ -13,7 +13,7 @@ const WHAT: Record<ScriptElement, string> = {
   paren: "How the line is said",
   dialogue: "What they say",
   transition: "CUT TO:, FADE OUT. and the like",
-  centered: "A centred line",
+  centered: "A centered line",
   lyric: "Words sung",
 };
 

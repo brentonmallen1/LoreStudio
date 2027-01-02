@@ -8,7 +8,7 @@
 <h1 align="center">LoreStudio</h1>
 
 <p align="center">
-  <strong>Begin with an idea, forge an adventure.<br/>A private workspace for writing your story, organising its pieces and building the world it lives in. A desktop app for Mac and Windows, or self-hosted on your own server.</strong>
+  <strong>Begin with an idea, forge an adventure.<br/>A private workspace for writing your story, organizing its pieces and building the world it lives in. A desktop app for Mac and Windows, or self-hosted on your own server.</strong>
 </p>
 
 <p align="center">
@@ -100,7 +100,7 @@ who they are. The words, and every choice behind them, are yours.
   that stay quiet: a daily word goal, a target and deadline for the book, and a target per scene.
 - **`@Character`, `[[Place]]` and `"…"<Speaker>`** in the prose itself: mentions with hover
   cards, dialogue attributed to whoever says it.
-- **The story strip**: the whole book as a line of stops down the side, coloured by status,
+- **The story strip**: the whole book as a line of stops down the side, colored by status,
   point of view or findings.
 - **Any shape**: acts, chapters and scenes or your own levels, from flash fiction to multi-book
   epics, planned with beat sheets, the Snowflake method or MICE threads if you like.

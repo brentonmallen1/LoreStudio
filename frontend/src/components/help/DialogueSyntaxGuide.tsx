@@ -172,7 +172,7 @@ export function DialogueSyntaxContent() {
           Turn on <strong>Highlight dialogue</strong> in the scene's ⋯ menu under Type and width. Tagged lines
           are tinted, lines worked out from the prose are underlined with a dashed line, and lines nobody
           could be found for are amber. The prose and the Dialogue view agree; a line you have just typed is
-          coloured once the scene saves. To fix the amber ones, tag them, or use{" "}
+          colored once the scene saves. To fix the amber ones, tag them, or use{" "}
           <strong>Tag the dialogue</strong> in the ⋯ menu.
         </p>
       </div>

@@ -29,7 +29,7 @@ Every line of a script is one element: a **scene heading** (`INT. LIGHTHOUSE - N
 
 **Element guides** help while the format is new. Each element's words have a color of their own, like a code editor's syntax highlighting: headings, names, directions, dialogue and transitions each have their own, and action stays plain. The line you are writing has its element's name in the left margin, and an empty line says what it is for and where Tab takes it: _Who speaks, in capitals · Tab for transition_. Once you know the format, turn them off under the editor's **⋯ › Element guides** or in **Type and width**.
 
-Type `/` for every element by name: `/heading`, `/action`, `/character`, `/parenthetical`, `/transition`, `/centred`, `/lyric`, and `/together` for two speaking at once. `/dialogue` gives someone a line, as `^` does. A word of what you want finds it too: `/slugline`, `/wryly`, `/cut`.
+Type `/` for every element by name: `/heading`, `/action`, `/character`, `/parenthetical`, `/transition`, `/centered`, `/lyric`, and `/together` for two speaking at once. `/dialogue` gives someone a line, as `^` does. A word of what you want finds it too: `/slugline`, `/wryly`, `/cut`.
 
 As you type, the set words of a script are offered faintly after the cursor, and Tab takes them: `INT.` and `EXT.`, the places in your Lorebook after them, the time of day after `-`, transitions such as `CUT TO:` and `DISSOLVE TO:`, and a cue's `(V.O.)`, `(O.S.)` or `(CONT'D)`. In a play: `SCENE`, `ACT`, `BLACKOUT.`, `CURTAIN.`. When nothing is offered, Tab switches the element as below.
 
@@ -41,7 +41,7 @@ You never have to set an element by hand. If you know Final Draft, these work to
 - Typing `INT. ` or `EXT. ` at the start of a line starts a scene heading. A name in capitals followed by Enter becomes a cue (`BOOM!` stays action). A line in capitals ending `TO:` is a transition.
 - Headings, cues and transitions are typed in capitals for you.
 - In a cue, the characters in your Lorebook are offered as you type. A new name makes a new character: `MRS. HALE` becomes _Mrs. Hale_.
-- Two more elements are in the palette: a **centred line** (_Script: Centred line_, for THE END or a title over black) and a **lyric** (_Script: Lyric_), which prints in italics where dialogue sits and counts as the singer's line.
+- Two more elements are in the palette: a **centered line** (_Script: Centered line_, for THE END or a title over black) and a **lyric** (_Script: Lyric_), which prints in italics where dialogue sits and counts as the singer's line.
 - When two characters speak at once, put the cursor in the second speech and choose **Script: Speak at the same time** from the palette. The cue says "at the same time", and the printed page sets the two speeches side by side. Choose it again to undo it.
 - Pasting Fountain text (the plain-text screenplay format) brings it in as elements. A whole script opens as a new story through **Import** on the dashboard.
 
@@ -55,7 +55,7 @@ A script may open on `FADE IN:` above the first heading; that heading is still t
 
 ## The page
 
-A screenplay is counted in pages, about a minute of screen time each: Courier 12 point, 55 lines to a page, each element in its place. The page count LoreStudio shows comes from the same layout the printed script uses. A character's name starts at the same place on every cue, about a third of the way across, rather than being centred on its own length: that is how a screenplay is printed, so a name lines up with every other. (A stage play centres it.)
+A screenplay is counted in pages, about a minute of screen time each: Courier 12 point, 55 lines to a page, each element in its place. The page count LoreStudio shows comes from the same layout the printed script uses. A character's name starts at the same place on every cue, about a third of the way across, rather than being centered on its own length: that is how a screenplay is printed, so a name lines up with every other. (A stage play centers it.)
 
 Choose the script's form under **Intended length** in **Story identity**: a short film, a TV half-hour, a TV hour or a feature. Its length is counted in pages, and **Numbers** shows the pages against that form and its running time at a minute a page (a rule of thumb: quick dialogue plays faster, and a line of action can take a minute to play; for a play it is rougher still), each act's pages, how much of the script is speech, and any scene over three pages. **Pacing** measures each scene in eighths of a page, as a script breakdown does, with a dashed line at three pages, and **Who is on the page** gives each character's screen time: the pages of the scenes they are in, counted as if they are there for the whole of each scene, so someone who only passes through comes out high. The readings Numbers keeps over time keep the pages too, so **Compare** tells you how many pages a draft gained or lost.
 
@@ -78,17 +78,17 @@ Some tools change for a script. **Unfilmables** takes the place of Show, Don't T
 
 ## Stage plays
 
-A stage play is written the same way, with the same elements, and laid out the way a play is printed. The character's name is centred above the speech, the speech runs the full width of the page, and stage directions are in italics from halfway across. Start a new story with **Written as: Stage play** and the **Stage Play** structure (acts of scenes; a one-act play keeps one act).
+A stage play is written the same way, with the same elements, and laid out the way a play is printed. The character's name is centered above the speech, the speech runs the full width of the page, and stage directions are in italics from halfway across. Start a new story with **Written as: Stage play** and the **Stage Play** structure (acts of scenes; a one-act play keeps one act).
 
 - Each scene opens on its marker. Type `SCENE 1` (or `ACT TWO`) at the start of a line and it becomes the scene's heading, the way `INT.` does in a screenplay.
 - Type the act's marker above the first scene of each act, as in `ACT TWO` then `SCENE 1`. Each act after the first starts on a new page.
-- The bottom right of the page calls the elements by their theatre names: a stage direction, a direction inside a speech, an act or scene.
+- The bottom right of the page calls the elements by their theater names: a stage direction, a direction inside a speech, an act or scene.
 - Its intended length is a ten-minute play, a one-act or a full-length play, counted in pages.
 - **Manuscript** prints it as a stage play PDF, and exports Final Draft and Fountain files too.
 
 <!-- studio -->
 
-In Studio mode the Assistant reads a play as a play: what an audience in the theatre can see and hear. **Unstageables** points at stage directions no audience could see, and **Comparable Plays** suggests plays it sits beside.
+In Studio mode the Assistant reads a play as a play: what an audience in the theater can see and hear. **Unstageables** points at stage directions no audience could see, and **Comparable Plays** suggests plays it sits beside.
 <!-- /studio -->
 
 ## Adapting a novel

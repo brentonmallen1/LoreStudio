@@ -146,7 +146,7 @@ STRUCTURE_TEMPLATES = [
     {
         "id": "stage-play",
         "name": "Stage Play",
-        "description": "Acts of scenes for the theatre, each scene opening on its marker (SCENE 1); a one-act play keeps one act.",
+        "description": "Acts of scenes for the theater, each scene opening on its marker (SCENE 1); a one-act play keeps one act.",
         "levels": [
             {"name": "Act", "plural": "Acts"},
             {"name": "Scene", "plural": "Scenes"},

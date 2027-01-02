@@ -41,6 +41,8 @@ describe("slash commands (doc 25, P3½)", () => {
     expect(script.find((c) => c.name === "dialogue")!.action).toEqual({ kind: "dialogue" });
     expect(names("screenplay", "slug")).toEqual(["heading"]);
     expect(names("screenplay", "dual")).toEqual(["together"]);
+    expect(names("screenplay", "centered")).toEqual(["centered"]);
+    expect(names("screenplay", "centred")).toEqual(["centered"]); // its name until 2027
     const play = slashCommandsFor("stage_play");
     expect(play.find((c) => c.name === "action")!.label).toBe("Stage direction");
     expect(names("stage_play", "stage")).toContain("action");

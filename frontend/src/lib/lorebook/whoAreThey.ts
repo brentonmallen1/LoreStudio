@@ -80,7 +80,7 @@ export const IDENTITY_FIELDS: FieldSpec[] = [
     label: "Heritage",
     hint: "Where their people come from; what they carry of it, or left…",
   },
-  { key: "faith", label: "Faith", hint: "What they believe in, practise, or walked away from…" },
+  { key: "faith", label: "Faith", hint: "What they believe in, practice, or walked away from…" },
   { key: "family", label: "Family", hint: "Who raised them, who they count as family, who they've lost…" },
   {
     key: "circumstances",
@@ -122,7 +122,7 @@ export const TAKES_FIELDS: FieldSpec[] = [
   {
     key: "shows_hurt",
     label: "How it shows",
-    hint: "Goes quiet, gets sharp, laughs it off, apologises too much…",
+    hint: "Goes quiet, gets sharp, laughs it off, apologizes too much…",
   },
   {
     key: "copes",
@@ -173,7 +173,7 @@ export const AREAS: Record<FacetArea, AreaSpec> = {
       "uses a white cane",
       "guide dog",
       "DeafBlind",
-      "colour blind",
+      "color blind",
     ],
   },
   communicating: {

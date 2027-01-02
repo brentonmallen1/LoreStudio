@@ -39,8 +39,9 @@ docs/             for people running LoreStudio
 |---|---|
 | `scripts/check-pii.py` | No runtime data (databases, uploads, exports) tracked; no denied personal terms |
 | `scripts/check-size.py` | File-length budget. Files over it are locked at their size and may only shrink |
-| `scripts/check-tokens.py` | No hard-coded colours, no undefined tokens |
+| `scripts/check-tokens.py` | No hard-coded colors, no undefined tokens |
 | `scripts/check-docs.py` | Markdown only where it ships; every relative link resolves |
+| `scripts/check-spelling.py` | American spelling in everything people read; `ALLOWED` holds the exceptions, each with its reason |
 | ruff, ty | Backend lint, format, types |
 | pytest with coverage | Backend tests; `fail_under` in `backend/pyproject.toml` is a ratchet |
 | prettier, tsc, eslint | Frontend format, types, lint; the warning cap only goes down |
@@ -53,7 +54,7 @@ through; make the change smaller or split the file.
 
 ## The rules that are not negotiable
 
-- **Colours are tokens.** `var(--color-*)` only; every palette, light and dark, must work. AI
+- **Colors are tokens.** `var(--color-*)` only; every palette, light and dark, must work. AI
   surfaces use `--color-ai`, local analysis `--color-nlp`.
 - **Writer mode has no AI.** Every AI surface is guarded by `useMode() === "studio"`.
 - **Every story-data change can be undone.** A route that changes a story records it in the

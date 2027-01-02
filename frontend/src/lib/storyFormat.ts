@@ -17,7 +17,7 @@ export const FORMATS: { id: StoryFormat; label: string; hint: string }[] = [
   {
     id: "stage_play",
     label: "Stage play",
-    hint: "A play for the theatre: acts and scenes of speeches and stage directions, laid out as a play and counted in pages.",
+    hint: "A play for the theater: acts and scenes of speeches and stage directions, laid out as a play and counted in pages.",
   },
 ];
 
