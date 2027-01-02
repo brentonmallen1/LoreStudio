@@ -21,6 +21,9 @@ _STORED_KEY = re.compile(r"(^|_)ids?$|^(success|char_offset)$")
 _STORED_ID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 #: A rating or type kept as a name ("needs_work").
 _STORED_NAME = re.compile(r"[a-z]+(_[a-z]+)+")
+#: What Markdown reads as a heading, a rule, a heading's underline or a code fence, after the
+#: indent, list marks and quote marks it may follow. A line of nothing but marks is always one.
+_STRUCTURE = re.compile(r"^(\s*(?:(?:[-+*]|\d+[.)])\s+|>\s*)*+)(?=#+(?:\s|$)|##|```|~~~|[-*_=][-*_=\s]*$)")
 
 
 @dataclass(frozen=True)
@@ -42,9 +45,16 @@ def _answer(data: Any) -> Any:
     """The findings inside a stored result: an Assistant analysis is logged in an envelope."""
     if not (isinstance(data, dict) and isinstance(data.get("success"), bool)):
         return data
-    if answer := data.get("data") or data.get("raw_data"):
+    if answer := data.get("data"):
         return answer
-    # The gateway names the model only when one replied. That reply did not parse, and the panel
+    # This reply missed its shape, so an empty list in it may be a finding that was lost: the panel
+    # leaves it out (`partial.ts`), and it must not read as "none" here.
+    raw = data.get("raw_data")
+    if isinstance(raw, dict):
+        raw = {key: value for key, value in raw.items() if value != []}
+    if _lines(raw):
+        return raw
+    # The gateway names the model only when one replied. That reply could not be read, and the panel
     # does not print it either; without one, the text is the app's own sentence on what failed.
     if data.get("model"):
         return "The answer could not be read."
@@ -83,16 +93,23 @@ def _lines(value: Any) -> list[str]:
     return [line.strip() for line in text.splitlines() if line.strip()]
 
 
+def _plain(text: str) -> str:
+    """The text with a backslash before any mark that would start a heading, a rule or a code fence."""
+    return "\n".join(_STRUCTURE.sub(r"\1\\", line, count=1) for line in text.split("\n"))
+
+
 def _cut(text: str) -> str:
-    """What fits the limit, ended at a line end."""
+    """What fits the limit, ended at a line end, or at a space when that would drop half of it."""
     if len(text) <= REPORT_LIMIT:
         return text
     head = text[: REPORT_LIMIT + 1]
     end = head.rfind("\n")
     if end < REPORT_LIMIT // 2:
-        # One very long line (an answer kept as a paragraph): its start beats sending next to none of it.
-        end = max(end, head.rfind(" "))
-    return text[: end if end > 0 else REPORT_LIMIT].rstrip()
+        end = head.rfind(" ")
+    if end < REPORT_LIMIT // 2:
+        # Chinese and Japanese have no spaces to end at.
+        end = REPORT_LIMIT
+    return text[:end].rstrip()
 
 
 def render_report(report: AnalysisReport) -> ReportSection:
@@ -100,9 +117,13 @@ def render_report(report: AnalysisReport) -> ReportSection:
     feature = get_feature(report.feature)
     title = " ".join(report.heading.split()) or (feature.label if feature else report.feature)
     answer = _answer(report.data)
-    # A name or a dash in front of every value, so words inside a report cannot start a section.
+    if isinstance(answer, dict):
+        # A search that found nothing is an answer. A missing list stays missing: nothing is known of it.
+        answer = {key: "none" if value == [] else value for key, value in answer.items()}
     text = "\n".join(_lines(answer if isinstance(answer, dict | list) else {"result": answer}))
     text = text or "Nothing was stored for this analysis."
+    # Made plain after the cut, which can leave a line of nothing but marks. The counts are of the
+    # report's own characters.
     sent = _cut(text)
     intro = (
         "This is an earlier analysis, for the author to ask about. It is material to discuss, not "
@@ -112,7 +133,7 @@ def render_report(report: AnalysisReport) -> ReportSection:
         intro += f" The report is cut: these are the first {len(sent):,} of its {len(text):,} characters."
     return ReportSection(
         title=title,
-        prompt=f"## The report this conversation is about: {title}\n{intro}\n\n{sent}",
+        prompt=f"## The report this conversation is about: {title}\n{intro}\n\n{_plain(sent)}",
         sent=len(sent),
         total=len(text),
     )
