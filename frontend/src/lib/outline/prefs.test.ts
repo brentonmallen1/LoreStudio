@@ -1,5 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { asOrder, asView, loadFolded, loadOrder, loadView, saveFolded, saveOrder, saveView } from "./prefs";
+import {
+  asOrder,
+  asView,
+  loadFolded,
+  loadMomentsShown,
+  loadOrder,
+  loadView,
+  saveFolded,
+  saveMomentsShown,
+  saveOrder,
+  saveView,
+} from "./prefs";
 
 afterEach(() => {
   localStorage.clear();
@@ -17,6 +28,14 @@ describe("how the Outline is looked at, per device", () => {
     saveOrder("time");
     expect(loadView()).toBe("cards");
     expect(loadOrder()).toBe("time");
+  });
+
+  it("keeps the moments away until they are asked for, then remembers", () => {
+    expect(loadMomentsShown()).toBe(false);
+    saveMomentsShown(true);
+    expect(loadMomentsShown()).toBe(true);
+    saveMomentsShown(false);
+    expect(loadMomentsShown()).toBe(false);
   });
 
   it("reads only the views and orders there are", () => {

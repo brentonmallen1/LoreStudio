@@ -1,87 +1,95 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { X } from "lucide-react";
-import { whereWords, type Moment } from "../../lib/patterns";
+import { momentsByPart, whereWords, type Moment } from "../../lib/patterns";
 import type { StructureNode } from "../../types";
 import { usePattern } from "./usePattern";
 import styles from "./Pattern.module.css";
 
 /**
- * Where the story stands against the pattern turned on (doc 29 D5, B-BeatPicker): a strip with
- * each moment where it tends to fall, filled when a scene carries it and dashed when nothing
- * does yet, over a bar of how much has words. Each moment opens a card: what it is in plain
- * words, roughly where it falls, and the scene of this story that carries it.
+ * Where the story stands against the pattern turned on (doc 29 D5): one line saying how many of
+ * its moments have a scene, and a button for the moments themselves, so the Outline opens on the
+ * story. Each moment names the scene that carries it, or says it is open, and opens a card: what
+ * it is in plain words, roughly where it falls, and how to give it a scene.
  */
-export default function PatternStrip({ onReveal }: { onReveal: (nodeId: string) => void }) {
-  const { sheet, standing, scenes, carry } = usePattern();
+export default function PatternMoments({
+  shown,
+  onShown,
+  onReveal,
+}: {
+  shown: boolean;
+  onShown: (shown: boolean) => void;
+  onReveal: (nodeId: string) => void;
+}) {
+  const { sheet, moments, scenes, carry } = usePattern();
   const [chosen, setChosen] = useState<string | null>(null);
-  if (!sheet || !standing) return null;
-  const { moments, written } = standing;
+  const box = useId();
+  if (!sheet) return null;
   const open = moments.find((m) => m.beat.id === chosen) ?? null;
-  const missing = moments.filter((m) => !m.carriers.length).length;
+  const carried = moments.filter((m) => m.carriers.length).length;
 
   return (
-    <section className={styles.strip} aria-label={`${sheet.name}: where your story stands`}>
-      <h2 className={styles.stripTitle}>
-        With {sheet.name} on: where your story stands
-        <span className={styles.stripCount}>
-          {moments.length - missing} of {moments.length} moments have a scene
+    <section className={styles.pattern} aria-label={`${sheet.name}: where your story stands`}>
+      <div className={styles.bar}>
+        <h2 className={styles.barTitle}>{sheet.name}</h2>
+        <span className={styles.barCount}>
+          {carried} of {moments.length} moments have a scene
         </span>
-      </h2>
-      <div className={styles.track} aria-hidden>
-        <span className={styles.line} />
-        <span className={styles.written} style={{ width: `${written}%` }} />
-        {moments.map((m) => (
-          <span
-            key={m.beat.id}
-            className={styles.dot}
-            data-carried={m.carriers.length > 0 || undefined}
-            data-on={m.beat.id === chosen || undefined}
-            style={{ left: `${Math.min(Math.max(m.beat.position_pct, 0), 100)}%` }}
-            title={m.beat.name}
-            onClick={() => setChosen(m.beat.id === chosen ? null : m.beat.id)}
-          />
-        ))}
+        <button
+          type="button"
+          className={styles.toggle}
+          aria-expanded={shown}
+          aria-controls={shown ? box : undefined}
+          onClick={() => onShown(!shown)}
+        >
+          {shown ? "Hide moments" : "Show moments"}
+        </button>
       </div>
-      <ol className={styles.moments}>
-        {moments.map((m) => (
-          <li key={m.beat.id}>
-            <button
-              type="button"
-              className={styles.moment}
-              data-carried={m.carriers.length > 0 || undefined}
-              aria-pressed={m.beat.id === chosen}
-              aria-label={`${m.beat.name}, ${m.carriers.length ? "a scene carries it" : "nothing there yet"}`}
-              onClick={() => setChosen(m.beat.id === chosen ? null : m.beat.id)}
-            >
-              <span className={styles.momentMark} aria-hidden />
-              {m.beat.name}
-            </button>
-          </li>
-        ))}
-      </ol>
-      <div className={styles.legend} aria-hidden>
-        <span>
-          <span className={styles.legendDot} data-carried /> a scene carries it
-        </span>
-        <span>
-          <span className={styles.legendDot} /> nothing there yet
-        </span>
-        <span>
-          <span className={styles.legendBar} /> written so far, as a share of the scenes
-        </span>
-      </div>
-      {open && (
-        <MomentCard
-          moment={open}
-          scenes={scenes}
-          onClose={() => setChosen(null)}
-          onReveal={onReveal}
-          onCarry={carry}
-        />
+      {shown && (
+        <div id={box} className={styles.moments}>
+          <div className={styles.parts}>
+            {momentsByPart(moments).map(({ part, moments: inPart }) => (
+              <div key={part}>
+                <h3 className={styles.partName}>{part}</h3>
+                <ul className={styles.partList}>
+                  {inPart.map(({ beat, carriers }) => {
+                    const by = carriers.map((n) => n.title || "Untitled").join(", ");
+                    return (
+                      <li key={beat.id}>
+                        <button
+                          type="button"
+                          className={styles.moment}
+                          data-carried={by ? "" : undefined}
+                          aria-pressed={beat.id === chosen}
+                          aria-label={`${beat.name}: ${by || "open, no scene carries it yet"}`}
+                          onClick={() => setChosen(beat.id === chosen ? null : beat.id)}
+                        >
+                          <span>{beat.name}</span>
+                          <span className={styles.by} title={by || undefined}>
+                            {by || "open"}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+          {open && (
+            <MomentCard
+              key={open.beat.id}
+              moment={open}
+              scenes={scenes}
+              onClose={() => setChosen(null)}
+              onReveal={onReveal}
+              onCarry={carry}
+            />
+          )}
+          <p className={styles.notMistakes}>
+            Open moments aren't mistakes. A pattern is a map of what often works, not a rule.
+          </p>
+        </div>
       )}
-      <p className={styles.notMistakes}>
-        Moments with nothing there yet aren't mistakes. A pattern is a map of what often works, not a rule.
-      </p>
     </section>
   );
 }
@@ -114,7 +122,7 @@ function MomentCard({
       <div className={styles.inStory}>
         <span className={styles.inStoryLabel}>In your story</span>
         {carriers.length ? (
-          carriers.map(({ node }) => (
+          carriers.map((node) => (
             <div key={node.id} className={styles.carrier}>
               <span>
                 <strong>{node.title || "Untitled"}</strong>, scene {scenes.indexOf(node) + 1} of{" "}

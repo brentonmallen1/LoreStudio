@@ -20,6 +20,7 @@ export const OUTLINE_ORDERS: { id: OutlineOrder; label: string }[] = [
 
 const VIEW_KEY = "ls_outline_view";
 const ORDER_KEY = "ls_outline_order";
+const MOMENTS_KEY = "ls_outline_moments";
 
 function read(key: string): string | null {
   try {
@@ -49,6 +50,10 @@ export const loadView = (): OutlineView => asView(read(VIEW_KEY)) ?? "list";
 export const loadOrder = (): OutlineOrder => asOrder(read(ORDER_KEY)) ?? "reader";
 export const saveView = (view: OutlineView) => write(VIEW_KEY, view);
 export const saveOrder = (order: OutlineOrder) => write(ORDER_KEY, order);
+
+/** Whether the moments of the pattern turned on are showing; away until asked for, so the Outline opens on the story. */
+export const loadMomentsShown = (): boolean => read(MOMENTS_KEY) === "shown";
+export const saveMomentsShown = (shown: boolean) => write(MOMENTS_KEY, shown ? "shown" : "hidden");
 
 /** The parts folded in one story's Outline. */
 export function loadFolded(storyId: string): Set<string> {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StructureNode } from "../types";
-import { inPatternOrder, patternStanding, whereWords } from "./patterns";
+import { inPatternOrder, momentsByPart, patternStanding, whereWords } from "./patterns";
 
 const scene = (id: string, over: Partial<StructureNode> = {}) =>
   ({ id, title: id, word_count: 0, beat_id: null, ...over }) as StructureNode;
@@ -14,26 +14,40 @@ const sheet = {
 };
 
 describe("where a story stands against a pattern", () => {
-  it("lists the moments in order, each with the scenes that carry it and how far through they sit", () => {
+  it("lists the moments in order, each with the scenes that carry it", () => {
     const scenes = [
-      scene("a", { beat_id: "open", word_count: 300 }),
-      scene("b", { word_count: 200 }),
+      scene("a", { beat_id: "open" }),
+      scene("b"),
       scene("c", { beat_id: "mid" }),
-      scene("d"),
+      scene("d", { beat_id: "mid" }),
     ];
-    const { moments, written } = patternStanding(sheet, scenes);
-    expect(moments.map((m) => [m.beat.id, m.carriers.map((c) => [c.node.id, c.at])])).toEqual([
-      ["open", [["a", 12.5]]],
-      ["mid", [["c", 62.5]]],
+    expect(patternStanding(sheet, scenes).map((m) => [m.beat.id, m.carriers.map((n) => n.id)])).toEqual([
+      ["open", ["a"]],
+      ["mid", ["c", "d"]],
       ["end", []],
     ]);
-    expect(written).toBe(50);
+  });
+});
+
+describe("the moments by part", () => {
+  const at = (...pcts: number[]) =>
+    patternStanding(
+      { beats: pcts.map((p) => ({ id: `${p}`, name: `${p}`, position_pct: p, description: "" })) },
+      [],
+    );
+  const parts = (moments: ReturnType<typeof at>) =>
+    momentsByPart(moments).map((p) => [p.part, p.moments.map((m) => m.beat.position_pct)]);
+
+  it("puts both quarter turns in the middle", () => {
+    expect(parts(at(1, 24, 25, 75, 76))).toEqual([
+      ["Beginning", [1, 24]],
+      ["Middle", [25, 75]],
+      ["End", [76]],
+    ]);
   });
 
-  it("has nothing written and nothing carried in an empty story", () => {
-    const { moments, written } = patternStanding(sheet, []);
-    expect(written).toBe(0);
-    expect(moments.every((m) => m.carriers.length === 0)).toBe(true);
+  it("leaves out a part with no moments", () => {
+    expect(parts(at(50))).toEqual([["Middle", [50]]]);
   });
 });
 
