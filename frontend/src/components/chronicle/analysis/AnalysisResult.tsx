@@ -173,9 +173,9 @@ export default function AnalysisResult({
   /** Shown for a feature with no report of its own. */
   fallback?: React.ReactNode;
 }) {
+  if (!result) return <p className={styles.empty}>No result data stored.</p>;
   const report = FEATURE_META[feature];
   if (!report) return fallback;
-  if (!result) return <p className={styles.empty}>No result data stored.</p>;
   if (unreadable(result)) {
     const usable = report.usable?.((result as StructuredResult).raw_data);
     if (usable) return report.draw({ success: false, raw_data: usable });

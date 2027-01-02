@@ -498,6 +498,10 @@ describe("an analysis opened in the Assistant", () => {
     expect(shown).not.toContain(ROW_ID);
   });
 
+  it("says a run with no report and no result stored nothing", async () => {
+    expect(await bothPlaces("scene-summary", undefined)).toBe("No result data stored.");
+  });
+
   it.each(ANSWERED)("%s keeps the app's own sentence about what went wrong", async (feature) => {
     for (const sentence of [
       "No dialogue found for this character.",
