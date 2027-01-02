@@ -27,8 +27,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # ── What is read ───────────────────────────────
 PAGES = (
-    "README.md", "CONTRIBUTING.md", "docs/**/*.md", "shared/README.md", "unraid/*", "desktop/README.md",
-    "desktop/splash/*.html", "frontend/index.html", "frontend/public/*.webmanifest",
+    "README.md", "CONTRIBUTING.md", "docs/**/*.md", "shared/README.md", "unraid/*.md", "unraid/*.xml",
+    "desktop/README.md", "desktop/splash/*.html", "frontend/index.html", "frontend/public/*.webmanifest",
     "frontend/src/guides/*.md", "website/layout.html", "website/pages/*.html",
 )  # fmt: skip
 SCRIPTS = ("frontend/src/**/*.ts", "frontend/src/**/*.tsx", "website/*.js", "desktop/src-tauri/src/*.rs")
@@ -39,16 +39,21 @@ TESTS = re.compile(r"\.test\.tsx?$|^frontend/src/test/")
 
 class Allowed(NamedTuple):
     words: str  # as they are written, lower case
-    where: str  # a path, or the start of one
+    where: str  # the start of a path, or of `path::name` for one top-level function or value in it
     reason: str
 
 
+SAMPLE_PROSE = """behaviour colour grey harbour judgement labelled neighbourliness neighbours practised
+    practising programmes recognised recognises romanticised rumour storeys"""
+#: seed.py also holds the structures and beat sheets, whose words are the interface's.
+SAMPLES = (
+    "seed_", "seed.py::seed_demo_story", "seed.py::seed_scifi_demo_story", "seed.py::seed_flash_fiction_demo",
+    "seed.py::seed_short_story_demo", "seed.py::seed_first_person_demo", "seed.py::SIXTY_MINUTES",
+)  # fmt: skip
 ALLOWED: tuple[Allowed, ...] = (
-    Allowed(
-        "behaviour colour grey harbour judgement labelled neighbourliness neighbours practised practising "
-        "programmes recognised recognises romanticised rumour storeys",
-        "backend/app/services/seed",
-        "the sample stories: their prose, characters and places are written in British English",
+    *(
+        Allowed(SAMPLE_PROSE, f"backend/app/services/{where}", "the sample stories are written in British English")
+        for where in SAMPLES
     ),
     Allowed("colour grey", "website/home.js", "scenes quoted from the sample novel"),
     Allowed("harbour", "frontend/src/components/typing/PracticeSandbox.tsx", "a line of the sample novel"),
@@ -56,47 +61,49 @@ ALLOWED: tuple[Allowed, ...] = (
 
 # ── The words ──────────────────────────────────
 # Left out because American English has them too: dialogue, catalogue, towards, glamour, burnt,
-# and "analyses", which is also the plural of analysis.
+# dreamt, leapt, likeable, sizeable, "programmed", and "analyses", also the plural of analysis.
 
 OUR = """arbour ardour armour behaviour candour clamour colour demeanour enamour endeavour favour
     fervour flavour harbour honour humour labour neighbour odour parlour rancour rigour rumour
     saviour savour splendour succour tumour valour vapour vigour"""
 ISE = """agon alphabet anonym antagon apolog author brutal capital categor central character civil
     colon conceptual contextual critic crystall custom decentral demon digit dramat econom
-    emphas empath epitom equal external familiar fantas fictional final formal general global
-    harmon homogen human hypnot hypothes ideal immortal individual industrial initial internal
-    ital item jeopard legal local material maxim mechan memor mesmer minim mobil modern monopol
-    moral national natural neutral normal optim organ ostrac parallel penal personal philosoph
+    emphas empath energ epitom equal external familiar fantas fictional final formal general global
+    harmon homogen human hypnot hypothes ideal idol immortal individual industrial initial internal
+    italic item jeopard legal local material maxim mechan memor mesmer minim mobil modern monopol
+    moral national natural neutral normal optim organ ostrac parallel parameter patron penal personal philosoph
     plagiar polar popular priorit public random rational real recogn regular revolution ritual
     romantic sanit scandal scrutin sensational serial social special stabil standard steril
     stigmat strateg styl subsid summar symbol sympath synchron synthes tantal terror theor
-    token traumat trivial util vandal verbal victim visual vocal"""
+    token traumat trivial util vandal vapor verbal victim visual vocal"""
 YSE = "analys catalys paralys"
 DOUBLED_L = """bevell cancell channell chisell counsell diall duell equall fuell funnell grovell
-    initiall labell levell libell marshall modell panell pencill pummell quarrell refuell revell
-    rivall shovell shrivell signall snivell spirall swivell totall towell travell tunnell unravell"""
-#: Words that change their own way, each with its plain endings (-s, -d, -ly).
+    initiall jewell labell levell libell marshall marvell modell panell pencill pummell quarrell
+    refuell revell rivall shovell shrivell signall snivell spirall swivell totall towell travell
+    tunnell unravell"""
+#: centre → center, with -s, -d, -ing and -ly.
+RE = "calib cent centimet epicent fib kilomet lit lust manoeuv meag met millimet sab somb spect theat"
+RE_ENDINGS = {"re": "er", "res": "ers", "red": "ered", "ring": "ering", "rely": "erly"}
+#: Words that change their own way. An ending is kept only where the American word takes the same one.
 OTHER = {
     "acknowledgement": "acknowledgment", "aeroplane": "airplane", "ageing": "aging",
     "aluminium": "aluminum", "amongst": "among", "analogue": "analog", "artefact": "artifact",
-    "calibre": "caliber", "centre": "center", "centred": "centered", "centring": "centering", "cheque": "check",
-    "cosier": "cozier", "cosily": "cozily", "cosy": "cozy", "defence": "defense",
-    "draught": "draft", "encyclopaedia": "encyclopedia", "enrol": "enroll",
-    "enrolment": "enrollment", "fibre": "fiber", "focussed": "focused", "focussing": "focusing",
-    "fulfil": "fulfill", "fulfilment": "fulfillment", "grey": "gray", "greyed": "grayed",
-    "greyish": "grayish", "greyscale": "grayscale", "instalment": "installment",
-    "jewellery": "jewelry", "judgement": "judgment", "judgemental": "judgmental", "kerb": "curb",
-    "learnt": "learned", "licence": "license", "litre": "liter", "lustre": "luster",
-    "manoeuvre": "maneuver", "manoeuvred": "maneuvered", "manoeuvring": "maneuvering", "marvellous": "marvelous",
-    "maths": "math", "meagre": "meager", "metre": "meter", "centimetre": "centimeter",
-    "millimetre": "millimeter", "kilometre": "kilometer", "mould": "mold", "moustache": "mustache",
-    "mum": "mom", "offence": "offense", "orientated": "oriented", "per cent": "percent",
-    "plough": "plow", "practise": "practice", "practising": "practicing", "pretence": "pretense",
-    "programme": "program", "pyjamas": "pajamas", "sabre": "saber", "sceptic": "skeptic",
-    "sceptical": "skeptical", "scepticism": "skepticism", "skilful": "skillful",
-    "smoulder": "smolder", "smouldering": "smoldering", "sombre": "somber",
-    "speciality": "specialty", "spectre": "specter", "spelt": "spelled", "misspelt": "misspelled",
-    "storey": "story", "storeys": "stories", "theatre": "theater", "tyre": "tire",
+    "centrepiece": "centerpiece", "cheque": "check", "cosier": "cozier", "cosily": "cozily",
+    "cosiness": "coziness", "cosy": "cozy", "defence": "defense", "draught": "draft",
+    "encyclopaedia": "encyclopedia", "enquire": "inquire", "enquired": "inquired",
+    "enquiries": "inquiries", "enquiring": "inquiring", "enquiry": "inquiry", "enrol": "enroll",
+    "enrolment": "enrollment", "focussed": "focused", "focussing": "focusing", "fulfil": "fulfill",
+    "fulfilment": "fulfillment", "grey": "gray", "greyscale": "grayscale",
+    "instalment": "installment", "jewellery": "jewelry", "judgement": "judgment",
+    "judgemental": "judgmental", "kerb": "curb", "learnt": "learned", "licence": "license",
+    "marvellous": "marvelous", "maths": "math", "misspelt": "misspelled", "mould": "mold",
+    "moustache": "mustache", "mum": "mom", "offence": "offense", "orientated": "oriented",
+    "per cent": "percent", "plough": "plow", "practise": "practice", "practised": "practiced",
+    "practising": "practicing", "pretence": "pretense", "programme": "program",
+    "pyjamas": "pajamas", "sceptic": "skeptic", "sceptical": "skeptical",
+    "scepticism": "skepticism", "skilful": "skillful", "smoulder": "smolder",
+    "specialities": "specialties", "speciality": "specialty", "spelt": "spelled",
+    "spoilt": "spoiled", "storey": "story", "storeys": "stories", "tyre": "tire",
     "whilst": "while", "wilful": "willful", "woollen": "woolen",
 }  # fmt: skip
 
@@ -105,13 +112,15 @@ def one_of(words: str) -> str:
     return f"(?:{'|'.join(words.split())})"
 
 
+ISE_ENDING = r"(?:e[sdr]?|ers|ing|ations?|ational(?:ly)?|able)"
 BRITISH = re.compile(
     r"\b(?:un|re|de|dis|mis|pre|over|multi)?(?:"
     rf"(?P<our>{one_of(OUR)}[a-z]*)"
-    rf"|(?P<ise>{one_of(ISE)}is(?:e[sdr]?|ers|ing|ations?|able))"
-    rf"|(?P<yse>{one_of(YSE)}(?:e[dr]?|ers|ing))"
-    rf"|(?P<ll>{one_of(DOUBLED_L)}(?:ed|ers?|ing|ings))"
-    rf"|(?P<other>{'|'.join(sorted(OTHER, key=len, reverse=True))})(?:s|d|ly)?)\b",
+    rf"|(?P<ise>{one_of(ISE)}is{ISE_ENDING})"
+    rf"|(?P<yse>{one_of(YSE)}(?:e[dr]?|ers|ing|able))"
+    rf"|(?P<ll>{one_of(DOUBLED_L)}(?:ed|ers?|ings?|ors?))"
+    rf"|(?P<re>{one_of(RE)}(?P<re_end>re|res|red|ring|rely))"
+    rf"|(?P<other>{'|'.join(sorted(OTHER, key=len, reverse=True))})(?:s|(?<!lt)(?:ed|ings?|er|est|ish|ness|ly|y))?)\b",
     re.IGNORECASE,
 )
 
@@ -120,27 +129,33 @@ def american(match: re.Match[str]) -> str:
     """The word to use instead, in lower case."""
     word = match[0].lower()
     if match["our"]:
-        return word.replace("our", "or", 1)
-    if match["ise"]:
-        return re.sub(r"is(?=(?:e[sdr]?|ers|ing|ations?|able)$)", "iz", word)
+        word = word.replace("our", "or", 1)  # and on: "colourise" changes twice
+    if match["our"] or match["ise"]:
+        return re.sub(rf"is(?={ISE_ENDING}$)", "iz", word)
     if match["yse"]:
         return word.replace("lys", "lyz")
     if match["ll"]:
-        return re.sub(r"ll(?=(?:ed|ers?|ing|ings)$)", "l", word)
+        return re.sub(r"ll(?=(?:ed|ers?|ings?|ors?)$)", "l", word)
+    if match["re"]:
+        return word.removesuffix(match["re_end"].lower()).replace("oeuv", "euv") + RE_ENDINGS[match["re_end"].lower()]
     other = match["other"].lower()
     return word.replace(other, OTHER[other])
 
 
 # ── Finding the text ───────────────────────────
-#: The properties and attributes whose value is shown, even one lower-case word.
-SHOWN = re.compile(r"\b(?:\w*label|title|placeholder|alt|hint|description)[\"']?\s*[:=]\s*$", re.IGNORECASE)
+NAMES_TEXT = r"(?:\w*label|title|placeholder|alt|hint|description)"
+#: What comes before the value of a property people see: its name, and perhaps `{on ? "a" :`.
+SHOWN = re.compile(
+    rf"\b{NAMES_TEXT}[\"']?\s*[:=]\s*\{{?\s*(?:(?:(?!=>)[^{{}};,])*(?:\?|:|\|\||&&)\s*)?$", re.IGNORECASE
+)
 VALUE = re.compile(r"[\w./:#?&=@%${}\0+*-]*")
-CAPITALIZED = re.compile(r"[A-Z][a-z]+[.:]?")
+#: One token that reads as text: "Cancelled", "Colour-coded", "Analyse?". Not "ColourPicker" or "Colour.tsx".
+ONE_WORD = re.compile(r"[A-Z][a-z]+(?:[-/][A-Za-z][a-z]*)*(?:\.|[:?&+=*%\0].*)?")
 
 
 def is_value(text: str) -> bool:
     """Whether the form alone says this is a key, a path or a stored value."""
-    return bool(VALUE.fullmatch(text)) and not CAPITALIZED.fullmatch(text)
+    return bool(VALUE.fullmatch(text)) and not ONE_WORD.fullmatch(text)
 
 
 class Hit(NamedTuple):
@@ -182,11 +197,24 @@ def published(node: ast.AST) -> bool:
     return any(isinstance(f, ast.Attribute) and f.attr in ROUTE for f in calls)
 
 
+def shown_strings(node: ast.AST) -> Iterator[ast.expr]:
+    """The values of `label=...` and `{"label": ...}` in this node, both sides of a condition."""
+    pairs: list[tuple[str | None, ast.expr]] = []
+    if isinstance(node, ast.Call):
+        pairs = [(k.arg, k.value) for k in node.keywords]
+    elif isinstance(node, ast.Dict):
+        pairs = [(str(k.value), v) for k, v in zip(node.keys, node.values) if isinstance(k, ast.Constant)]
+    for name, value in pairs:
+        if re.fullmatch(NAMES_TEXT, name or "", re.IGNORECASE):
+            yield from (value.body, value.orelse) if isinstance(value, ast.IfExp) else (value,)
+
+
 def read_python(source: str) -> Iterator[Hit]:
     """Every string literal but the docstrings nobody is shown."""
-    lines = source.splitlines()
     skip: set[int] = set()
+    shown: set[int] = set()
     for node in ast.walk(ast.parse(source)):  # a parent always comes before its strings
+        shown.update(id(value) for value in shown_strings(node))
         body = getattr(node, "body", None)
         for n, statement in enumerate(body if isinstance(body, list) else []):
             if isinstance(statement, ast.Expr) and not (n == 0 and published(node)):
@@ -194,20 +222,23 @@ def read_python(source: str) -> Iterator[Hit]:
         if isinstance(node, ast.JoinedStr):
             skip.update(id(v) for v in node.values)
             text = "".join(str(v.value) if isinstance(v, ast.Constant) else "\0" for v in node.values)
+            not_a_name = r"(?![^{}\n]*\}(?!\}))"  # "{colour}" in an f-string is a name
         elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skip:
-            text = node.value
+            text, not_a_name = node.value, ""
         else:
             continue
-        if is_value(text):
+        matches = list(BRITISH.finditer(text))
+        if not matches or (is_value(text) and id(node) not in shown):
             continue
-        # A literal runs over several lines and holds escapes, so find each word again in the source.
-        span = range(node.lineno, (node.end_lineno or node.lineno) + 1)
+        # A literal holds escapes and can run over several lines, so find each word again in the source.
+        literal = ast.get_source_segment(source, node) or ""
         seen: dict[str, int] = {}
-        for match in BRITISH.finditer(text):
+        for match in matches:
             word = match[0]
-            at = [n for n in span for _ in range(lines[n - 1].count(word))]
             nth = seen[word] = seen.get(word, -1) + 1
-            yield Hit(at[min(nth, len(at) - 1)] if at else node.lineno, word, american(match))
+            at = list(re.finditer(rf"(?:(?<!\w)|(?<=\\[nrt])){word}(?!\w){not_a_name}", literal))
+            before = at[nth].start() if nth < len(at) else 0
+            yield Hit(node.lineno + literal.count("\n", 0, before), word, american(match))
 
 
 #: After one of these a `/` starts a regular expression and a `<` starts a tag; after any other
@@ -218,7 +249,8 @@ QUOTED = re.compile(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\\n])*'", re.DOTALL)
 TAG_QUOTED = re.compile(r"\"[^\"]*\"|'[^']*'")
 REGEX = re.compile(r"/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/\w*")
 WORD = re.compile(r"[\w$]+")
-TAG = re.compile(r"<(?=[A-Za-z>])(?!\w+(?:,| extends\b))")
+#: Not the type parameters of a function: `<T,>`, `<T extends A>`, `<T>(item: T) =>`.
+TAG = re.compile(r"<(?=[A-Za-z>])(?!\w+(?:,| extends\b|>\([^)]*\)\s*=>))")
 TEMPLATE_TEXT = re.compile(r"(?:\\.|\$(?!\{)|[^`\\$])+", re.DOTALL)
 JSX_TEXT = re.compile(r"[^<{]+")
 
@@ -236,7 +268,7 @@ def script_texts(source: str, jsx: bool) -> Iterator[tuple[int, str, bool]]:
 
     def literal(start: int, text: str) -> tuple[int, str, bool]:
         text = re.sub(r"\\.", "\0\0", text, flags=re.DOTALL)
-        return start, text, bool(SHOWN.search(source, max(0, start - 60), start - 1))  # up to its quote
+        return start, text, bool(SHOWN.search(source, max(0, start - 200), start - 1))  # up to its quote
 
     while i < len(source):
         mode, char = stack[-1], source[i]
@@ -319,6 +351,16 @@ def read_script(source: str, jsx: bool = False) -> Iterator[Hit]:
 
 
 # ── The check ──────────────────────────────────
+TOP_LEVEL = re.compile(r"^(?:async def |def |class )?([A-Za-z_]\w*)", re.MULTILINE)
+
+
+def is_allowed(word: str, rel: str, line: int, source: str) -> bool:
+    """Whether ALLOWED names this word, in this file or in the function or value the line is in."""
+    names = TOP_LEVEL.findall("\n".join(source.splitlines()[:line]))
+    place = f"{rel}::{names[-1] if names else ''}"
+    return any(word.lower() in a.words.split() and place.startswith(a.where) for a in ALLOWED)
+
+
 def check(root: Path) -> list[str]:
     """Every British word people would read under `root`, as `file:line: word, use word`."""
     problems: list[str] = []
@@ -330,7 +372,7 @@ def check(root: Path) -> list[str]:
             source = path.read_text(encoding="utf-8")
             hits = read_script(source, jsx=True) if path.suffix == ".tsx" else read(source)
             for line, word, use in hits:
-                if not any(word.lower() in a.words.split() and rel.startswith(a.where) for a in ALLOWED):
+                if not is_allowed(word, rel, line, source):
                     problems.append(f'{rel}:{line}: "{word}", use "{use}"')
     return problems
 
@@ -346,7 +388,7 @@ def main() -> int:
             "ALLOWED in scripts/check-spelling.py, with its reason."
         )
         return 1
-    print(f"American spelling: no British words in the text people read, {len(ALLOWED)} allowed with a reason.")
+    print("American spelling: no British words in the text people read, and every exception has its reason.")
     return 0
 
 

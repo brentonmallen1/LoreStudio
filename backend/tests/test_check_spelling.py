@@ -50,6 +50,14 @@ ROUTER = "backend/app/routers/cards.py"
         (COMPONENT, "const a = b ? <A /> : <B>{c}</B>;\nconst d = 'My favourite';", 2, "favourite", "favorite"),
         (MODULE, 'const a = { label: "cancelled" };', 1, "cancelled", "canceled"),
         (MODULE, 'const a = s.replace(/"/g, "");\nconst b = "The centre";', 2, "centre", "center"),
+        # One word that is not a plain capitalized one, or sits in an expression.
+        (COMPONENT, 'const A = () => <p>{on ? "Analyse?" : "x"}</p>;', 1, "Analyse", "analyze"),
+        (COMPONENT, 'const a = ["Colour-coded", "b"];', 1, "Colour", "color"),
+        (COMPONENT, 'const a = ["Cancelled/stopped"];', 1, "Cancelled", "canceled"),
+        (COMPONENT, 'const A = () => <F label={on ? "colour" : "y"} />;', 1, "colour", "color"),
+        (COMPONENT, 'const A = () => <F label={on ? "y" : "colour"} />;', 1, "colour", "color"),
+        (ROUTER, 'a = F(label="colour")', 1, "colour", "color"),
+        (ROUTER, 'a = {"title": "b" if c else "grey"}', 1, "grey", "gray"),
         # An API error, a prompt over several lines, and the docstring FastAPI publishes.
         (ROUTER, 'raise HTTPException(404, "No such colour")', 1, "colour", "color"),
         (ROUTER, 'raise HTTPException(409, f"{name} was cancelled")', 1, "cancelled", "canceled"),
@@ -60,6 +68,19 @@ ROUTER = "backend/app/routers/cards.py"
 )
 def test_a_british_word_people_read_is_named_with_its_file_and_line(problems, path, text, line, word, use):
     assert f'{path}:{line}: "{word}", use "{use}"' in problems(path, text)
+
+
+@pytest.mark.parametrize(
+    ("text", "line"),
+    [
+        ('P = """Discoloured,\nthen a colour."""', 2),  # part of a longer word comes first
+        ('P = f"""{colour} and\na colour."""', 2),  # so does a name in the f-string
+        ('colour = """Its\ncolour."""', 2),  # and one before the string
+        ('P = """Its\\ncolour\nand."""', 1),  # an escape touches the word
+    ],
+)
+def test_a_python_word_is_found_on_its_own_line(problems, text, line):
+    assert f'{ROUTER}:{line}: "colour", use "color"' in problems(ROUTER, text)
 
 
 def test_each_word_of_a_long_string_gets_its_own_line(problems):
@@ -81,6 +102,12 @@ def test_each_word_of_a_long_string_gets_its_own_line(problems):
         (ROUTER, "from .colours import colour\n\nfavourite = colour(centre=1)"),
         (COMPONENT, 'import { colour } from "./ColourPicker";\nconst A = () => <Colour centre={colour} />;'),
         (COMPONENT, "const ok = a < b && colour > c;\nconst f = q<Colour>(colour);"),
+        (MODULE, 'const a = ["ColourPicker", "COLOUR_MODES", "Colour.tsx", "Colour_a"];'),
+        (MODULE, 'const a = { label: b, kind: "cancelled" };'),
+        (MODULE, 'const a = { label: b === "analyse" ? "Checks" : "Asks" };'),
+        (ROUTER, 'a = F(label="Stopped" if b == "cancelled" else "Done", kind="analyse")'),
+        # A generic function type is not a tag, so the comment after it is still a comment.
+        (COMPONENT, "type P = { render: <T>(item: T) => string };\n// its colour\nconst a = 1;"),
         # Comments, unpublished docstrings, a table's docstring, regular expressions.
         (ROUTER, '"""The colour module."""\n# A colour\ndef a():\n    """Its colour."""'),
         (ROUTER, 'class A(Base):\n    """Each colour."""'),
@@ -106,6 +133,25 @@ def test_a_word_is_allowed_only_where_it_says(problems, monkeypatch):
         'backend/app/services/seed_takes.py:1: "centre", use "center"'
     ]
     assert f'{ROUTER}:1: "Colour", use "color"' in problems(ROUTER, prose)
+
+
+def test_an_allowance_can_name_part_of_a_file(problems, monkeypatch):
+    allowed = spelling.Allowed("colour", "backend/app/services/seed.py::seed_demo_story", "the sample novel's prose")
+    monkeypatch.setattr(spelling, "ALLOWED", (allowed,))
+    text = 'TABLE = [\n    "A colour",\n]\n\n\ndef seed_demo_story():\n    return "A colour"\n'
+    path = "backend/app/services/seed.py"
+    assert problems(path, text) == [f'{path}:2: "colour", use "color"']
+
+
+def test_the_sample_prose_allowance_leaves_out_the_tables_people_see(problems):
+    path = "backend/app/services/seed.py"
+    assert problems(path, 'BEAT_SHEETS = [{"description": "A colour."}]') == [f'{path}:1: "colour", use "color"']
+
+
+def test_a_folder_or_a_finder_file_beside_the_pages_is_passed_over(tmp_path):
+    (tmp_path / "unraid/old").mkdir(parents=True)
+    (tmp_path / "unraid/.DS_Store").write_bytes(b"\x00\xff")
+    assert spelling.check(tmp_path) == []
 
 
 def test_every_allowance_has_a_reason():
@@ -137,8 +183,37 @@ def test_the_repo_passes():
         ("practised", "practiced"),
         ("fulfils", "fulfills"),
         ("theatres", "theaters"),
+        ("italicise", "italicize"),
+        ("organisational", "organizational"),
+        ("counsellor", "counselor"),
+        ("jewellers", "jewelers"),
+        ("marvelled", "marveled"),
+        ("spoilt", "spoiled"),
+        ("mouldings", "moldings"),
+        ("ploughed", "plowed"),
+        ("cosiness", "coziness"),
+        ("greyer", "grayer"),
+        ("centrepiece", "centerpiece"),
+        ("epicentre", "epicenter"),
+        ("enquiries", "inquiries"),
+        ("patronising", "patronizing"),
+        ("idolised", "idolized"),
+        ("energise", "energize"),
+        ("parameterised", "parameterized"),
+        ("colourised", "colorized"),
+        ("sombrely", "somberly"),
+        ("manoeuvring", "maneuvering"),
+        ("skilfully", "skillfully"),
     ],
 )
 def test_suggests_the_american_form(british, american):
     match = spelling.BRITISH.fullmatch(british)
     assert match and spelling.american(match) == american
+
+
+@pytest.mark.parametrize(
+    "word",
+    ["programmed", "programming", "greyhound", "spelter", "dreamt", "leapt", "likeable", "sizeable", "initially"],
+)
+def test_leaves_american_words_alone(word):
+    assert not spelling.BRITISH.fullmatch(word)
