@@ -10,6 +10,8 @@ export default defineConfig({
     },
   },
   test: {
+    // The browser tests in e2e/ are Playwright's (`just test-browser`).
+    include: ["src/**/*.test.{ts,tsx}"],
     environment: "happy-dom",
     environmentOptions: {
       happyDOM: {

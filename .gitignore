@@ -24,6 +24,8 @@ coverage.xml
 node_modules/
 frontend/dist/
 frontend/.vite/
+# What the browser tests write: their database, their build, a failed test's trace
+frontend/e2e/.run/
 *.tsbuildinfo
 .npm/
 
