@@ -415,6 +415,7 @@ export const useAIStore = create<AIStore>((set, get) => ({
           context: updatedSession.context,
           messages: updatedSession.messages,
           mentionedRefs: updatedSession.mentionedRefs,
+          result: updatedSession.result,
         },
         content,
         abortController.signal,

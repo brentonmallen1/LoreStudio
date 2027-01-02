@@ -126,6 +126,8 @@ export interface SessionTypeConfig {
       messages: import("../../types").ChatMessage[];
       /** What the author @-mentioned in this session (doc 11 P6); added to the server's own context. */
       mentionedRefs?: import("../../types/mentions").MentionedRef[];
+      /** The analysis this session was opened to show, for the one type that asks about it. */
+      result?: import("../../types").PromptPreviewRequest["report"];
     },
     content: string,
     signal?: AbortSignal,

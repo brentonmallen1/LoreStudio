@@ -1,4 +1,4 @@
-import type { ChatMessage, ContextOptions, LLMParams } from "../types";
+import type { ChatMessage, ContextOptions, LLMParams, PromptPreviewRequest } from "../types";
 import { toWire, type MentionedRef } from "../types/mentions";
 import { BASE, getToken } from "./request";
 
@@ -28,6 +28,7 @@ export const aiChatApi = {
     contextOptions?: ContextOptions,
     chronicleSessionId?: string,
     mentionedRefs?: MentionedRef[],
+    report?: PromptPreviewRequest["report"],
   ) =>
     post(
       `/stories/${storyId}/chat`,
@@ -39,6 +40,7 @@ export const aiChatApi = {
         context_options: contextOptions ?? null,
         chronicle_session_id: chronicleSessionId ?? null,
         mentioned_refs: toWire(mentionedRefs),
+        report: report ?? null,
       },
       signal,
     ),
