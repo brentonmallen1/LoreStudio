@@ -9,6 +9,7 @@ import { movedPositions, timelineRows, type TimelineRow } from "../../lib/timeli
 import { useStoryStore } from "../../stores/storyStore";
 import { toast } from "../../stores/toastStore";
 import type { Era } from "../../types";
+import { CardMoment } from "../outliner/MomentTag";
 import styles from "./TimelineView.module.css";
 
 /**
@@ -162,6 +163,7 @@ function SceneCard({ row, onOpen }: { row: TimelineRow; onOpen: () => void }) {
           </span>
         )}
       </span>
+      <CardMoment beatId={node.beat_id} />
       {when && <span className={styles.parentLabel}>{when}</span>}
       {node.synopsis && <span className={styles.synopsis}>{node.synopsis}</span>}
     </button>

@@ -93,6 +93,41 @@ describe("the moments of the pattern turned on", () => {
   });
 });
 
+describe("a pattern with no moments", () => {
+  it("says so, and has none to show", () => {
+    useStoryStore.setState({
+      beatSheets: [{ id: "p", name: "A pattern", beats: [] } as unknown as BeatSheet],
+    });
+    render(<Outline />);
+    expect(screen.getByText("No moments in this pattern yet")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show moments" })).toBeNull();
+  });
+
+  it("opens no empty box when the moments were left showing", () => {
+    useStoryStore.setState({
+      beatSheets: [{ id: "p", name: "A pattern", beats: [] } as unknown as BeatSheet],
+    });
+    render(
+      <MemoryRouter>
+        <PatternMoments shown onShown={() => {}} onReveal={() => {}} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("A pattern")).toBeTruthy();
+    expect(screen.queryByText(/Open moments aren't mistakes/)).toBeNull();
+  });
+});
+
+describe("the same list in Plan with questions", () => {
+  it("tags its scenes always, as it has no moments to show", () => {
+    render(
+      <MemoryRouter>
+        <OutlineList storyId="s1" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("button", { name: "Carries the moment Opening, from A pattern" })).toBeTruthy();
+  });
+});
+
 describe("a scene's status on its line", () => {
   it("is a word, and a planned scene says so once", () => {
     render(<Outline />);

@@ -1,7 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { whereWords } from "../../lib/patterns";
 import type { Beat } from "../../types";
+import { MomentsShown, useActiveSheet } from "./usePattern";
 import styles from "./Pattern.module.css";
 
 /**
@@ -117,4 +118,12 @@ export default function MomentTag({
         )}
     </>
   );
+}
+
+/** The same on a scene's card, which is a link or a button itself: the tag only reads. */
+export function CardMoment({ beatId }: { beatId: string | null | undefined }) {
+  const { beatOf } = useActiveSheet();
+  const shown = useContext(MomentsShown);
+  const beat = beatOf(beatId);
+  return shown && beat ? <span className={styles.cardTag}>{beat.name}</span> : null;
 }

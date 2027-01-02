@@ -93,7 +93,7 @@ import styles from "./StoryIdentityPanel.module.css";
     scheduleSync({ pov_character_id: id || null } as Parameters<typeof scheduleSync>[0]);
   }
 
-  /** The pattern shown on the Outline, where its moments tag the scenes (doc 29 D5). */
+  /** The pattern shown on the Outline, which says the moments the story has (doc 29 D5). */
   function showOnOutline() {
     navigate(`/stories/${storyId}/outline`);
   }
