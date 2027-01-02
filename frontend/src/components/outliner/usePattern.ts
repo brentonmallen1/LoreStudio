@@ -1,10 +1,14 @@
-import { useCallback } from "react";
+import { createContext, useCallback } from "react";
 import { api } from "../../api/client";
 import { sceneLeaves } from "../../lib/planning/methods";
 import { patternStanding } from "../../lib/patterns";
 import { useStoryStore } from "../../stores/storyStore";
 import { toast } from "../../stores/toastStore";
 import type { BeatSheet } from "../../types";
+
+/** Whether scenes wear the moment they carry. The Outline hides the tags along with its list of
+ *  moments; Plan with questions has no such list to ask from, so there they always show. */
+export const MomentsShown = createContext(true);
 
 /**
  * The classic pattern shown on the Outline (doc 29 D5): the story's beat sheet, the one field
@@ -17,8 +21,8 @@ export function usePattern() {
   const structure = useStoryStore((s) => s.structure);
   const template = useStoryStore((s) => s.activeTemplate);
   const scenes = sceneLeaves(structure, template);
-  const standing = active.sheet ? patternStanding(active.sheet, scenes) : null;
-  return { ...active, scenes, standing };
+  const moments = active.sheet ? patternStanding(active.sheet, scenes) : [];
+  return { ...active, scenes, moments };
 }
 
 /** The pattern turned on and what changes it, without reading the whole story (a row's tag). */

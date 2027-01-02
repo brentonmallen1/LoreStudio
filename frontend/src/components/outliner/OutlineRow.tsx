@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef, useState, type DragEvent, type FocusEvent } from "react";
+import { useContext, useLayoutEffect, useRef, useState, type DragEvent, type FocusEvent } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown, ChevronRight, GripVertical, PenLine } from "lucide-react";
 import { sceneSheetPath } from "../../lib/scene/glance";
-import { sceneStatus, statusWords } from "../../lib/outline/status";
+import { STATUS_WORDS, sceneStatus, statusWords } from "../../lib/outline/status";
 import { FROM_FIRST_LINE, sceneLine } from "../../lib/outline/summary";
 import { DRAFT_ID, partSummary, placeOf, type Row, type Shape } from "../../lib/outline/tree";
 import { organizeApi } from "../../api/organize";
@@ -12,8 +12,7 @@ import { findNode } from "../layout/structureTreeMeta";
 import { useStoryStore } from "../../stores/storyStore";
 import Term from "../common/Term";
 import MomentTag from "./MomentTag";
-import OutlineMark from "./OutlineMark";
-import { useActiveSheet } from "./usePattern";
+import { MomentsShown, useActiveSheet } from "./usePattern";
 import { clipTipHandlers } from "./clipTip";
 import type { useHoverTip } from "../common/useHoverTip";
 import styles from "./Outline.module.css";
@@ -42,7 +41,7 @@ export interface RowProps {
 
 /**
  * One line of the Outline (doc 29 D2): a part (act, chapter) with its fold and what it holds,
- * or a scene with its status as a shape, each with a title and a line of what happens, both
+ * or a scene with its status in a word, each with a title and a line of what happens, both
  * typed in place. A scene unfolds to Why it's here, Whose eyes, its status and words, and
  * the way to write it. The title and the line are inputs out of the Tab order: the list's
  * keys move between them, and Esc leaves them for the row, whose buttons Tab then reaches.
@@ -134,7 +133,7 @@ export default function OutlineRow(props: RowProps) {
             {folded ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
           </button>
         ) : (
-          <OutlineMark status={draft ? "planned" : sceneStatus(node)} />
+          <span className={styles.markSlot} aria-hidden />
         )}
         <span className={styles.text} key={fieldKey}>
           <input
@@ -174,6 +173,10 @@ export default function OutlineRow(props: RowProps) {
           </span>
         )}
         {scene && !draft && <SceneMoment nodeId={node.id} beatId={node.beat_id} />}
+        {/* A planned scene says so in its meta. */}
+        {scene && !draft && node.word_count > 0 && (
+          <span className={styles.status}>{STATUS_WORDS[sceneStatus(node)] ?? node.status}</span>
+        )}
         {scene && !draft && (
           <button
             type="button"
@@ -194,8 +197,9 @@ export default function OutlineRow(props: RowProps) {
 /** The moment of the classic pattern turned on that a scene carries, as a tag (doc 29 D5). */
 function SceneMoment({ nodeId, beatId }: { nodeId: string; beatId: string | null | undefined }) {
   const { sheet, beatOf, carry } = useActiveSheet();
+  const shown = useContext(MomentsShown);
   const beat = beatOf(beatId);
-  if (!sheet || !beat) return null;
+  if (!shown || !sheet || !beat) return null;
   return <MomentTag beat={beat} pattern={sheet.name} onClear={() => void carry(nodeId, null)} />;
 }
 

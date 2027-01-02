@@ -22,7 +22,7 @@ The **Outline** (logo menu › **Outline**) is what happens in your story, part 
 - **↑** and **↓** move between lines. **Esc** leaves the text, so **Tab** reaches the line's buttons; **Enter** goes back to typing.
 - **Drag** a line by its handle (⋮⋮) to move it among lines of its own level, or into another chapter.
 - Click the arrow at a scene's end to unfold it: **Why it's here**, **Whose eyes**, its status and words, **Write this scene** and its **Scene sheet**.
-- A scene with no words yet is **planned**, and its mark is dashed.
+- Each scene says where it stands at the end of its line: **Draft**, **Revised** or **Final**. One with no words yet is **planned**.
 - A scene with words and no line of what happens shows its first sentence instead, marked **from the first line**, until you write a line of your own. A line too long for its row ends in **…**: point at it, or reach the row with the keyboard, to read it all, or unfold the scene.
 
 Three ways to look at it, top right: **List**; **Cards**, a column per chapter and a card per scene, to drag about as on a corkboard; and **Summaries**, every act, chapter and scene in a few lines, to read the story at a glance. List and Cards each come in two orders: **As the reader meets it**, and **As it happens**, the order of the story's own time (place scenes on it from the List). Your choice is remembered on this computer.
@@ -89,11 +89,12 @@ If a take is open in two windows and saved in one, the other asks **Keep mine** 
 A **classic pattern** is a list of moments many stories share, and roughly where each one falls: **Three turning points**, **Save the Cat**, **The story circle** and **The hero's journey**, plus any you make yourself. Turning one on changes nothing in your story; it shows on your Outline, so you can see which moments you have and which you might want.
 
 - **Pattern**, at the top of the Outline, chooses one, or **None**. It's the same choice as **Classic pattern** on Story identity and as following a pattern in Plan with questions.
-- A scene that carries a moment wears a small tag with the moment's name. Click it for what the moment is, in plain words, and **Not this one** to take it off.
-- **Where your story stands**, above the Outline, puts each moment where it tends to fall: filled when a scene carries it, dashed when nothing does yet, over a bar of how much of the story has words (the share of its scenes with words in them). Click a moment for its card: what it is, roughly where it falls, and **In your story**, the scene that carries it, with **Open in the Outline** and **Not this one**. **Give it to a scene…** chooses one.
+- The line above the Outline names the pattern and how many of its moments have a scene. **Show moments** opens them, under **Beginning**, **Middle** and **End**, each with the scene that carries it, or **open** when nothing does yet. **Hide moments** puts them away; the Outline remembers which you chose.
+- Click a moment for its card: what it is, roughly where it falls, and **In your story**, the scene that carries it, with **Open in the Outline** and **Not this one**. **Give it to a scene…** chooses one.
+- While the moments show, a scene that carries one wears a small tag with its name. Click it for what the moment is, in plain words, and **Not this one** to take it off.
 - Unfold a scene in the List to choose the moment it carries, under **Carries the moment**.
 
-Moments with nothing there yet aren't mistakes. A pattern is a map of what often works, not a rule.
+Open moments aren't mistakes. A pattern is a map of what often works, not a rule.
 
 ## Acts
 

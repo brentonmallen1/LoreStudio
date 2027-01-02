@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from "react";
+import { useContext, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { sceneSheetPath } from "../../lib/scene/glance";
@@ -10,7 +10,7 @@ import { useStoryStore } from "../../stores/storyStore";
 import CardColumns from "./CardColumns";
 import OutlineMark from "./OutlineMark";
 import { useOutlineActions } from "./useOutlineActions";
-import { useActiveSheet } from "./usePattern";
+import { MomentsShown, useActiveSheet } from "./usePattern";
 import { ideaDrag, useTrayContext } from "./useTray";
 import patternStyles from "./Pattern.module.css";
 import styles from "./Outline.module.css";
@@ -27,6 +27,7 @@ export default function OutlineCards({ storyId }: { storyId: string }) {
   const actions = useOutlineActions(storyId);
   const tray = useTrayContext();
   const { beatOf } = useActiveSheet();
+  const momentsShown = useContext(MomentsShown);
   const columns = cardColumns(structure, shape);
   const dragged = useRef<string | null>(null);
   const [drop, setDrop] = useState<{ id: string; zone: "above" | "below" | "into" } | null>(null);
@@ -108,7 +109,7 @@ export default function OutlineCards({ storyId }: { storyId: string }) {
                   <OutlineMark status={sceneStatus(scene)} />
                   <span className={styles.cardTitle}>{scene.title || "Untitled scene"}</span>
                 </span>
-                {beatOf(scene.beat_id) && (
+                {momentsShown && beatOf(scene.beat_id) && (
                   <span className={patternStyles.cardTag}>{beatOf(scene.beat_id)?.name}</span>
                 )}
                 {scene.synopsis && <span className={styles.cardWhat}>{scene.synopsis}</span>}
