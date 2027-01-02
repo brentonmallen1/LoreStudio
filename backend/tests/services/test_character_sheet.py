@@ -7,6 +7,7 @@ replaces it with a mock in this one.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -323,7 +324,7 @@ def test_a_character_with_only_a_name_still_makes_a_sheet():
 def test_with_every_part_off_the_name_role_and_portrait_stay():
     html = html_of(full_character(), (), portrait=Path("/uploads/ada.png"))
     assert text_of(html) == "Protagonist Ada Quill"
-    assert 'src="file:///uploads/ada.png"' in html
+    assert 'src="file:///uploads/ada.png#' in html
 
 
 # ── Wording ───────────────────────────────────────────────────────────────────
@@ -668,3 +669,53 @@ def test_only_the_portrait_and_the_fonts_can_be_fetched(tmp_path):
     climbing = html.replace("ada.png", "x/../ada.png")
     drawn = [pages[0]["images"] for pages in draw((html, portrait), (wrong, portrait), (climbing, portrait), html)]
     assert drawn == [1, 0, 0, 0]
+
+
+#: Prints sheets to PDF and says how many pictures each holds, and how often its portrait was read
+#: from disk and drawn (WeasyPrint keeps a picture it has read, so a loop can draw without reading).
+PRINT = """
+import json, sys
+from pathlib import Path
+from weasyprint.images import SVGImage
+from app.services.character_sheet import render_pdf
+reads, draws, draw = [], [], SVGImage.draw
+SVGImage.draw = lambda *args, **kwargs: draws.append(1) or draw(*args, **kwargs)
+sys.addaudithook(lambda event, args: event == "open" and reads.append(str(args[0])))
+out = []
+for html, portrait in json.load(sys.stdin):
+    reads.clear(), draws.clear()
+    pdf = render_pdf(html, Path(portrait))
+    out.append({"pictures": pdf.count(b"/Subtype /Image"), "reads": reads.count(portrait), "draws": len(draws)})
+json.dump(out, sys.stdout)
+"""
+
+
+def svg_portrait(path: Path, inside: str) -> list[str]:
+    path.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">{inside}</svg>')
+    return list(map(str, with_portrait(Character(name="Ada"), path)))
+
+
+def test_a_picture_embedded_in_an_svg_portrait_is_drawn(tmp_path):
+    # Given an SVG portrait with a picture inside it, and one with only a shape
+    data = f"data:image/png;base64,{base64.b64encode(PNG).decode()}"
+    embedded = svg_portrait(tmp_path / "a.svg", f'<image href="{data}" width="9" height="9"/>')
+    plain = svg_portrait(tmp_path / "b.svg", '<rect width="9" height="9"/>')
+    # Then the picture is on the page
+    assert [sheet["pictures"] for sheet in in_child(PRINT, [embedded, plain])] == [1, 0]
+
+
+def test_a_portrait_that_points_at_itself_is_read_and_drawn_once(tmp_path):
+    # Given portraits that hold themselves, by every kind of address that leads to the same file.
+    # One reference each: two would double at every level, and a failure would hang instead.
+    sheets = [
+        svg_portrait(tmp_path / f"{i}.svg", f'<image href="{href}" width="9" height="9"/>')
+        for i, href in enumerate(("?a", "#a", "2.svg", (tmp_path / "3.svg").as_uri()))
+    ]
+    printed = in_child(PRINT, sheets)
+    assert [(sheet["reads"], sheet["draws"]) for sheet in printed] == [(1, 1)] * 4
+
+
+def test_an_svg_portrait_still_reuses_its_own_shapes(tmp_path):
+    shape = '<defs><image id="a" href="data:image/png;base64,{}" width="9" height="9"/></defs><use href="#a"/>'
+    sheet = svg_portrait(tmp_path / "a.svg", shape.format(base64.b64encode(PNG).decode()))
+    assert in_child(PRINT, [sheet])[0]["pictures"] == 1

@@ -15,13 +15,13 @@ from __future__ import annotations
 import html
 import mimetypes
 import re
+import secrets
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
-from urllib.request import url2pathname
 
 from sqlalchemy.orm import Session
 
@@ -495,7 +495,12 @@ def render_html(sheet: Sheet, *, page_size: PaperSize, today: date, portrait: Pa
         f"<h1>{_e(sheet.name)}</h1>",
         f'<div class="want" style="width: {want_width}px">{"".join(_prose(sheet.want))}</div>' if sheet.want else "",
     ]
-    photo = f'<div class="cell photo"><img src="{html.escape(portrait.as_uri())}"></div>' if portrait else ""
+    photo = ""
+    if portrait:
+        # WeasyPrint keeps what it has read by address, and an SVG naming its own file would be
+        # given itself from there. The random end makes this an address no file can name.
+        address = f"{portrait.as_uri()}#{secrets.token_hex(8)}"
+        photo = f'<div class="cell photo"><img src="{html.escape(address)}"></div>'
     facts = "".join(f"<dt>{_e(label)}</dt><dd>{''.join(_prose(value))}</dd>" for label, value in sheet.facts)
     main = "".join(_html_block(b) for b in sheet.blocks)
     body = f'<div class="row head"><div class="cell">{"".join(head)}</div>{photo}</div>'
@@ -515,23 +520,28 @@ def document(page: str, portrait: Path | None = None) -> weasyprint.HTML:
     """The page, able to read its fonts and the portrait and nothing else.
 
     An SVG portrait can point at any address or file, and WeasyPrint would fetch and print it.
-    What is refused is left off the page; the rest still prints.
+    What is refused is left off the page; the rest still prints. A picture inside the SVG itself
+    (`data:`) is no fetch, so it stays.
     """
     import weasyprint  # needs Pango; imported where it is used, as script_pdf does
     from weasyprint.urls import URLFetcher, URLFetcherResponse
 
-    allowed = {*FONTS_DIR.glob("*.woff2"), portrait}
+    fonts = {path.as_uri(): path for path in FONTS_DIR.glob("*.woff2")}
+    # Given once, to the page: an SVG that asks for itself would be drawn inside itself forever.
+    once = {portrait.as_uri(): portrait} if portrait else {}
 
     class OnlyItsOwnFiles(URLFetcher):
         def fetch(self, url: str, headers: dict | None = None) -> URLFetcherResponse:
-            address = urlsplit(url)
-            path = Path(url2pathname(address.path))
-            if address.scheme != "file" or address.netloc or path not in allowed:
+            if urlsplit(url).scheme == "data":
+                return super().fetch(url, headers)
+            address = url.partition("#")[0]
+            path = fonts.get(address) or once.pop(address, None)
+            if path is None:
                 raise ValueError("Not one of the sheet's own files")
             kind = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
             return URLFetcherResponse(url, path.read_bytes(), {"Content-Type": kind})
 
-    return weasyprint.HTML(string=page, base_url=f"{FONTS_DIR}/", url_fetcher=OnlyItsOwnFiles())
+    return weasyprint.HTML(string=page, base_url=f"{FONTS_DIR.as_uri()}/", url_fetcher=OnlyItsOwnFiles())
 
 
 def render_pdf(page: str, portrait: Path | None) -> bytes:
