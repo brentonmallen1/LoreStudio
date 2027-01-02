@@ -161,8 +161,9 @@
 }
 
 .moment {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  /* The name takes what it needs and wraps only when the last 3rem is reached: room for "open". */
+  grid-template-columns: fit-content(calc(100% - 3.75rem)) minmax(0, 1fr);
   gap: 0.75rem;
   width: 100%;
   min-height: 1.6rem;
@@ -179,7 +180,7 @@
 }
 
 .moment > span:first-child {
-  flex-shrink: 0;
+  overflow-wrap: anywhere;
 }
 
 .moment[data-carried] {
@@ -187,9 +188,9 @@
 }
 
 .by {
-  min-width: 0;
   overflow: hidden;
   color: var(--color-text-muted);
+  text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -330,6 +331,9 @@
 /* ── A scene's tag, and its popover ── */
 
 .tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.6rem;
   flex-shrink: 0;
   padding: 0 0.5rem;
   border: none;

@@ -32,19 +32,23 @@ export default function PatternMoments({
       <div className={styles.bar}>
         <h2 className={styles.barTitle}>{sheet.name}</h2>
         <span className={styles.barCount}>
-          {carried} of {moments.length} moments have a scene
+          {moments.length
+            ? `${carried} of ${moments.length} moments have a scene`
+            : "No moments in this pattern yet"}
         </span>
-        <button
-          type="button"
-          className={styles.toggle}
-          aria-expanded={shown}
-          aria-controls={shown ? box : undefined}
-          onClick={() => onShown(!shown)}
-        >
-          {shown ? "Hide moments" : "Show moments"}
-        </button>
+        {moments.length > 0 && (
+          <button
+            type="button"
+            className={styles.toggle}
+            aria-expanded={shown}
+            aria-controls={shown ? box : undefined}
+            onClick={() => onShown(!shown)}
+          >
+            {shown ? "Hide moments" : "Show moments"}
+          </button>
+        )}
       </div>
-      {shown && (
+      {shown && moments.length > 0 && (
         <div id={box} className={styles.moments}>
           <div className={styles.parts}>
             {momentsByPart(moments).map(({ part, moments: inPart }) => (

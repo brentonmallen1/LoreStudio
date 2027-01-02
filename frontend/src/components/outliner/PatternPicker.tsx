@@ -65,8 +65,8 @@ export default function PatternPicker() {
           <h2 className={styles.pickerTitle}>Show a classic pattern on your Outline</h2>
           <p className={styles.pickerWhy}>
             A pattern is a list of moments many stories share, and roughly where each one falls. Turning one
-            on doesn't change your story. It tags your Outline, so you can see which moments you have and
-            which you might want.
+            on doesn't change your story. It adds a line above your Outline, and Show moments there lists
+            which you have and which are open.
           </p>
           <div className={styles.options} role="radiogroup" aria-label="Classic pattern">
             {options.map((o) => (

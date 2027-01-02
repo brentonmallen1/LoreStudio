@@ -11,6 +11,7 @@ import { useStoryStore } from "../../stores/storyStore";
 import { toast } from "../../stores/toastStore";
 import type { Era, StructureNode } from "../../types";
 import CardColumns from "./CardColumns";
+import { CardMoment } from "./MomentTag";
 import OutlineMark from "./OutlineMark";
 import styles from "./Outline.module.css";
 
@@ -86,6 +87,7 @@ export default function OutlineTimeCards({ storyId }: { storyId: string }) {
                   <OutlineMark status={sceneStatus(row.node)} />
                   <span className={styles.cardTitle}>{row.node.title || "Untitled scene"}</span>
                 </span>
+                <CardMoment beatId={row.node.beat_id} />
                 {row.node.synopsis && <span className={styles.cardWhat}>{row.node.synopsis}</span>}
                 <span className={styles.cardMeta}>
                   {[row.node.in_world_date?.trim(), row.outOfOrder ? `read ${ordinal(row.readingRank)}` : ""]
