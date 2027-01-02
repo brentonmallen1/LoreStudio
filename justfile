@@ -106,6 +106,7 @@ ci:
     echo "── file-length budget ──"     && python3 scripts/check-size.py
     echo "── design tokens ──"         && python3 scripts/check-tokens.py
     echo "── tracked documents ──"     && python3 scripts/check-docs.py
+    echo "── website ──"               && python3 scripts/website.py
     echo "── generated files ──"        && (cd backend && uv run python scripts/gen_ai_features.py --check)
     echo "── backend: ruff ──"          && (cd backend && uv run ruff check app/ tests/ scripts/ && uv run ruff format --check app/ tests/ scripts/)
     echo "── backend: ty ──"            && (cd backend && uv run ty check app/)
@@ -166,6 +167,15 @@ test-frontend:
 # Retake the README's screenshots from the demo stories (own servers, throwaway database)
 screenshots:
     uv run --no-project --with playwright python scripts/screenshots.py
+
+# Build the website (website/) and open it at http://localhost:8321/
+website:
+    python3 scripts/website.py
+    python3 -m http.server 8321 --bind 127.0.0.1 --directory website/dist
+
+# Retake the website's pictures of the app, in light and dark (own servers, throwaway database)
+website-shots:
+    uv run --no-project --with playwright python scripts/website_shots.py
 
 # Make every logo and icon file (favicons, app icons, README, Unraid) from docs/images/lorestudio-logo.svg
 icons:
