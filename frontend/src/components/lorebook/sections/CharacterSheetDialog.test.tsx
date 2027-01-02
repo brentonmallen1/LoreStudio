@@ -96,6 +96,11 @@ describe("Download character sheet", () => {
     expect(pills.map((b) => b.textContent)).toEqual(ALL);
     expect(on("On the sheet")).toEqual(STARTING);
     expect(on("Paper")).toEqual(["Letter"]);
+    expect(
+      screen.getByText(
+        "The parts that start off give away the most. Background and the traits you added can also give the story away.",
+      ),
+    ).toBeTruthy();
   });
 
   it("asks for exactly the parts that are on", async () => {

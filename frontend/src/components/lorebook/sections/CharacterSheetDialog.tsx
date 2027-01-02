@@ -7,7 +7,7 @@ import type { PaperSize, SheetPart } from "../../../types/characterSheet";
 import Modal from "../../common/Modal";
 import styles from "./CharacterSheetDialog.module.css";
 
-/** In the order they print. The ones that start on give nothing of the story away. */
+/** In the order they print. The ones that start off give the most of the story away. */
 const PARTS: { id: SheetPart; label: string; holds: string; starts?: true }[] = [
   { id: "key_facts", label: "Key facts", holds: "Age, pronouns, languages, other traits", starts: true },
   {
@@ -117,7 +117,10 @@ export default function CharacterSheetDialog({
             </div>
           ))}
         </div>
-        <p className={styles.hint}>The parts that start off can give the story away.</p>
+        <p className={styles.hint}>
+          The parts that start off give away the most. Background and the traits you added can also give the
+          story away.
+        </p>
       </div>
     </Modal>
   );

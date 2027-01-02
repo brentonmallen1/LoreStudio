@@ -93,7 +93,7 @@ Options: a title page (its credit, "based on" line, contact block, draft and dat
 
 Open a character in the Lorebook and choose **Download character sheet** in the **More** menu. You get a PDF with their name, role and portrait at the top, and the parts you choose below.
 
-**Key facts**, **Looks and manner**, **Background** and **Wants** start on. The other six can give the story away, so they start off: relationships, the arc, what they hide, identity, the arc in their own words, and your planning notes. The choice starts fresh each time.
+**Key facts**, **Looks and manner**, **Background** and **Wants** start on. The other six give the most of the story away, so they start off: relationships, the arc, what they hide, identity, the arc in their own words, and your planning notes. **Background** and the traits you added (under **Key facts**) can also give the story away, so look them over before you share a sheet. The choice starts fresh each time.
 
 - A field you haven't filled in leaves no gap on the sheet.
 - A relationship marked hidden prints only under **What they hide**. So does anything in **Body and mind** or **What formed them** that not everyone knows.
