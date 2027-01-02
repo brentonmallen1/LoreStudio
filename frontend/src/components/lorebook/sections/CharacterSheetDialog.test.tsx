@@ -195,6 +195,7 @@ describe("Download character sheet", () => {
 
   it.each([
     ["a PNG portrait", [asset("image/png")]],
+    ["an animated PNG portrait", [asset("image/apng")]],
     ["a JPEG portrait", [asset("image/jpeg")]],
     ["a WebP portrait", [asset("image/webp")]],
     ["a GIF portrait", [asset("image/gif")]],

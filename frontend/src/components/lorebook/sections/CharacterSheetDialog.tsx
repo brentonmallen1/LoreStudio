@@ -33,7 +33,7 @@ const PAPERS: { id: PaperSize; label: string }[] = [
 ];
 
 /** The portraits the server prints (PORTRAIT_FORMATS in character_sheet.py). */
-const PRINTS = ["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"];
+const PRINTS = ["image/png", "image/apng", "image/jpeg", "image/webp", "image/gif", "image/avif"];
 
 /** Choose what goes on a character's printed sheet, and download it. */
 export default function CharacterSheetDialog({
