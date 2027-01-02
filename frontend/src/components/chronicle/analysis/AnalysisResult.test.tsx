@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import AnalysisResult from "./AnalysisResult";
 
@@ -63,5 +63,27 @@ describe("what a report leaves out", () => {
     const three = draw(feature, scene(3));
     expect(three).toContain("Finding 3.");
     expect(three).not.toMatch(/and \d+ more/);
+  });
+});
+
+describe("a row that opens", () => {
+  it.each([
+    ["character-dimensionality", { characters: [{ character_name: "Eleanor", strengths: ["Stubborn"] }] }],
+    [
+      "cliche-analysis",
+      {
+        categories: [
+          { name: "Stock", count: 1, instances: [{ passage: "a keeper", explanation: "Stubborn" }] },
+        ],
+      },
+    ],
+  ])("says whether it is open in %s", (feature, data) => {
+    draw(feature, answer(data));
+    const row = screen.getByRole("button", { expanded: false });
+    expect(row.getAttribute("type")).toBe("button");
+    expect(screen.queryByText("Stubborn")).toBeNull();
+    fireEvent.click(row);
+    expect(row.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Stubborn")).toBeTruthy();
   });
 });

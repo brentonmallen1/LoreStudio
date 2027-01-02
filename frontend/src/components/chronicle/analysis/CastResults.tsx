@@ -29,6 +29,8 @@ function ClicheInstanceRow({ instance }: { instance: ClicheInstance }) {
       <MinusCircle size={12} style={{ color, flexShrink: 0, marginTop: 3 }} />
       <div className={styles.issueBody}>
         <button
+          type="button"
+          aria-expanded={open}
           className={styles.issueLabel}
           style={{
             background: "none",
@@ -136,6 +138,8 @@ function CharacterDimensionRow({ char }: { char: CharacterDimensionEntry }) {
   return (
     <div className={styles.checkGroup}>
       <button
+        type="button"
+        aria-expanded={open}
         className={styles.checkLabel}
         style={{
           background: "none",
