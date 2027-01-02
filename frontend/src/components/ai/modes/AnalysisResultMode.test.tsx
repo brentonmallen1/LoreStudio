@@ -342,6 +342,62 @@ describe("an analysis opened in the Assistant", () => {
     expect(shown.textContent).toContain("Intent gaps (1)");
   });
 
+  // The local checks store their findings with no envelope, so only the Assistant's can fail.
+  const ANSWERED = FEATURES.filter((f) => "data" in (RUNS[f].result as object));
+  const failed = (raw_text: string, raw_data: unknown = null) => ({
+    ...answer({}),
+    success: false,
+    data: null,
+    raw_data,
+    raw_text,
+  });
+  /** The result's words in the Chronicle and in the panel, which must agree. */
+  async function bothPlaces(feature: string, result: unknown): Promise<string> {
+    const chronicle = sameIds((await openInChronicle(run(feature, result))).innerHTML);
+    cleanup();
+    const report = openKept(feature, result);
+    expect(chronicle).toContain(sameIds(report.innerHTML));
+    return report.textContent ?? "";
+  }
+
+  it.each(ANSWERED)("%s says an answer that could not be read was not, with no raw text", async (feature) => {
+    const data = (RUNS[feature].result as { data: Record<string, unknown> }).data;
+    const json = JSON.stringify(data, null, 2);
+    const cut = json.slice(0, json.length / 2);
+    const fence = "```";
+    const unread = [
+      failed(json, data),
+      failed("", data),
+      failed(json),
+      failed(cut),
+      failed(`${fence}json\n${json}\n${fence}`),
+      failed(`${fence}json\n${cut}`),
+      failed(`Here is the analysis: ${cut}`),
+      failed(`<think>Look at the scenes.</think>\n${cut}`),
+      failed("{"),
+      failed('["The ferry", "The'),
+    ];
+    for (const result of unread) {
+      expect(await bothPlaces(feature, result)).toBe(
+        "The Assistant's answer could not be read, but you can run this analysis again.",
+      );
+      cleanup();
+    }
+  });
+
+  it.each(ANSWERED)("%s keeps a plain sentence that says what went wrong", async (feature) => {
+    for (const sentence of [
+      "No dialogue found for this character.",
+      "Error reaching LLM: timed out",
+      // The provider's own words can hold JSON, and say what to fix.
+      'Error reaching LLM: 404 {"error": "model not found"}',
+      "I can't read a story with no scenes [yet].",
+    ]) {
+      expect(await bothPlaces(feature, failed(sentence))).toContain(sentence);
+      cleanup();
+    }
+  });
+
   it("keeps a Lorebook answer with no report field by field", () => {
     const shown = openKept("what-exists", { naming_directions: ["Names from the tide tables"] });
     expect(shown.textContent).toContain("naming directions");

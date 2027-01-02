@@ -49,6 +49,21 @@ function enveloped(result: unknown, field: string): StructuredResult {
   return bare ? { success: true, data: result as Record<string, unknown> } : (result as StructuredResult);
 }
 
+/** JSON starting anywhere in a reply: whole, cut off, fenced or after a few words. */
+const HOLDS_JSON = /\{\s*(["'}]|\w+\s*:|$)|\[\s*([{"]|$)|```json/;
+
+/**
+ * True for a run whose answer came back but did not parse or fit its shape. Its text is the
+ * model's raw JSON, stored names and all, so no report may print it. A sentence saying what
+ * went wrong is not one of these, nor is the gateway's own error, which can quote JSON.
+ */
+function unreadable(result: unknown): boolean {
+  const { success, data, raw_data, raw_text } = result as StructuredResult;
+  if (success && data) return false;
+  if (raw_data) return true;
+  return !!raw_text && !raw_text.startsWith("Error reaching LLM") && HOLDS_JSON.test(raw_text);
+}
+
 // ── The analyses that have a report ───────────────────────────────────────────
 
 interface AnalysisReport {
@@ -156,5 +171,12 @@ export default function AnalysisResult({
 }) {
   const report = FEATURE_META[feature];
   if (!report) return fallback;
-  return result ? report.draw(result) : <p className={styles.empty}>No result data stored.</p>;
+  if (!result) return <p className={styles.empty}>No result data stored.</p>;
+  if (unreadable(result))
+    return (
+      <p className={styles.empty}>
+        The Assistant's answer could not be read, but you can run this analysis again.
+      </p>
+    );
+  return report.draw(result);
 }
