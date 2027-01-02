@@ -8,12 +8,15 @@ POST /api/stories/{id}/analyze/show-dont-tell      — show don't tell
 
 import uuid
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.models.activity_log import ActivityLog
 from app.models.character import Character
 from app.models.story import Story
 from app.models.structure import StructureNode
+from app.schemas.ai_responses import StructuredResult
 from tests.fixtures.ai_fixtures import (
     SAMPLE_ECONOMY_ANALYSIS,
     SAMPLE_ESSENTIAL_QUESTIONS,
@@ -189,3 +192,56 @@ class TestShowDontTellAnalysis:
         )
         assert response.status_code == 200
         assert response.json()["success"] is False
+
+
+#: Each analysis that logs what it found, an answer that fits, and its line in the Chronicle.
+LOGGED_RUNS = [
+    ("economy", {}, "Economy analysis: completed"),
+    ("pacing", {"slow_spots": ["The ferry"]}, "Pacing analysis: 1 slow spot(s) identified"),
+    ("continuity", {"issues": [{}]}, "Continuity check: 1 issue(s) found"),
+    ("themes", {"themes": [{}, {}]}, "Theme tracker: 2 theme(s) identified"),
+    ("plot-holes", {"holes": []}, "Plot hole detection: 0 hole(s) found"),
+    ("first-pass", {"gaps": [{}]}, "First-pass editor: 1 intent gap(s) found"),
+    ("cliches", {"total_count": 3}, "Cliche check: 3 cliché(s) found"),
+    ("character-dimensionality", {"characters": [{}]}, "Character depth: 1 character assessed"),
+]
+
+#: A call that never got an answer, one whose answer was not JSON, and one that missed its shape.
+FAILURES = {
+    "no answer": StructuredResult(success=False, raw_text="Error reaching LLM: timed out"),
+    "not JSON": StructuredResult(success=False, raw_text="{", model="mock-model"),
+    "wrong shape": StructuredResult(
+        success=False, raw_data={"gaps": ["Her arc stalls"]}, raw_text="{}", model="mock-model"
+    ),
+}
+
+
+class TestTheLineARunLeaves:
+    def _run(self, client: TestClient, db: Session, user, route: str) -> str:
+        story = _story(user.id)
+        db.add_all([story, _character(story.id), _scene(story.id, "Maya lit the lamp. " * 40)])
+        db.commit()
+        response = client.post(f"/api/stories/{story.id}/analyze/{route}")
+        assert response.status_code == 200, response.text
+        return db.query(ActivityLog).filter_by(story_id=story.id, event_type="analysis_run").one().description
+
+    @pytest.mark.parametrize(("route", "data", "line"), LOGGED_RUNS)
+    def test_says_what_was_found(self, client, db_session, test_user, mock_ai_gateway, route, data, line):
+        mock_ai_gateway(structured_data=data)
+        assert self._run(client, db_session, test_user, route) == line
+
+    @pytest.mark.parametrize("failure", FAILURES)
+    @pytest.mark.parametrize(("route", "line"), [(route, line) for route, _data, line in LOGGED_RUNS])
+    def test_a_run_that_failed_does_not_read_as_a_clean_one(
+        self, client, db_session, test_user, mock_ai_gateway, monkeypatch, route, line, failure
+    ):
+        # Given a run that gave no result that fits
+        gateway = mock_ai_gateway()
+
+        async def fails(*_args, **_kwargs):
+            return FAILURES[failure]
+
+        monkeypatch.setattr(gateway, "generate_structured", fails)
+        # Then its line names the analysis and says so, with no count and nothing of the Assistant
+        name = line.split(":")[0]
+        assert self._run(client, db_session, test_user, route) == f"{name}: no complete result"
