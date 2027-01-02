@@ -161,8 +161,9 @@
 }
 
 .moment {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  /* The name takes what it needs and wraps only when the last 3rem is reached: room for "open". */
+  grid-template-columns: fit-content(calc(100% - 3.75rem)) minmax(0, 1fr);
   gap: 0.75rem;
   width: 100%;
   min-height: 1.6rem;
@@ -179,7 +180,7 @@
 }
 
 .moment > span:first-child {
-  flex-shrink: 0;
+  overflow-wrap: anywhere;
 }
 
 .moment[data-carried] {
@@ -187,9 +188,9 @@
 }
 
 .by {
-  min-width: 0;
   overflow: hidden;
   color: var(--color-text-muted);
+  text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -330,6 +331,9 @@
 /* ── A scene's tag, and its popover ── */
 
 .tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.6rem;
   flex-shrink: 0;
   padding: 0 0.5rem;
   border: none;
@@ -344,13 +348,14 @@
   cursor: pointer;
 }
 
-/* On a card, which is a link: the tag only reads. */
+/* On a card, which is a link or a button: the tag only reads. A tone above the card's own hover,
+   so it stays a tag when the card is pointed at. */
 .cardTag {
   align-self: flex-start;
   padding: 0 0.5rem;
   border-radius: 999px;
-  background: var(--color-surface-2);
-  color: var(--color-text-muted);
+  background: var(--color-surface-3);
+  color: var(--color-text);
   font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1.6;

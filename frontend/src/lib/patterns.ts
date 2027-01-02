@@ -3,7 +3,7 @@ import type { Beat, BeatSheet } from "../types/beats";
 
 /**
  * Classic patterns (doc 29 D5): a beat sheet, by its one plain name. A pattern is a list of
- * moments many stories share and roughly where each falls; turned on, it tags the Outline.
+ * moments many stories share and roughly where each falls; turned on, the Outline says which it has.
  * The system ones are seeded on the server (`services/seed.py` `BEAT_SHEETS`) with their plain
  * names and lines; here is the name a writer may have met each by, for small print, and the
  * order the pickers list them in. A writer's own beat sheets follow them.

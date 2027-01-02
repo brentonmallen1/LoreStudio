@@ -45,7 +45,7 @@ export const PLANNING = [
     id: "beat-sheet",
     term: "Classic pattern",
     definition:
-      "A list of moments many stories share, with roughly where each falls, such as Save the Cat or the hero's journey. Shown on your Outline, it tags the scenes that carry each moment. A map of what often works, not a rule.",
+      "A list of moments many stories share, with roughly where each falls, such as Save the Cat or the hero's journey. Shown on your Outline, it says which moments have a scene and which are open. A map of what often works, not a rule.",
     example: "The Last Lighthouse follows Save the Cat: “The Gap” is its midpoint.",
     alsoCalled: ["beat sheet", "story structure"],
   },
