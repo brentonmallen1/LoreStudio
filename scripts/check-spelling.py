@@ -20,6 +20,7 @@ import ast
 import re
 import sys
 from collections.abc import Iterator
+from functools import cache
 from pathlib import Path
 from typing import NamedTuple
 
@@ -61,21 +62,23 @@ ALLOWED: tuple[Allowed, ...] = (
 
 # ── The words ──────────────────────────────────
 # Left out because American English has them too: dialogue, catalogue, towards, glamour, burnt,
-# dreamt, leapt, likeable, sizeable, "programmed", and "analyses", also the plural of analysis.
+# mum, analogue, dreamt, leapt, likeable, sizeable, "programmed", and "analyses", also the plural
+# of analysis.
 
 OUR = """arbour ardour armour behaviour candour clamour colour demeanour enamour endeavour favour
     fervour flavour harbour honour humour labour neighbour odour parlour rancour rigour rumour
     saviour savour splendour succour tumour valour vapour vigour"""
-ISE = """agon alphabet anonym antagon apolog author brutal capital categor central character civil
-    colon conceptual contextual critic crystall custom decentral demon digit dramat econom
-    emphas empath energ epitom equal external familiar fantas fictional final formal general global
-    harmon homogen human hypnot hypothes ideal idol immortal individual industrial initial internal
-    italic item jeopard legal local material maxim mechan memor mesmer minim mobil modern monopol
-    moral national natural neutral normal optim organ ostrac parallel parameter patron penal personal philosoph
-    plagiar polar popular priorit public random rational real recogn regular revolution ritual
-    romantic sanit scandal scrutin sensational serial social special stabil standard steril
-    stigmat strateg styl subsid summar symbol sympath synchron synthes tantal terror theor
-    token traumat trivial util vandal vapor verbal victim visual vocal"""
+ISE = """agon alphabet anonym antagon apolog author brutal capital categor central character
+    civil colon conceptual contextual critic crystall custom decentral demon digit dramat econom
+    emphas empath energ epitom equal external familiar fantas fictional final formal general
+    global harmon homogen human hypnot hypothes ideal idol immortal individual industrial
+    initial internal italic item jeopard legal local marginal material maxim mechan memor mesmer
+    minim mobil modern monet monopol moral mytholog national natural neutral normal novel optim
+    organ ostrac parallel parameter patron penal personal philosoph plagiar polar popular
+    priorit public random rational real recogn regular revolution ritual romantic sanit satir
+    scandal scrutin sensational serial social special stabil standard steril stigmat strateg
+    styl subsid summar symbol sympath synchron synthes tantal terror theor token traumat trivial
+    util vandal vapor verbal victim villain visual vocal"""
 YSE = "analys catalys paralys"
 DOUBLED_L = """bevell cancell channell chisell counsell diall duell equall fuell funnell grovell
     initiall jewell labell levell libell marshall marvell modell panell pencill pummell quarrell
@@ -87,24 +90,27 @@ RE_ENDINGS = {"re": "er", "res": "ers", "red": "ered", "ring": "ering", "rely": 
 #: Words that change their own way. An ending is kept only where the American word takes the same one.
 OTHER = {
     "acknowledgement": "acknowledgment", "aeroplane": "airplane", "ageing": "aging",
-    "aluminium": "aluminum", "amongst": "among", "analogue": "analog", "artefact": "artifact",
-    "centrepiece": "centerpiece", "cheque": "check", "cosier": "cozier", "cosily": "cozily",
-    "cosiness": "coziness", "cosy": "cozy", "defence": "defense", "draught": "draft",
+    "aluminium": "aluminum", "amongst": "among", "artefact": "artifact", "centreline": "centerline",
+    "centrepiece": "centerpiece", "cheque": "check", "chequered": "checkered", "cosier": "cozier",
+    "cosiest": "coziest", "cosily": "cozily", "cosiness": "coziness", "cosy": "cozy",
+    "defence": "defense", "defenceless": "defenseless", "distil": "distill", "draught": "draft",
     "encyclopaedia": "encyclopedia", "enquire": "inquire", "enquired": "inquired",
     "enquiries": "inquiries", "enquiring": "inquiring", "enquiry": "inquiry", "enrol": "enroll",
-    "enrolment": "enrollment", "focussed": "focused", "focussing": "focusing", "fulfil": "fulfill",
-    "fulfilment": "fulfillment", "grey": "gray", "greyscale": "grayscale",
-    "instalment": "installment", "jewellery": "jewelry", "judgement": "judgment",
-    "judgemental": "judgmental", "kerb": "curb", "learnt": "learned", "licence": "license",
-    "marvellous": "marvelous", "maths": "math", "misspelt": "misspelled", "mould": "mold",
-    "moustache": "mustache", "mum": "mom", "offence": "offense", "orientated": "oriented",
-    "per cent": "percent", "plough": "plow", "practise": "practice", "practised": "practiced",
-    "practising": "practicing", "pretence": "pretense", "programme": "program",
-    "pyjamas": "pajamas", "sceptic": "skeptic", "sceptical": "skeptical",
+    "enrolment": "enrollment", "enthral": "enthrall", "focussed": "focused",
+    "focussing": "focusing", "fulfil": "fulfill", "fulfilment": "fulfillment", "grey": "gray",
+    "greyscale": "grayscale", "instalment": "installment", "instil": "instill",
+    "jewellery": "jewelry", "judgement": "judgment", "judgemental": "judgmental", "kerb": "curb",
+    "lacklustre": "lackluster", "learnt": "learned", "licence": "license",
+    "manoeuvrable": "maneuverable", "marvellous": "marvelous", "maths": "math",
+    "misspelt": "misspelled", "mould": "mold", "moustache": "mustache", "offence": "offense",
+    "orientated": "oriented", "per cent": "percent", "plough": "plow", "practise": "practice",
+    "practised": "practiced", "practising": "practicing", "pretence": "pretense",
+    "programme": "program", "pyjama": "pajama", "sceptic": "skeptic", "sceptical": "skeptical",
     "scepticism": "skepticism", "skilful": "skillful", "smoulder": "smolder",
     "specialities": "specialties", "speciality": "specialty", "spelt": "spelled",
-    "spoilt": "spoiled", "storey": "story", "storeys": "stories", "tyre": "tire",
-    "whilst": "while", "wilful": "willful", "woollen": "woolen",
+    "spoilt": "spoiled", "storey": "story", "storeyed": "storied", "storeys": "stories",
+    "theatregoer": "theatergoer", "tyre": "tire", "whilst": "while", "wilful": "willful",
+    "woollen": "woolen",
 }  # fmt: skip
 
 
@@ -146,7 +152,7 @@ def american(match: re.Match[str]) -> str:
 NAMES_TEXT = r"(?:\w*label|title|placeholder|alt|hint|description)"
 #: What comes before the value of a property people see: its name, and perhaps `{on ? "a" :`.
 SHOWN = re.compile(
-    rf"\b{NAMES_TEXT}[\"']?\s*[:=]\s*\{{?\s*(?:(?:(?!=>)[^{{}};,])*(?:\?|:|\|\||&&)\s*)?$", re.IGNORECASE
+    rf"\b{NAMES_TEXT}[\"']?\s*(?::|=(?!=))\s*\{{?\s*(?:(?:(?!=>)[^{{}};,])*(?:\?|:|\|\||&&)\s*)?$", re.IGNORECASE
 )
 VALUE = re.compile(r"[\w./:#?&=@%${}\0+*-]*")
 #: One token that reads as text: "Cancelled", "Colour-coded", "Analyse?". Not "ColourPicker" or "Colour.tsx".
@@ -351,13 +357,20 @@ def read_script(source: str, jsx: bool = False) -> Iterator[Hit]:
 
 
 # ── The check ──────────────────────────────────
-TOP_LEVEL = re.compile(r"^(?:async def |def |class )?([A-Za-z_]\w*)", re.MULTILINE)
+@cache
+def top_level(source: str) -> list[tuple[range, str]]:
+    """The lines of each top-level function, class and value of a Python file, with its name."""
+    lines = source.splitlines()
+    return [
+        (range(n.lineno, (n.end_lineno or n.lineno) + 1), getattr(n, "name", "") or lines[n.lineno - 1])
+        for n in ast.parse(source).body
+    ]
 
 
 def is_allowed(word: str, rel: str, line: int, source: str) -> bool:
     """Whether ALLOWED names this word, in this file or in the function or value the line is in."""
-    names = TOP_LEVEL.findall("\n".join(source.splitlines()[:line]))
-    place = f"{rel}::{names[-1] if names else ''}"
+    names = [name for lines, name in top_level(source) if line in lines] if rel.endswith(".py") else []
+    place = f"{rel}::{''.join(names)}"
     return any(word.lower() in a.words.split() and place.startswith(a.where) for a in ALLOWED)
 
 

@@ -98,6 +98,7 @@ def test_each_word_of_a_long_string_gets_its_own_line(problems):
         (ROUTER, 'STATUS = "cancelled"'),
         (ROUTER, '@router.post("/scenes/{id}/analyse")\ndef analyse_scene(): ...'),
         (MODULE, 'if (job.status === "cancelled") post(`/scenes/${id}/analyse?colour=${c}`);'),
+        (MODULE, 'const align = title === "THE END" ? "centre" : "left";'),
         # Code names and imports.
         (ROUTER, "from .colours import colour\n\nfavourite = colour(centre=1)"),
         (COMPONENT, 'import { colour } from "./ColourPicker";\nconst A = () => <Colour centre={colour} />;'),
@@ -141,6 +142,11 @@ def test_an_allowance_can_name_part_of_a_file(problems, monkeypatch):
     text = 'TABLE = [\n    "A colour",\n]\n\n\ndef seed_demo_story():\n    return "A colour"\n'
     path = "backend/app/services/seed.py"
     assert problems(path, text) == [f'{path}:2: "colour", use "color"']
+
+
+def test_an_allowance_holds_past_a_line_of_prose_at_the_margin(problems):
+    text = 'def seed_demo_story():\n    return """A scene.\nEleanor: the colour\nNote = the colour."""\n'
+    assert problems("backend/app/services/seed.py", text) == []
 
 
 def test_the_sample_prose_allowance_leaves_out_the_tables_people_see(problems):
@@ -204,6 +210,25 @@ def test_the_repo_passes():
         ("sombrely", "somberly"),
         ("manoeuvring", "maneuvering"),
         ("skilfully", "skillfully"),
+        ("storeyed", "storied"),
+        ("novelisation", "novelization"),
+        ("marginalised", "marginalized"),
+        ("satirises", "satirizes"),
+        ("mythologise", "mythologize"),
+        ("villainised", "villainized"),
+        ("monetise", "monetize"),
+        ("theatregoers", "theatergoers"),
+        ("lacklustre", "lackluster"),
+        ("centreline", "centerline"),
+        ("defenceless", "defenseless"),
+        ("distils", "distills"),
+        ("instil", "instill"),
+        ("enthrals", "enthralls"),
+        ("cosiest", "coziest"),
+        ("chequered", "checkered"),
+        ("pyjama", "pajama"),
+        ("pyjamas", "pajamas"),
+        ("manoeuvrable", "maneuverable"),
     ],
 )
 def test_suggests_the_american_form(british, american):
@@ -213,7 +238,21 @@ def test_suggests_the_american_form(british, american):
 
 @pytest.mark.parametrize(
     "word",
-    ["programmed", "programming", "greyhound", "spelter", "dreamt", "leapt", "likeable", "sizeable", "initially"],
+    [
+        "programmed",
+        "programming",
+        "greyhound",
+        "spelter",
+        "mum",
+        "analogue",
+        "distilled",
+        "novelist",
+        "dreamt",
+        "leapt",
+        "likeable",
+        "sizeable",
+        "initially",
+    ],
 )
 def test_leaves_american_words_alone(word):
     assert not spelling.BRITISH.fullmatch(word)
