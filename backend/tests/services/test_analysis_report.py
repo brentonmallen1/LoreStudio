@@ -20,7 +20,15 @@ class FakeUser:
 
 
 def _prompt(data, feature="continuity-check", heading="Continuity Check") -> str:
-    return render_report(AnalysisReport(feature=feature, heading=heading, data=data)).prompt
+    return render_report(AnalysisReport(feature=feature, heading=heading, data=data))
+
+
+def _counts(prompt: str) -> tuple[int, int]:
+    """How much of a cut report the prompt says it holds: the characters sent, and all of them."""
+    found = re.search(r"The report is cut: these are the first ([\d,]+) of its ([\d,]+) characters\.", prompt)
+    assert found, "the prompt does not say the report is cut"
+    sent, total = (int(count.replace(",", "")) for count in found.groups())
+    return sent, total
 
 
 def _logged(answer) -> dict:
@@ -249,29 +257,29 @@ def test_a_report_over_the_limit_is_cut_at_a_line_end_and_says_so():
     # Given a report well over the limit, every line whole and numbered
     notes = [f"Finding {n} about the lamp room" for n in range(1000)]
     # When it is put in the prompt
-    section = render_report(AnalysisReport(feature="what-exists", data={"notes": notes}))
-    sent = [line.strip() for line in section.prompt.splitlines() if "about the lamp room" in line]
+    prompt = _prompt({"notes": notes})
+    sent = [line.strip() for line in prompt.splitlines() if "about the lamp room" in line]
     # Then it stops within a line of the limit, after a whole line
     assert sent == [f"- {note}" for note in notes[: len(sent)]]
-    assert REPORT_LIMIT - 50 < section.sent <= REPORT_LIMIT < section.total
-    # And the model is told how much it has
-    assert f"The report is cut: these are the first {section.sent:,} of its {section.total:,} characters" in (
-        section.prompt
-    )
+    # And it says how much it holds
+    body = prompt.split("\n\n", 1)[1]
+    whole = "\n".join(["Notes:", *(f"  - {note}" for note in notes)])
+    assert _counts(prompt) == (len(body), len(whole))
+    assert REPORT_LIMIT - 50 < len(body) <= REPORT_LIMIT
 
 
 def test_one_line_longer_than_the_limit_is_still_sent():
     """A kept answer can be a single long paragraph: a cut at a line end would send only its name."""
-    section = render_report(AnalysisReport(feature="story-summary", data={"text": "lamp oil " * 2000}))
-    assert REPORT_LIMIT - 20 < section.sent <= REPORT_LIMIT
-    assert section.prompt.endswith(("lamp", "oil"))
+    prompt = _prompt({"text": "lamp oil " * 2000})
+    assert REPORT_LIMIT - 20 < _counts(prompt)[0] <= REPORT_LIMIT
+    assert prompt.endswith(("lamp", "oil"))
 
 
 @pytest.mark.parametrize("data", [{"text": "灯" * 9000}, {"text": "灯 " + "灯" * 9000}])
 def test_text_without_spaces_is_cut_at_the_limit(data):
-    section = render_report(AnalysisReport(feature="story-summary", data=data))
-    assert (section.sent, section.total) == (REPORT_LIMIT, len(f"Text: {data['text']}"))
-    assert section.prompt.endswith("灯" * 7000)
+    prompt = _prompt(data)
+    assert _counts(prompt) == (REPORT_LIMIT, len(f"Text: {data['text']}"))
+    assert prompt.endswith("灯" * 7000)
 
 
 #: A line that Markdown reads as a heading, a rule, the underline of a heading or a code fence,
@@ -323,9 +331,9 @@ def test_words_that_only_look_like_marks_are_kept(text):
 
 
 def test_a_cut_that_leaves_only_marks_on_a_line_does_not_make_a_rule():
-    section = render_report(AnalysisReport(feature="story-summary", data={"text": "Title\n" + "-" * 9000 + "x"}))
-    assert section.sent == REPORT_LIMIT
-    assert section.prompt.endswith("\n  \\" + "-" * (REPORT_LIMIT - len("Text:\n  Title\n  ")))
+    prompt = _prompt({"text": "Title\n" + "-" * 9000 + "x"})
+    assert _counts(prompt)[0] == REPORT_LIMIT
+    assert prompt.endswith("\n  \\" + "-" * (REPORT_LIMIT - len("Text:\n  Title\n  ")))
 
 
 @pytest.mark.parametrize("wrap", [lambda t: {"text": t}, lambda t: {"notes": [t]}, lambda t: t, lambda t: {t: "x"}])

@@ -6,7 +6,6 @@ text. One renderer reads every analysis: a shape it has not seen still comes out
 """
 
 import re
-from dataclasses import dataclass
 from typing import Any
 
 from ....schemas.analysis_report import AnalysisReport
@@ -24,21 +23,6 @@ _STORED_NAME = re.compile(r"[a-z]+(_[a-z]+)+")
 #: What Markdown reads as a heading, a rule, a heading's underline or a code fence, after the
 #: indent, list marks and quote marks it may follow. A line of nothing but marks is always one.
 _STRUCTURE = re.compile(r"^(\s*(?:(?:[-+*]|\d+[.)])\s+|>\s*)*+)(?=#+(?:\s|$)|##|```|~~~|[-*_=][-*_=\s]*$)")
-
-
-@dataclass(frozen=True)
-class ReportSection:
-    """A report ready for the prompt, and how many of its characters are in it."""
-
-    title: str
-    prompt: str
-    sent: int
-    total: int
-
-    @property
-    def amount(self) -> str:
-        """How much was sent, as the "what was sent" view says it."""
-        return f"the first {self.sent:,} of {self.total:,} characters" if self.sent < self.total else "all of it"
 
 
 def _without_empty_lists(value: Any) -> Any:
@@ -124,7 +108,7 @@ def _cut(text: str) -> str:
     return text[:end].rstrip()
 
 
-def render_report(report: AnalysisReport) -> ReportSection:
+def render_report(report: AnalysisReport) -> str:
     """The prompt section for a report: what it is, how much of it is here, and its findings."""
     feature = get_feature(report.feature)
     title = " ".join(report.heading.split()) or (feature.label if feature else report.feature)
@@ -140,9 +124,4 @@ def render_report(report: AnalysisReport) -> ReportSection:
     )
     if len(sent) < len(text):
         intro += f" The report is cut: these are the first {len(sent):,} of its {len(text):,} characters."
-    return ReportSection(
-        title=title,
-        prompt=f"## The report this conversation is about: {title}\n{intro}\n\n{_plain(sent)}",
-        sent=len(sent),
-        total=len(text),
-    )
+    return f"## The report this conversation is about: {title}\n{intro}\n\n{_plain(sent)}"

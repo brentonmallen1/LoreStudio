@@ -148,7 +148,7 @@ async def scene_chat(
     if mode == "writing-coach":
         feature_prompt = build_writing_coach_system_prompt(ctx)
     else:
-        feature_prompt = build_scene_chat_system_prompt(ctx, render_report(body.report).prompt if body.report else "")
+        feature_prompt = build_scene_chat_system_prompt(ctx, render_report(body.report) if body.report else "")
 
     call_ctx = AICallContext(
         feature=feature,

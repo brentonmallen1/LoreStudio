@@ -209,7 +209,6 @@ def test_a_report_shows_in_the_preview_the_way_the_call_sends_it(client, db_sess
     # Then both hold the findings, after the story and before the rule about prose
     assert preview["system_prompt"] == sent
     assert sent.index("Elena") < sent.index("Description: No one hears the bell") < sent.index("You do not write prose")
-    assert {"source": "report", "label": "The report: Plot Holes (all of it)", "included": True} in preview["sources"]
     # And the contract the gateway adds is there as before
     composed = ai_gateway.compose_prompt(sent, test_user, feature_id="scene-chat")
     assert preview["composed_prompt"] == composed
@@ -224,14 +223,10 @@ def test_a_cut_report_says_how_much_was_sent_in_both_places(client, db_session, 
     # When it is previewed and asked about
     preview = _previewed(client, story, report=report)
     sent = _asked(client, story, mock_ai_gateway(), report=report)["feature_prompt"]
-    # Then the model is told, and the view's source line says the same numbers
+    # Then the prompt says so, in the view and in the call
     assert preview["system_prompt"] == sent
-    assert "The report is cut" in sent
+    assert "The report is cut: these are the first 7,9" in sent
     assert "Hole 999 in" not in sent
-    (label,) = [s["label"] for s in preview["sources"] if s["source"] == "report"]
-    assert label.startswith("The report: Plot Holes (the first 7,9")
-    first, total = label.removesuffix(" characters)").split("(the first ")[1].split(" of ")
-    assert f"the first {first} of its {total} characters" in sent
 
 
 def test_a_chat_with_no_report_sends_what_it_did(client, db_session, test_user, mock_ai_gateway):
@@ -246,11 +241,10 @@ def test_a_chat_with_no_report_sends_what_it_did(client, db_session, test_user, 
     report = _report("No one hears the bell")
     about = _asked(client, story, gateway, report=report)["feature_prompt"]
     # Then the report's section is the only difference
-    section = render_report(AnalysisReport(**report)).prompt
+    section = render_report(AnalysisReport(**report))
     assert about.count(section) == 1
     assert about.replace(f"{section}\n\n", "") == plain
     assert preview["system_prompt"] == plain
-    assert all(s["source"] != "report" for s in preview["sources"])
 
 
 def test_a_call_about_a_report_is_logged_with_its_conversation(client, db_session, test_user, mock_ai_gateway):

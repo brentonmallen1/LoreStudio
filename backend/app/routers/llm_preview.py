@@ -188,16 +188,13 @@ async def get_prompt_preview(  # noqa: C901, PLR0912, PLR0915
             whole_story=node is None,
         )
         attach_passages(assembled.packet, assembled.retrieved, db)
-        report = render_report(body.report) if body.report else None
-        system_prompt = build_scene_chat_system_prompt(assembled.packet, report.prompt if report else "")
+        report = render_report(body.report) if body.report else ""
+        system_prompt = build_scene_chat_system_prompt(assembled.packet, report)
         if not user_message:
             user_message = "[your message to the scene assistant]"
         # Derived from the packet that was just built, not listed a second time by hand:
         # the two used to be maintained separately and could disagree (doc 07 §5).
         sources = _sources_from(assembled)
-        if report:
-            label = f"The report: {report.title} ({report.amount})"
-            sources.append(ContextSource(source="report", label=label, included=True))
 
     elif body.context_type == "scene-plan":
         if not body.story_id or not body.node_id:
