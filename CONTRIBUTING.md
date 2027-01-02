@@ -45,6 +45,7 @@ docs/             for people running LoreStudio
 | pytest with coverage | Backend tests; `fail_under` in `backend/pyproject.toml` is a ratchet |
 | prettier, tsc, eslint | Frontend format, types, lint; the warning cap only goes down |
 | vitest | Frontend tests |
+| Playwright | Writing journeys in a real browser (`frontend/e2e/`) |
 | `tests/test_migrations.py` | Models and migrations agree |
 
 The ratchets (file sizes, coverage, warnings) move one way. Never raise a lock to get a change
@@ -73,7 +74,11 @@ test. AI responses are not mocked; AI features are tried by hand against a real 
 ```bash
 just test                                   # backend
 cd frontend && npx vitest run               # frontend
+just test-browser                           # the built app in Chromium, on a throwaway database
 ```
+
+A failed browser test leaves a trace in `frontend/e2e/.run/results/` (on GitHub, the run's
+`browser-traces` artifact): open it with `npx playwright show-trace <trace.zip>`.
 
 ## Changes
 
