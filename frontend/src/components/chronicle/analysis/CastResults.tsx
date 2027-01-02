@@ -86,6 +86,11 @@ export function ClicheResultDisplay({ result }: { result: StructuredResult }) {
           {data.density_note}
         </p>
       )}
+      {data.genre_context && (
+        <p className={styles.issueMeta} style={{ marginBottom: "0.5rem" }}>
+          <strong>Genre:</strong> {data.genre_context}
+        </p>
+      )}
       {data.categories?.map(
         (cat, i) =>
           cat.instances?.length > 0 && (

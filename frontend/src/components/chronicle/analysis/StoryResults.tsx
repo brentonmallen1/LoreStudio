@@ -33,8 +33,10 @@ export function EssentialQuestionsDisplay({ result }: { result: StructuredResult
     return <p className={styles.empty}>{result.raw_text}</p>;
   }
   const data = result.data as Record<string, { status: string; evidence: string; recommendation: string }>;
+  const summary = (result.data as { summary?: string }).summary;
   return (
     <div className={styles.eqGrid}>
+      {summary && <p className={styles.aiSummary}>{summary}</p>}
       {QUESTION_KEYS.map((key) => {
         const q = data[key];
         if (!q) return null;
@@ -147,6 +149,11 @@ export function ThemeResultDisplay({ result }: { result: StructuredResult }) {
             <span className={styles.themeMeta}>{theme.strength?.replace("_", " ")}</span>
           </div>
           <p className={styles.themeDesc}>{theme.description}</p>
+          {theme.development && (
+            <p className={styles.issueMeta}>
+              <strong>Development:</strong> {theme.development}
+            </p>
+          )}
           {theme.scenes?.length > 0 && <p className={styles.issueMeta}>{theme.scenes.join(" · ")}</p>}
         </div>
       ))}
@@ -166,6 +173,16 @@ export function ThemeResultDisplay({ result }: { result: StructuredResult }) {
           {data.gaps.map((g, i) => (
             <p key={i} className={styles.note}>
               {g}
+            </p>
+          ))}
+        </div>
+      )}
+      {data.recommendations?.length > 0 && (
+        <div className={styles.checkGroup}>
+          <span className={styles.checkLabel}>Recommendations</span>
+          {data.recommendations.map((r, i) => (
+            <p key={i} className={styles.note}>
+              {r}
             </p>
           ))}
         </div>
