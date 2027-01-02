@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pre-commit hook. Install with `just hooks`. Runs only the instant checks
-# (file-length budget, ruff). eslint/tsc/prettier/tests live in `just ci`,
+# (file-length budget, spelling, ruff). eslint/tsc/prettier/tests live in `just ci`,
 # because a 30-second hook is one people bypass. Skip once with --no-verify.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -10,6 +10,7 @@ run "personal data (scripts/check-pii.py)" python3 scripts/check-pii.py
 run "file-length budget (scripts/check-size.py)" python3 scripts/check-size.py
 run "design tokens (scripts/check-tokens.py)" python3 scripts/check-tokens.py
 run "tracked documents (scripts/check-docs.py)" python3 scripts/check-docs.py
+run "American spelling (scripts/check-spelling.py)" python3 scripts/check-spelling.py
 if command -v uv >/dev/null 2>&1; then
   run "ruff check"  bash -c 'cd backend && uv run ruff check app/ tests/'
   run "ruff format" bash -c 'cd backend && uv run ruff format --check app/ tests/'
