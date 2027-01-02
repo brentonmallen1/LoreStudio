@@ -15,7 +15,7 @@ const ID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const STORED_NAME = /^[a-z\d]+(_[a-z\d]+)+$/;
 /** A whole sentence that only says there are no gaps. */
 const NO_GAPS =
-  /^(n\/?a|(there (are|were) )?(none|nothing|no ((intent|major|significant|notable|clear|obvious) )?(gaps?|issues?))( (was|were))?( (found|identified|detected|noted))?)\W*$/i;
+  /^(n\/?a|(there (are|were) )?(none|nothing|no ((intent|major|significant|notable|clear|obvious) )*(gaps?|issues?))( (was|were))?( (found|identified|detected|noted))?)\W*$/i;
 /** Sections that list scenes. An author may title one "the_ferry", so only an id is dropped. */
 const SCENE_TITLES = ["slow_spots"];
 
@@ -65,8 +65,8 @@ export function usableFirstPass(raw: unknown, schema: SectionConfig[]): Fields |
   const given = isFields(raw) ? raw.gaps : null;
   const gaps = (Array.isArray(given) ? given : [given])
     // A gap given as a sentence is what it found, with no area or scenes to go with it.
-    .map((gap) => (isFields(gap) ? gap : { finding: NO_GAPS.test(words(gap)) ? "" : gap }) as Fields)
-    .filter((gap) => words(gap.finding))
+    .map((gap) => (isFields(gap) ? gap : { finding: gap }) as Fields)
+    .filter((gap) => words(gap.finding) && !NO_GAPS.test(words(gap.finding)))
     .map((gap) => ({
       // An area is one of a few stored names, which the report writes out as words.
       area: typeof gap.area === "string" ? gap.area : "",

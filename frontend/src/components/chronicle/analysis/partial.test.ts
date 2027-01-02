@@ -98,9 +98,11 @@ describe("usableFirstPass", () => {
     "N/A",
     "There are no significant gaps.",
     "No intent gaps were identified",
+    "No significant intent gaps found.",
   ])("does not count %s as a gap", (nothing) => {
     expect(usableFirstPass({ gaps: nothing }, [])).toBeNull();
     expect(usableFirstPass({ gaps: [nothing] }, [])).toBeNull();
+    expect(usableFirstPass({ gaps: [{ area: "none", finding: nothing }] }, [])).toBeNull();
   });
 
   it.each([
