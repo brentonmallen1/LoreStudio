@@ -242,6 +242,10 @@ def to_findings(view: StoryView, feature: str, log: ActivityLog) -> list[Finding
         # Only an analysis can have findings; a summary batch or a job logs runs too.
         if not is_check(feature):
             return []
+        # A failed run found nothing. One that does not say whether it failed still shows.
+        result = (log.metadata_ or {}).get("result")
+        if isinstance(result, dict) and result.get("success") is False:
+            return []
         # A check with no adapter yet: one finding that points at the run to read it whole.
         run.add("meaning", "minor", log.description or f"{feature} ran", evidence="Open the run in the Chronicle")
         return run.out

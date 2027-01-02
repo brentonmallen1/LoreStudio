@@ -143,6 +143,18 @@ def test_not_findings_and_failed_runs_give_nothing(db_session, test_user):
     story, _ = build_findings_story(db_session, test_user)
     assert _run(db_session, story, test_user, "entity-suggestions", {"character_suggestions": []}) == []
     assert _run(db_session, story, test_user, "pacing-analysis", {"slow_spots": ["Supper"]}, success=False) == []
+    # Nor do the checks with no adapter, whose finding is otherwise the run's own line.
+    for feature in ("economy-analysis", "voice-fidelity"):
+        assert _run(db_session, story, test_user, feature, None, success=False) == []
+
+
+def test_a_run_that_does_not_say_whether_it_failed_still_shows(db_session, test_user):
+    story, _ = build_findings_story(db_session, test_user)
+    log = _log(story, test_user, "economy-analysis", {}, description="Economy ran")
+    for meta in ({"result": {"recommendations": ["x"]}}, {"result": None}, {}):
+        log.metadata_ = {"feature": "economy-analysis", **meta}
+        [f] = to_findings(load_view(story, db_session), "economy-analysis", log)
+        assert f.text == "Economy ran"
 
 
 def test_only_the_latest_run_of_a_check_counts(db_session, test_user):
