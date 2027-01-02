@@ -678,8 +678,8 @@ def test_only_the_portrait_and_the_fonts_can_be_fetched(tmp_path):
     assert drawn == [1, 0, 0, 0]
 
 
-#: Prints one sheet, and reads the PDF back: how long it took, the words in it, its pictures, and
-#: the drawing commands. Each font in a PDF numbers its letters its own way, so a line is read
+#: Prints one sheet, and reads the PDF back: how long it took, the words in it, each picture's
+#: width, and the 9 by 9 squares drawn. Each font in a PDF numbers its letters its own way, so a line is read
 #: with every font's table.
 READ = r"""
 import json, re, sys, time, zlib
@@ -701,13 +701,15 @@ for line in re.findall(r"\[(.*?)\] ?TJ", " ".join(streams), re.S):
     letters = re.findall("....", "".join(re.findall(r"<(\w+)>", line)))
     words += [bytes.fromhex("".join(t.get(x, "003f") for x in letters)).decode("utf-16-be") for t in tables]
 squares = " ".join(streams).count(" 9 9 re")
-json.dump({"took": took, "words": words, "pictures": pdf.count(b"/Subtype /Image"), "squares": squares}, sys.stdout)
+pictures = [int(w) for w in re.findall(rb"/Subtype /Image\s*/Width (\d+)", pdf)]
+json.dump({"took": took, "words": words, "pictures": pictures, "squares": squares}, sys.stdout)
 """
 
 
-def read_back(portrait: Path) -> dict[str, Any]:
+def read_back(portrait: Path, before: str = "") -> dict[str, Any]:
+    """The sheet with this portrait, printed and read. `before` is code to run first."""
     sheet = with_portrait(Character(name="Ada Quill"), portrait)
-    return in_child(READ, list(map(str, sheet)), timeout=20)
+    return in_child(before + READ, list(map(str, sheet)), timeout=20)
 
 
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9">{}</svg>'
@@ -746,15 +748,47 @@ def doubled_by_data(levels: int) -> str:
 def test_an_svg_portrait_is_left_off_and_the_sheet_still_prints(tmp_path, name, svg):
     (tmp_path / name).write_text(svg)
     sheet = read_back(tmp_path / name)
-    assert (sheet["pictures"], sheet["squares"]) == (0, 0)
+    assert (sheet["pictures"], sheet["squares"]) == ([], 0)
     assert sheet["took"] < 5
     assert "Ada Quill" in sheet["words"]
 
 
 @pytest.mark.parametrize(
     ("name", "kind"),
-    [("a.png", "PNG"), ("a.jpg", "JPEG"), ("a.webp", "WEBP"), ("a.gif", "GIF"), ("a.svg", "PNG")],
+    [("a.png", "PNG"), ("a.jpg", "JPEG"), ("a.webp", "WEBP"), ("a.gif", "GIF"), ("a.avif", "AVIF"), ("a.svg", "PNG")],
 )
 def test_a_portrait_prints_by_what_the_file_holds_not_its_name(tmp_path, name, kind):
     Image.new("RGB", (40, 50), "navy").save(tmp_path / name, kind)
-    assert read_back(tmp_path / name)["pictures"] == 1
+    assert read_back(tmp_path / name)["pictures"] == [40]
+
+
+@pytest.mark.parametrize("kind", ["TIFF", "EPS"])
+def test_any_other_kind_of_picture_is_left_off_and_starts_no_program(tmp_path, monkeypatch, kind):
+    # Given a Ghostscript that leaves a mark when it runs. Pillow starts it to draw an EPS, and
+    # importing WeasyPrint turns that off, so turn it on again to test the sheet's own check.
+    (tmp_path / "gs").write_text(f'#!/bin/sh\ntouch "{tmp_path}/started"\n')
+    (tmp_path / "gs").chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
+    Image.new("RGB", (40, 50), "navy").save(tmp_path / "ada.png", kind)
+    allow = "import weasyprint\nfrom PIL import EpsImagePlugin\nEpsImagePlugin.gs_binary = None\n"
+    sheet = read_back(tmp_path / "ada.png", before=allow)
+    assert not (tmp_path / "started").exists()
+    assert sheet["pictures"] == []
+    assert "Ada Quill" in sheet["words"]
+
+
+@pytest.mark.parametrize("kind", ["PNG", "JPEG", "WEBP", "GIF", "AVIF"])
+def test_a_portrait_is_drawn_as_the_kind_it_was_checked_as(tmp_path, kind):
+    # Given a picture that is also a Photo CD (768 wide), which is known by a word at byte 2,048
+    Image.new("RGB", (40, 50), "navy").save(tmp_path / "ada.png", kind)
+    picture = (tmp_path / "ada.png").read_bytes()
+    (tmp_path / "ada.png").write_bytes(picture.ljust(2048, b"\0") + b"PCD_" + bytes(600_000))
+    assert read_back(tmp_path / "ada.png")["pictures"] == [40]
+
+
+@pytest.mark.parametrize("kind", ["JPEG", "WEBP", "AVIF"])
+def test_a_photo_taken_on_its_side_prints_upright(tmp_path, kind):
+    turned = Image.Exif()
+    turned[0x0112] = 6  # the camera's note: turn it a quarter to see it upright
+    Image.new("RGB", (40, 50), "navy").save(tmp_path / "ada.png", kind, exif=turned)
+    assert read_back(tmp_path / "ada.png")["pictures"] == [50]

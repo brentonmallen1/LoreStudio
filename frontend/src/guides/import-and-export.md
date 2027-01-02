@@ -95,7 +95,7 @@ Open a character in the Lorebook and choose **Download character sheet** in the 
 
 **Key facts**, **Looks and manner**, **Background** and **Wants** start on. The other six give the most of the story away, so they start off: relationships, the arc, what they hide, identity, the arc in their own words, and your planning notes. **Background** and the traits you added (under **Key facts**) can also give the story away, so look them over before you share a sheet. The choice starts fresh each time.
 
-- A portrait prints when it is a picture such as a PNG, JPEG, WebP or GIF; an SVG is left off the sheet.
+- A portrait prints when it is a PNG, JPEG, WebP, GIF or AVIF; any other file type, such as an SVG, is left off the sheet.
 - A field you haven't filled in leaves no gap on the sheet.
 - A relationship marked hidden prints only under **What they hide**. So does anything in **Body and mind** or **What formed them** that not everyone knows.
 - Content notes and relationships still waiting as suggestions never print.

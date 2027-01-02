@@ -19,6 +19,7 @@ dependencies = [
     "spacy>=3.8.16",
     "en-core-web-sm",
     "sqlite-vec>=0.1.9",
+    "pillow>=12.3.0",
 ]
 
 [dependency-groups]

@@ -21,7 +21,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from PIL import Image
+from PIL import Image, ImageOps
 from sqlalchemy.orm import Session
 
 from ..models.character import Character, CharacterRelationship
@@ -512,10 +512,29 @@ def render_html(sheet: Sheet, *, page_size: PaperSize, today: date, portrait: Pa
     )
 
 
+#: The portraits that print, as Pillow names them. CharacterSheetDialog.tsx lists the same ones.
+PORTRAIT_FORMATS = ("PNG", "JPEG", "WEBP", "GIF", "AVIF")
+
+
+def picture_in(data: bytes) -> bytes:
+    """The picture in a portrait's file, for WeasyPrint. Raises when it is not one that prints.
+
+    An SVG can take minutes to draw, and drawing an EPS runs a program.
+    """
+    picture = Image.open(BytesIO(data), formats=PORTRAIT_FORMATS)
+    if picture.format not in ("WEBP", "AVIF"):
+        return data
+    # WeasyPrint opens the file again and allows every format. Pillow tries some of them before
+    # WebP, so a file can be a WebP here and something else there. A PNG is always tried first.
+    png = BytesIO()
+    ImageOps.exif_transpose(picture).save(png, "PNG")
+    return png.getvalue()
+
+
 def document(page: str, portrait: Path | None = None) -> weasyprint.HTML:
     """The page, able to read its fonts and the portrait and nothing else.
 
-    An SVG portrait is left off, and the rest still prints: a small SVG can take minutes to draw.
+    A portrait that `picture_in` refuses is left off, and the rest still prints.
     """
     import weasyprint  # needs Pango; imported where it is used, as script_pdf does
     from weasyprint.urls import URLFetcher, URLFetcherResponse
@@ -525,8 +544,7 @@ def document(page: str, portrait: Path | None = None) -> weasyprint.HTML:
     class OnlyItsOwnFiles(URLFetcher):
         def fetch(self, url: str, headers: dict | None = None) -> URLFetcherResponse:
             if portrait and url == portrait.as_uri():
-                data = portrait.read_bytes()
-                Image.open(BytesIO(data))  # raises for an SVG, whatever its name or stored type says
+                data = picture_in(portrait.read_bytes())
             elif url in fonts:
                 data = fonts[url].read_bytes()
             else:
