@@ -15,6 +15,8 @@ if command -v uv >/dev/null 2>&1; then
   run "American spelling (scripts/check-spelling.py)" bash -c 'cd backend && uv run python ../scripts/check-spelling.py'
   run "ruff check"  bash -c 'cd backend && uv run ruff check app/ tests/'
   run "ruff format" bash -c 'cd backend && uv run ruff format --check app/ tests/'
+else
+  echo "pre-commit: uv is not on PATH, so spelling and ruff were not checked. Run \`just ci\` before pushing."
 fi
 if [ "$fail" -ne 0 ]; then
   printf '\npre-commit failed. Fix the above, or `git commit --no-verify` to skip.\nRun `just ci` before pushing.\n\n'
