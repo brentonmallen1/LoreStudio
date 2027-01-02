@@ -92,6 +92,26 @@ describe("usableFirstPass", () => {
     });
   });
 
+  it.each([
+    "None",
+    "No gaps found.",
+    "N/A",
+    "There are no significant gaps.",
+    "No intent gaps were identified",
+  ])("does not count %s as a gap", (nothing) => {
+    expect(usableFirstPass({ gaps: nothing }, [])).toBeNull();
+    expect(usableFirstPass({ gaps: [nothing] }, [])).toBeNull();
+  });
+
+  it.each([
+    "No scene shows why she stays",
+    "None of the scenes show why she stays",
+    "No gaps in the log explain it",
+  ])("keeps the gap %s", (finding) => {
+    expect(usableFirstPass({ gaps: finding }, [])).toEqual({ gaps: [gap({ finding })] });
+    expect(usableFirstPass({ gaps: [finding] }, [])).toEqual({ gaps: [gap({ finding })] });
+  });
+
   it("finds nothing when no gap does", () => {
     expect(usableFirstPass({ gaps: [{}] }, [])).toBeNull();
     expect(usableFirstPass({ gaps: ["overall_rating"] }, [])).toBeNull();
