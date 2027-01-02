@@ -32,8 +32,13 @@ async function signIn(page: Page, account: { username: string; password: string 
   const ui = { mode: "writer", welcome: "done", start_here: "done" };
   const prefs = { ls_rail_tour: "seen" };
   await call(token, "PATCH", "/auth/me", { settings: { ui, prefs } });
-  await page.addInitScript(`localStorage.setItem("ls_token", ${JSON.stringify(token)})`);
+  await openAs(page, token);
   return token;
+}
+
+/** Open this page's browser as the account the token belongs to, changing nothing on the account. */
+export async function openAs(page: Page, token: string): Promise<void> {
+  await page.addInitScript(`localStorage.setItem("ls_token", ${JSON.stringify(token)})`);
 }
 
 /** Sign in as the account that has the sample novel. It is shared, so a test only reads it. */
