@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from PIL import Image
 
 from app.models.character import Character, CharacterRelationship
 from app.models.media import AssetAttachment, StoryAsset
@@ -324,7 +325,7 @@ def test_a_character_with_only_a_name_still_makes_a_sheet():
 def test_with_every_part_off_the_name_role_and_portrait_stay():
     html = html_of(full_character(), (), portrait=Path("/uploads/ada.png"))
     assert text_of(html) == "Protagonist Ada Quill"
-    assert 'src="file:///uploads/ada.png#' in html
+    assert 'src="file:///uploads/ada.png"' in html
 
 
 # ── Wording ───────────────────────────────────────────────────────────────────
@@ -492,8 +493,8 @@ json.dump(out, sys.stdout)
 """
 
 
-def in_child(script: str, given: Any) -> Any:
-    """What a script prints as JSON, run where WeasyPrint is the real one."""
+def in_child(script: str, given: Any, timeout: float | None = None) -> Any:
+    """What a script prints as JSON, run where WeasyPrint is the real one. Past `timeout` it is killed."""
     env = {**os.environ, "PYTHONPATH": str(BACKEND)}
     if sys.platform == "darwin":
         env["DYLD_LIBRARY_PATH"] = "/opt/homebrew/lib"  # Pango, as `just backend` does
@@ -501,7 +502,13 @@ def in_child(script: str, given: Any) -> Any:
     if probe.returncode and "cannot load library" in probe.stderr:
         pytest.skip("WeasyPrint's system libraries (Pango) are not installed")
     done = subprocess.run(
-        [sys.executable, "-c", script], input=json.dumps(given), env=env, capture_output=True, text=True, cwd=BACKEND
+        [sys.executable, "-c", script],
+        input=json.dumps(given),
+        env=env,
+        capture_output=True,
+        text=True,
+        cwd=BACKEND,
+        timeout=timeout,
     )
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
@@ -671,51 +678,150 @@ def test_only_the_portrait_and_the_fonts_can_be_fetched(tmp_path):
     assert drawn == [1, 0, 0, 0]
 
 
-#: Prints sheets to PDF and says how many pictures each holds, and how often its portrait was read
-#: from disk and drawn (WeasyPrint keeps a picture it has read, so a loop can draw without reading).
-PRINT = """
-import json, sys
+#: Prints one sheet, and reads the PDF back: how long it took, the words in it, each picture's
+#: width and its first and last dots, and the 9 by 9 squares drawn. Each font in a PDF numbers its letters its own way, so a line is read
+#: with every font's table.
+READ = r"""
+import io, json, re, struct, sys, time, zlib
 from pathlib import Path
-from weasyprint.images import SVGImage
+from PIL import Image
 from app.services.character_sheet import render_pdf
-reads, draws, draw = [], [], SVGImage.draw
-SVGImage.draw = lambda *args, **kwargs: draws.append(1) or draw(*args, **kwargs)
-sys.addaudithook(lambda event, args: event == "open" and reads.append(str(args[0])))
-out = []
-for html, portrait in json.load(sys.stdin):
-    reads.clear(), draws.clear()
-    pdf = render_pdf(html, Path(portrait))
-    out.append({"pictures": pdf.count(b"/Subtype /Image"), "reads": reads.count(portrait), "draws": len(draws)})
-json.dump(out, sys.stdout)
+html, portrait = json.load(sys.stdin)
+start = time.monotonic()
+pdf = render_pdf(html, Path(portrait))
+took = time.monotonic() - start
+streams = []
+for data in re.findall(rb"stream\n(.*?)\nendstream", pdf, re.S):
+    try:
+        streams.append(zlib.decompress(data).decode("latin-1"))
+    except zlib.error:
+        streams.append(data.decode("latin-1"))
+tables = [dict(re.findall(r"<(\w{4})> <(\w+)>", s)) for s in streams if "beginbfchar" in s]
+words = []
+for line in re.findall(r"\[(.*?)\] ?TJ", " ".join(streams), re.S):
+    letters = re.findall("....", "".join(re.findall(r"<(\w+)>", line)))
+    words += [bytes.fromhex("".join(t.get(x, "003f") for x in letters)).decode("utf-16-be") for t in tables]
+squares = " ".join(streams).count(" 9 9 re")
+pictures = [int(w) for w in re.findall(rb"/Subtype /Image\s*/Width (\d+)", pdf)]
+def chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+ends = []
+for w, h, rest, data in re.findall(
+    rb"/Width (\d+)/Height (\d+)/ColorSpace /DeviceRGB(.*?)>>\nstream\n(.*?)\nendstream", pdf, re.S
+):
+    if b"/DCTDecode" not in rest:  # a PNG without its header
+        header = struct.pack(">IIBBBBB", int(w), int(h), 8, 2, 0, 0, 0)
+        data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", data) + chunk(b"IEND", b"")
+    drawn = Image.open(io.BytesIO(data)).convert("RGB")
+    dots = [drawn.getpixel(at) for at in ((2, 2), (drawn.width - 3, drawn.height - 3))]
+    ends += ["red" if r > 200 and b < 60 else "blue" if b > 200 and r < 60 else str((r, g, b)) for r, g, b in dots]
+json.dump({"took": took, "words": words, "pictures": pictures, "ends": ends, "squares": squares}, sys.stdout)
 """
 
 
-def svg_portrait(path: Path, inside: str) -> list[str]:
-    path.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">{inside}</svg>')
-    return list(map(str, with_portrait(Character(name="Ada"), path)))
+def read_back(portrait: Path, before: str = "") -> dict[str, Any]:
+    """The sheet with this portrait, printed and read. `before` is code to run first."""
+    sheet = with_portrait(Character(name="Ada Quill"), portrait)
+    return in_child(before + READ, list(map(str, sheet)), timeout=20)
 
 
-def test_a_picture_embedded_in_an_svg_portrait_is_drawn(tmp_path):
-    # Given an SVG portrait with a picture inside it, and one with only a shape
-    data = f"data:image/png;base64,{base64.b64encode(PNG).decode()}"
-    embedded = svg_portrait(tmp_path / "a.svg", f'<image href="{data}" width="9" height="9"/>')
-    plain = svg_portrait(tmp_path / "b.svg", '<rect width="9" height="9"/>')
-    # Then the picture is on the page
-    assert [sheet["pictures"] for sheet in in_child(PRINT, [embedded, plain])] == [1, 0]
+def red_over_blue(mode: str = "RGB") -> Image.Image:
+    picture = Image.new(mode, (40, 50), "red")
+    picture.paste("blue", (0, 25, 40, 50))
+    return picture
 
 
-def test_a_portrait_that_points_at_itself_is_read_and_drawn_once(tmp_path):
-    # Given portraits that hold themselves, by every kind of address that leads to the same file.
-    # One reference each: two would double at every level, and a failure would hang instead.
-    sheets = [
-        svg_portrait(tmp_path / f"{i}.svg", f'<image href="{href}" width="9" height="9"/>')
-        for i, href in enumerate(("?a", "#a", "2.svg", (tmp_path / "3.svg").as_uri()))
-    ]
-    printed = in_child(PRINT, sheets)
-    assert [(sheet["reads"], sheet["draws"]) for sheet in printed] == [(1, 1)] * 4
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9">{}</svg>'
+SQUARE = '<rect width="9" height="9"/>'
 
 
-def test_an_svg_portrait_still_reuses_its_own_shapes(tmp_path):
-    shape = '<defs><image id="a" href="data:image/png;base64,{}" width="9" height="9"/></defs><use href="#a"/>'
-    sheet = svg_portrait(tmp_path / "a.svg", shape.format(base64.b64encode(PNG).decode()))
-    assert in_child(PRINT, [sheet])[0]["pictures"] == 1
+def image(data: bytes, kind: str) -> str:
+    return f'<image id="a" width="9" height="9" href="data:{kind};base64,{base64.b64encode(data).decode()}"/>'
+
+
+def doubled_by_use(levels: int) -> str:
+    """A small file that draws 2 ** levels squares: each group uses the one before it twice."""
+    twice = '<use href="#n{0}"/><use href="#n{0}"/>'
+    groups = "".join(f'<g id="n{i + 1}">{twice.format(i)}</g>' for i in range(levels))
+    return SVG.format(f'<defs><g id="n0">{SQUARE}</g>{groups}</defs><use href="#n{levels}"/>')
+
+
+def doubled_by_data(levels: int) -> str:
+    """The same through SVGs held one inside another, each of which says it is a PNG."""
+    svg = SVG.format(SQUARE)
+    for _ in range(levels):
+        svg = SVG.format(f'<defs>{image(svg.encode(), "image/png")}</defs><use href="#a"/><use href="#a"/>')
+    return svg
+
+
+@pytest.mark.parametrize(
+    ("name", "svg"),
+    [
+        pytest.param("ada.svg", SVG.format(SQUARE), id="plain"),
+        pytest.param("ada.png", SVG.format(SQUARE), id="stored as PNG"),
+        pytest.param("ada.svg", SVG.format(image(PNG, "image/png")), id="holds a picture"),
+        pytest.param("ada.svg", doubled_by_use(20), id="doubled by use"),
+        pytest.param("ada.png", doubled_by_data(20), id="doubled by data"),
+    ],
+)
+def test_an_svg_portrait_is_left_off_and_the_sheet_still_prints(tmp_path, name, svg):
+    (tmp_path / name).write_text(svg)
+    sheet = read_back(tmp_path / name)
+    assert (sheet["pictures"], sheet["squares"]) == ([], 0)
+    assert sheet["took"] < 5
+    assert "Ada Quill" in sheet["words"]
+
+
+@pytest.mark.parametrize(
+    ("name", "kind"),
+    [("a.png", "PNG"), ("a.jpg", "JPEG"), ("a.webp", "WEBP"), ("a.gif", "GIF"), ("a.avif", "AVIF"), ("a.svg", "PNG")],
+)
+def test_a_portrait_prints_by_what_the_file_holds_not_its_name(tmp_path, name, kind):
+    Image.new("RGB", (40, 50), "navy").save(tmp_path / name, kind)
+    assert read_back(tmp_path / name)["pictures"] == [40]
+
+
+@pytest.mark.parametrize("kind", ["TIFF", "EPS"])
+def test_any_other_kind_of_picture_is_left_off_and_starts_no_program(tmp_path, monkeypatch, kind):
+    # Given a Ghostscript that leaves a mark when it runs. Pillow starts it to draw an EPS, and
+    # importing WeasyPrint turns that off, so turn it on again to test the sheet's own check.
+    (tmp_path / "gs").write_text(f'#!/bin/sh\ntouch "{tmp_path}/started"\n')
+    (tmp_path / "gs").chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
+    Image.new("RGB", (40, 50), "navy").save(tmp_path / "ada.png", kind)
+    allow = "import weasyprint\nfrom PIL import EpsImagePlugin\nEpsImagePlugin.gs_binary = None\n"
+    sheet = read_back(tmp_path / "ada.png", before=allow)
+    assert not (tmp_path / "started").exists()
+    assert sheet["pictures"] == []
+    assert "Ada Quill" in sheet["words"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "mode"),
+    [("PNG", "RGB"), ("JPEG", "RGB"), ("WEBP", "RGB"), ("WEBP", "RGBA"), ("GIF", "RGB"), ("AVIF", "RGB")],
+)
+def test_a_portrait_is_drawn_as_the_kind_it_was_checked_as(tmp_path, kind, mode):
+    # Given a picture that is also a Photo CD (768 wide), which is known by a word at byte 2,048
+    red_over_blue(mode).save(tmp_path / "ada.png", kind)
+    picture = (tmp_path / "ada.png").read_bytes()
+    (tmp_path / "ada.png").write_bytes(picture.ljust(2048, b"\0") + b"PCD_" + bytes(600_000))
+    sheet = read_back(tmp_path / "ada.png")
+    assert (sheet["pictures"][0], sheet["ends"]) == (40, ["red", "blue"])
+
+
+@pytest.mark.parametrize("kind", ["JPEG", "WEBP", "AVIF"])
+def test_a_photo_taken_on_its_side_prints_upright(tmp_path, kind):
+    turned = Image.Exif()
+    turned[0x0112] = 6  # the camera's note: turn it a quarter to see it upright
+    red_over_blue().save(tmp_path / "ada.png", kind, exif=turned)
+    sheet = read_back(tmp_path / "ada.png")
+    assert (sheet["pictures"], sheet["ends"]) == ([50], ["blue", "red"])
+
+
+@pytest.mark.parametrize("kind", ["JPEG", "WEBP", "AVIF"])
+def test_only_the_cameras_own_note_turns_a_photo(tmp_path, kind):
+    # Given a photo whose editing notes (XMP) say to turn it, and no note from the camera
+    notes = b'<x:xmpmeta xmlns:x="adobe:ns:meta/"><r tiff:Orientation="6"/></x:xmpmeta>'
+    red_over_blue().save(tmp_path / "ada.png", kind, xmp=notes)
+    sheet = read_back(tmp_path / "ada.png")
+    assert (sheet["pictures"], sheet["ends"]) == ([40], ["red", "blue"])

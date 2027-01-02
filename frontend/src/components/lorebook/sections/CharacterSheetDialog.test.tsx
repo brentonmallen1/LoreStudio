@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,8 +8,12 @@ import { server } from "../../../test/mocks/server";
 import type { Character } from "../../../types";
 import CharactersSection from "./CharactersSection";
 
+const listAssets = vi.hoisted(() => vi.fn());
 vi.mock("../../../api/client", () => {
-  const api = new Proxy({}, { get: () => () => Promise.resolve([]) });
+  const api = new Proxy(
+    {},
+    { get: (_, name) => (name === "listAssets" ? listAssets : () => Promise.resolve([])) },
+  );
   return { api, default: api };
 });
 // The sheet's own cards load their data and are tested where they live.
@@ -50,11 +54,19 @@ const on = (group: string) =>
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const open = () => press("Download character sheet");
 
+const CANNOT_PRINT = "This portrait's file type can't be printed. Use a PNG or JPEG to include one.";
+/** An asset of this type, attached to `object_id` in this role. */
+const asset = (mime_type: string, role = "portrait", object_id = "c1", day = "01") => ({
+  mime_type,
+  attachments: [{ object_type: "character", object_id, role, created_at: `2027-01-${day}T09:00:00` }],
+});
+
 describe("Download character sheet", () => {
   beforeEach(() => {
     asked = [];
     sent = [];
     saved = [];
+    listAssets.mockReset().mockResolvedValue([]);
     localStorage.setItem("ls_token", "a-token");
     useToastStore.setState({ toasts: [] });
     useStoryStore.setState({
@@ -169,5 +181,66 @@ describe("Download character sheet", () => {
     );
     expect(saved).toEqual([]);
     expect(screen.getByRole("button", { name: "Download PDF" })).toHaveProperty("disabled", false);
+  });
+
+  it.each(["image/svg+xml", "image/tiff"])(
+    "says that a portrait stored as %s can't be printed",
+    async (type) => {
+      listAssets.mockResolvedValue([asset("image/png", "reference"), asset(type)]);
+      open();
+      expect(await screen.findByText(CANNOT_PRINT)).toBeTruthy();
+      expect(listAssets).toHaveBeenCalledWith("s1");
+    },
+  );
+
+  it.each([
+    ["a PNG portrait", [asset("image/png")]],
+    ["an animated PNG portrait", [asset("image/apng")]],
+    ["a JPEG portrait", [asset("image/jpeg")]],
+    ["a WebP portrait", [asset("image/webp")]],
+    ["a GIF portrait", [asset("image/gif")]],
+    ["an AVIF portrait", [asset("image/avif")]],
+    ["no portrait", []],
+    [
+      "an SVG that is not their portrait",
+      [asset("image/svg+xml", "reference"), asset("image/svg+xml", "portrait", "c2")],
+    ],
+  ])("says nothing about the file type with %s", async (_, assets) => {
+    listAssets.mockResolvedValue(assets);
+    open();
+    await act(async () => {});
+    expect(listAssets).toHaveBeenCalledWith("s1");
+    expect(screen.queryByText(CANNOT_PRINT)).toBeNull();
+  });
+
+  it("speaks of the portrait the sheet prints, the one set first, when there are two", async () => {
+    listAssets.mockResolvedValue([
+      asset("image/png", "portrait", "c1", "02"),
+      asset("image/svg+xml", "portrait", "c1", "01"),
+    ]);
+    open();
+    expect(await screen.findByText(CANNOT_PRINT)).toBeTruthy();
+    press("Close dialog");
+    listAssets
+      .mockClear()
+      .mockResolvedValue([
+        asset("image/svg+xml", "portrait", "c1", "02"),
+        asset("image/png", "portrait", "c1", "01"),
+      ]);
+    open();
+    await act(async () => {});
+    expect(listAssets).toHaveBeenCalledWith("s1");
+    expect(screen.queryByText(CANNOT_PRINT)).toBeNull();
+  });
+
+  it("still downloads, and says nothing, when the portrait's type can't be read", async () => {
+    listAssets.mockRejectedValue(new Error("Offline"));
+    open();
+    await act(async () => {});
+    expect(listAssets).toHaveBeenCalled();
+    expect(screen.queryByText(CANNOT_PRINT)).toBeNull();
+    press("Download PDF");
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(useToastStore.getState().toasts).toEqual([]);
   });
 });

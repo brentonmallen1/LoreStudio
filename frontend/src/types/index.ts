@@ -936,6 +936,8 @@ export interface PromptPreviewRequest {
   style?: string;
   /** What the author @mentioned in the composer, so the preview matches the call (doc 11 P6). */
   mentioned_refs?: { kind: string; id: string }[];
+  /** The analysis an "Ask about this" conversation is about, sent with its every question. */
+  report?: { feature: string; heading?: string; data: unknown };
 }
 
 export interface ContextSource {

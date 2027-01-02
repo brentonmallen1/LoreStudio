@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Orbit } from "lucide-react";
 import { useAIStore, type AISession } from "../../../stores/aiStore";
 import { useAIModeState } from "../../../hooks/useAIModeState";
@@ -52,6 +52,29 @@ export default function AnalysisResultMode({ session }: { session: AISession }) 
   const { sendMessage, cancelStreaming, regenerate } = useAIStore();
   const state = useAIModeState(session);
   const result = session.result;
+  const { storyId } = session.context;
+  const { recordInteraction } = state.transparency;
+
+  // The report is known before the first question, so what would be sent can be read before it too.
+  useEffect(() => recordInteraction(), [recordInteraction]);
+
+  /** What was sent for this conversation, or what would be: the request the chat itself makes. */
+  function showWhatWasSent() {
+    void state.transparency.open(
+      {
+        context_type: "scene-chat",
+        story_id: storyId,
+        node_id: "__story__",
+        user_message: [...session.messages].reverse().find((m) => m.role === "user")?.content,
+        report: result,
+      },
+      state.lastResponse.current,
+      // By conversation: the story's latest call may be another chat's, with no report in it.
+      session.chronicleSessionId
+        ? { feature: "scene-chat", story_id: storyId, session_id: session.chronicleSessionId }
+        : undefined,
+    );
+  }
 
   function handleSend(text?: string) {
     const content = (text ?? state.input).trim();
@@ -66,13 +89,7 @@ export default function AnalysisResultMode({ session }: { session: AISession }) 
       state={state}
       icon={Orbit}
       title={result ? aiFeatureLabel(result.feature) : "Analysis"}
-      onTransparencyClick={() =>
-        state.transparency.open(
-          { context_type: "scene-chat", story_id: session.context.storyId, node_id: "__story__" },
-          state.lastResponse.current,
-          { feature: result?.feature ?? "", story_id: session.context.storyId },
-        )
-      }
+      onTransparencyClick={showWhatWasSent}
     >
       {result && <FoldedReport key={session.id} result={result} />}
 
@@ -83,13 +100,7 @@ export default function AnalysisResultMode({ session }: { session: AISession }) 
         isStreaming={session.isStreaming}
         onRegenerate={() => regenerate(session.id)}
         onSaveNote={state.saveToNotes}
-        onShowCall={() =>
-          state.transparency.open(
-            { context_type: "scene-chat", story_id: session.context.storyId },
-            state.lastResponse.current,
-            state.callLookup,
-          )
-        }
+        onShowCall={showWhatWasSent}
         emptyText="Ask about this analysis: why something was flagged, what to do about it, what it missed."
       />
 
