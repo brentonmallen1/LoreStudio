@@ -35,8 +35,8 @@ import styles from "./Analysis.module.css";
 /**
  * One analysis run, read back (doc 12 P4). Story Health used to show these as report
  * cards; the findings feed now carries what they found, and the Chronicle keeps the whole
- * result, drawn here, for any run the author wants to read in full. "Ask about this" draws
- * the same report above its conversation (`ai/modes/AnalysisResultMode`).
+ * result, drawn here, for any run the author wants to read in full. "Ask about this" keeps
+ * the same report folded above its conversation (`ai/modes/AnalysisResultMode`).
  */
 
 /**

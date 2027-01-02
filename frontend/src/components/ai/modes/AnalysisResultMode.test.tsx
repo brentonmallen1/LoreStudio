@@ -257,10 +257,11 @@ const openInChronicle = async (log: ActivityLog) => {
   return view.container;
 };
 
-/** The result above the conversation, for whatever session was opened last. */
+/** The report above the conversation, unfolded, for whatever session was opened last. */
 function openInPanel(): HTMLElement {
   const session = useAIStore.getState().sessions.at(-1)!;
   render(<AnalysisResultMode session={session} />);
+  fireEvent.click(screen.getByRole("button", { name: "Show report" }));
   return screen.getByRole("region", { name: "Result" });
 }
 
@@ -282,6 +283,48 @@ describe("an analysis opened in the Assistant", () => {
   it("has a stored result to try for every analysis the Chronicle draws", () => {
     expect(FEATURES.length).toBeGreaterThan(0);
     expect(Object.keys(RUNS).sort()).toEqual([...FEATURES].sort());
+  });
+
+  it.each([
+    ...FEATURES.map((f) => [f, RUNS[f].result, RUNS[f].shows[0]] as const),
+    [
+      "continuity-check",
+      { success: false, raw_text: "{", model: "test-model" },
+      "could not be read",
+    ] as const,
+    ["what-exists", { rooms: ["The lamp room"] }, "The lamp room"] as const,
+  ])("%s starts folded, and its report opens and folds again", (feature, data, words) => {
+    // Given a session just opened, with room for the conversation
+    useAIStore.getState().openResultSession({ feature, heading: "Kept", data, context: { storyId: "s1" } });
+    const { container } = render(<AnalysisResultMode session={useAIStore.getState().sessions[0]} />);
+    expect(container.textContent).not.toContain(words);
+    expect(screen.queryByRole("region", { name: "Result" })).toBeNull();
+    const toggle = screen.getByRole("button", { name: "Show report", expanded: false });
+
+    // When the author opens it, then the report is there
+    fireEvent.click(toggle);
+    expect(screen.getByRole("region", { name: "Result" }).textContent).toContain(words);
+
+    // And the same button, now "Hide report", puts it away
+    expect(screen.getByRole("button", { name: "Hide report", expanded: true })).toBe(toggle);
+    fireEvent.click(toggle);
+    expect(container.textContent).not.toContain(words);
+    expect(screen.getByRole("button", { name: "Show report", expanded: false })).toBe(toggle);
+  });
+
+  it("starts folded again for a different session", () => {
+    const open = (words: string) =>
+      useAIStore.getState().openResultSession({
+        feature: "what-exists",
+        heading: words,
+        data: { rooms: [words] },
+        context: { storyId: "s1" },
+      });
+    const { rerender } = render(<AnalysisResultMode session={open("The lamp room")} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show report" }));
+    rerender(<AnalysisResultMode session={open("The cellar")} />);
+    expect(screen.getByRole("button", { name: "Show report" })).toBeTruthy();
+    expect(screen.queryByText("The cellar")).toBeNull();
   });
 
   it.each(FEATURES)("%s reads as it does in the Chronicle, with no stored names", async (feature) => {
