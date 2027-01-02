@@ -104,7 +104,7 @@ const A11Y = {
 };
 
 export default defineConfig([
-  globalIgnores(["dist", "coverage", "node_modules"]),
+  globalIgnores(["dist", "coverage", "node_modules", "e2e/.run"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [

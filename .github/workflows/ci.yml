@@ -1,5 +1,5 @@
 # Runs the same checks as `just ci`, on every PR and on main. The job names
-# (gates / backend / frontend / dependency-review) are meant to be the required
+# (gates / backend / frontend / browser / dependency-review) are meant to be the required
 # status checks on the main branch ruleset; renaming one silently removes its
 # gate.
 name: CI
@@ -94,6 +94,46 @@ jobs:
         run: npm run test:coverage
       - name: Build
         run: npm run build
+
+  browser:
+    name: browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen --all-groups
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Install the browser's system libraries
+        working-directory: frontend
+        run: npx playwright install-deps chromium
+      - name: Writing journeys (Playwright)
+        # Builds the app and starts it on a real API, with a new database (frontend/e2e/servers.ts).
+        working-directory: frontend
+        run: npm run test:browser
+      - name: Keep the trace of a failed test
+        # Open trace.zip with `npx playwright show-trace`, or at trace.playwright.dev.
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-traces
+          path: frontend/e2e/.run/results/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
 
   dependency-review:
     name: dependency-review

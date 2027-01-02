@@ -117,6 +117,7 @@ ci:
     echo "── frontend: eslint ──"       && (cd frontend && npm run lint)
     echo "── frontend: vitest ──"       && (cd frontend && npm run test:coverage)
     echo "── frontend: build ──"        && (cd frontend && npm run build)
+    echo "── browser ──"                && just test-browser
     echo "✓ ci green"
 
 # Regenerate files derived from backend tables (AI feature table -> TypeScript)
@@ -163,6 +164,10 @@ test-watch:
 
 test-frontend:
     cd frontend && npm test
+
+# Writing journeys in a real browser: the built app on its own API, ports and throwaway database
+test-browser:
+    cd frontend && npm run test:browser
 
 # Retake the README's screenshots from the demo stories (own servers, throwaway database)
 screenshots:
