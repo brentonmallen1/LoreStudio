@@ -50,6 +50,9 @@ ROUTER = "backend/app/routers/cards.py"
         (COMPONENT, "const a = b ? <A /> : <B>{c}</B>;\nconst d = 'My favourite';", 2, "favourite", "favorite"),
         (MODULE, 'const a = { label: "cancelled" };', 1, "cancelled", "canceled"),
         (MODULE, 'const a = s.replace(/"/g, "");\nconst b = "The centre";', 2, "centre", "center"),
+        # A division after `!` or `++` is not the start of a regular expression.
+        (COMPONENT, "const A = () => <p>{secs! / 60} the colour</p>;", 1, "colour", "color"),
+        (MODULE, 'const a = n++ / 2, b = "the colour", c = d / 3;', 1, "colour", "color"),
         # One word that is not a plain capitalized one, or sits in an expression.
         (COMPONENT, 'const A = () => <p>{on ? "Analyse?" : "x"}</p>;', 1, "Analyse", "analyze"),
         (COMPONENT, 'const a = ["Colour-coded", "b"];', 1, "Colour", "color"),
@@ -88,6 +91,11 @@ def test_each_word_of_a_long_string_gets_its_own_line(problems):
     assert [p.split(" ")[0] for p in found] == [f"{ROUTER}:2:", f"{ROUTER}:4:"]
 
 
+def test_a_file_that_does_not_parse_is_named(problems):
+    (found,) = problems(ROUTER, "a = 1\ndef b(:\n")
+    assert found.startswith(f"{ROUTER}:2: Python ")
+
+
 # What is left alone -------------------------------------------------------------------------
 
 
@@ -99,6 +107,8 @@ def test_each_word_of_a_long_string_gets_its_own_line(problems):
         (ROUTER, '@router.post("/scenes/{id}/analyse")\ndef analyse_scene(): ...'),
         (MODULE, 'if (job.status === "cancelled") post(`/scenes/${id}/analyse?colour=${c}`);'),
         (MODULE, 'const align = title === "THE END" ? "centre" : "left";'),
+        # Regular expressions, also after a "not".
+        (MODULE, 'const a = !/"colour/.test(b) && c !== /the colour/;'),
         # Code names and imports.
         (ROUTER, "from .colours import colour\n\nfavourite = colour(centre=1)"),
         (COMPONENT, 'import { colour } from "./ColourPicker";\nconst A = () => <Colour centre={colour} />;'),

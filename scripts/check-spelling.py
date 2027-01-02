@@ -344,6 +344,10 @@ def script_texts(source: str, jsx: bool) -> Iterator[tuple[int, str, bool]]:
         elif found := WORD.match(source, i):
             after_value = found[0] not in BEFORE_VALUE
             i = found.end()
+        elif source.startswith(("++", "--"), i):
+            i += 2
+        elif after_value and char == "!" and source[i + 1 : i + 2] != "=" and not source[i - 1].isspace():
+            i += 1  # `secs! / 60`: still a value
         else:
             after_value = char in ")]."  # a "." because of `closest?.<HTMLElement>(`
             i += 1
@@ -383,7 +387,12 @@ def check(root: Path) -> list[str]:
             if TESTS.search(rel):
                 continue
             source = path.read_text(encoding="utf-8")
-            hits = read_script(source, jsx=True) if path.suffix == ".tsx" else read(source)
+            try:
+                hits = list(read_script(source, jsx=True) if path.suffix == ".tsx" else read(source))
+            except SyntaxError as e:
+                python = f"{sys.version_info.major}.{sys.version_info.minor}"
+                problems.append(f"{rel}:{e.lineno}: Python {python} can't read this file: {e.msg}")
+                continue
             for line, word, use in hits:
                 if not is_allowed(word, rel, line, source):
                     problems.append(f'{rel}:{line}: "{word}", use "{use}"')

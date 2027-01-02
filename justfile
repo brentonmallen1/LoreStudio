@@ -106,7 +106,7 @@ ci:
     echo "── file-length budget ──"     && python3 scripts/check-size.py
     echo "── design tokens ──"         && python3 scripts/check-tokens.py
     echo "── tracked documents ──"     && python3 scripts/check-docs.py
-    echo "── American spelling ──"     && python3 scripts/check-spelling.py
+    echo "── American spelling ──"     && (cd backend && uv run python ../scripts/check-spelling.py)
     echo "── website ──"               && python3 scripts/website.py
     echo "── generated files ──"        && (cd backend && uv run python scripts/gen_ai_features.py --check)
     echo "── backend: ruff ──"          && (cd backend && uv run ruff check app/ tests/ scripts/ && uv run ruff format --check app/ tests/ scripts/)

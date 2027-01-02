@@ -10,8 +10,9 @@ run "personal data (scripts/check-pii.py)" python3 scripts/check-pii.py
 run "file-length budget (scripts/check-size.py)" python3 scripts/check-size.py
 run "design tokens (scripts/check-tokens.py)" python3 scripts/check-tokens.py
 run "tracked documents (scripts/check-docs.py)" python3 scripts/check-docs.py
-run "American spelling (scripts/check-spelling.py)" python3 scripts/check-spelling.py
 if command -v uv >/dev/null 2>&1; then
+  # Reads the backend's code, so it needs the backend's Python.
+  run "American spelling (scripts/check-spelling.py)" bash -c 'cd backend && uv run python ../scripts/check-spelling.py'
   run "ruff check"  bash -c 'cd backend && uv run ruff check app/ tests/'
   run "ruff format" bash -c 'cd backend && uv run ruff format --check app/ tests/'
 fi
